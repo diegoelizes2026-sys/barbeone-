@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071426">
+  <title>Agendamento online · BarbeOne</title>
+  <meta name="description" content="Agende seu horário online de forma rápida e segura.">
+  <link rel="preconnect" href="https://xpobzhhqhdcfjakytmge.supabase.co">
+  <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="booking.css?v=4.8.44">
+</head>
+<body>
+  <main class="booking-shell">
+    <section class="booking-card" id="bookingCard">
+      <header class="booking-brand">
+        <div class="booking-logo-wrap">
+          <img id="bookingLogo" class="booking-logo hidden" alt="Logo da barbearia">
+          <div id="bookingMark" class="booking-mark">B</div>
+        </div>
+        <div>
+          <span class="booking-powered">AGENDAMENTO ONLINE · BARBEONE</span>
+          <h1 id="bookingName">Carregando...</h1>
+          <p id="bookingAddress">Aguarde um instante.</p>
+        </div>
+      </header>
+
+      <div id="bookingLoading" class="booking-state">
+        <div class="booking-spinner" aria-hidden="true"></div>
+        <b>Carregando horários...</b>
+      </div>
+
+      <div id="bookingError" class="booking-state booking-error hidden" role="alert">
+        <b>Não foi possível abrir o agendamento.</b>
+        <p id="bookingErrorText">Confira o link e tente novamente.</p>
+      </div>
+
+      <form id="bookingForm" class="booking-form hidden" novalidate>
+        <section class="booking-section">
+          <div class="booking-section-head">
+            <span>1</span>
+            <div><b>Escolha seu atendimento</b><small>Profissional, serviço e data</small></div>
+          </div>
+          <div class="booking-grid">
+            <label class="booking-field">Barbeiro / Profissional
+              <select id="bookingProfessional" required>
+                <option value="">Escolha o profissional</option>
+              </select>
+            </label>
+            <label class="booking-field">Serviço
+              <select id="bookingService" required>
+                <option value="">Escolha o serviço</option>
+              </select>
+            </label>
+            <label class="booking-field booking-field-full">Data
+              <input id="bookingDate" type="date" required>
+            </label>
+          </div>
+        </section>
+
+        <section class="booking-section">
+          <div class="booking-section-head">
+            <span>2</span>
+            <div><b>Escolha o horário</b><small>Mostramos apenas horários disponíveis</small></div>
+          </div>
+          <div id="bookingSlotsHint" class="booking-hint">Escolha profissional, serviço e data.</div>
+          <div id="bookingSlots" class="booking-slots" aria-live="polite"></div>
+          <input id="bookingTime" type="hidden" required>
+        </section>
+
+        <section class="booking-section">
+          <div class="booking-section-head">
+            <span>3</span>
+            <div><b>Seus dados</b><small>Para identificar o agendamento</small></div>
+          </div>
+          <div class="booking-grid">
+            <label class="booking-field">Seu nome
+              <input id="bookingClientName" type="text" maxlength="80" autocomplete="name" placeholder="Nome completo" required>
+            </label>
+            <label class="booking-field">WhatsApp
+              <input id="bookingClientPhone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="(85) 99999-9999" required>
+            </label>
+            <label class="booking-field booking-field-full">Observações <span>(opcional)</span>
+              <textarea id="bookingNotes" maxlength="500" rows="3" placeholder="Ex.: preferência de corte ou pedido ao profissional. Evite dados sensíveis desnecessários."></textarea>
+            </label>
+            <label class="booking-consent booking-field-full"><input id="bookingWhatsappConsent" type="checkbox"> <span>Quero receber pelo WhatsApp desta barbearia confirmações e lembretes relacionados a este agendamento. Posso cancelar essa autorização a qualquer momento.</span></label>
+            <label class="booking-honeypot" aria-hidden="true">Site<input id="bookingWebsite" type="text" tabindex="-1" autocomplete="off"></label>
+          </div>
+        </section>
+
+        <div id="bookingSummary" class="booking-summary hidden"></div>
+        <div id="bookingFormError" class="booking-form-error hidden" role="alert"></div>
+
+        <button id="bookingSubmit" class="booking-submit" type="submit" disabled>Confirmar agendamento</button>
+        <p class="booking-privacy">Ao confirmar, seus dados serão usados pela barbearia para realizar e organizar seu atendimento. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>.</p>
+      </form>
+
+      <section id="bookingSuccess" class="booking-success hidden" aria-live="polite">
+        <div class="booking-success-icon">✓</div>
+        <span>AGENDAMENTO CONFIRMADO</span>
+        <h2>Seu horário foi reservado!</h2>
+        <div id="bookingSuccessSummary" class="booking-success-summary"></div>
+        <p>O horário já foi enviado para a agenda do profissional.</p>
+        <button id="bookingAgain" type="button" class="booking-submit booking-secondary">Fazer outro agendamento</button>
+      </section>
+    </section>
+
+    <footer class="booking-footer">BarbeOne · Gestão para barbearias e salões</footer>
+  </main>
+
+  <script src="supabase-config.js?v=4.8.44" defer></script>
+  <script src="booking.js?v=4.8.44" defer></script>
+</body>
+</html>

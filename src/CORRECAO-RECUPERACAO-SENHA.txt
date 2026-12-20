@@ -1,0 +1,26 @@
+BARBEONE — CORREÇÃO DE RECUPERAÇÃO DE SENHA
+Base: V4.8.44. Correção: 25/09/2026.
+
+A página inicial não carregava a autenticação. O link do e-mail terminava nela e não abria o formulário de nova senha.
+
+Alterações:
+- index.html + auth-redirect.js: encaminham os retornos de autenticação para auth.html preservando parâmetros e fragmentos.
+- cloud.js: novos e-mails apontam para auth.html?password-recovery=1; o estado é capturado antes de o Supabase limpar a URL; links com erro não usam uma sessão já aberta para trocar a senha.
+- js/03-autenticacao-e-shell.js: mensagem persistente para links inválidos/expirados, com botão para solicitar outro e-mail.
+- auth.html: atualização da versão dos scripts alterados para evitar cache antigo.
+
+PUBLICAÇÃO
+Publique estes arquivos no projeto existente da Vercel. Este pacote não foi publicado automaticamente.
+Esta é a base V4.8.44; se o site recebeu alterações posteriores, aplique somente a correção aos arquivos correspondentes, preservando o restante da versão em produção.
+
+SUPABASE
+Em Authentication > URL Configuration, permita o redirecionamento para:
+https://barbeone.com.br/auth.html?password-recovery=1
+https://www.barbeone.com.br/auth.html?password-recovery=1
+A página inicial também encaminha os callbacks caso o Supabase use a Site URL como alternativa.
+No template de Reset Password, o botão deve usar {{ .ConfirmationURL }}, e não apenas {{ .SiteURL }}.
+Essas configurações remotas não foram alteradas nem verificadas nesta sessão.
+
+VALIDAÇÃO
+Testes automatizados locais passaram: links antigos/novos, preservação dos tokens na navegação, página inicial comum, captura antes de limpeza da URL, chamada de atualização da senha e rejeição de link expirado mesmo com sessão existente.
+Os testes usam um cliente simulado. Após publicar, solicite um novo e-mail, abra o link, salve a senha e confirme o login. Não foi executada troca de senha em uma conta real.

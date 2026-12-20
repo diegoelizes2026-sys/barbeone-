@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acessar BarbeOne | Login e Cadastro</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://xpobzhhqhdcfjakytmge.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="barbeone-logo.svg" />
+  <link rel="stylesheet" href="styles.css?v=4.8.44" />
+</head>
+<body data-page="auth">
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <section id="authView" class="auth-shell hidden">
+    <div class="auth-brand-panel">
+      <div class="auth-topline"><button class="auth-back" id="backToLanding" type="button">← Voltar ao início</button><div class="brand brand-lg"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div></div>
+      <div class="hero-copy">
+        <span class="eyebrow">GESTÃO PARA BARBEARIAS E SALÕES</span>
+        <div class="trial-hero-badge">✓ TESTE GRÁTIS POR 7 DIAS</div>
+        <h1>Seu negócio em <span>um só lugar.</span></h1>
+        <p>Teste o BarbeOne completo por 7 dias: agenda, clientes, equipe, comandas, caixa, comissão, link de agendamento e Iara no WhatsApp. <b>Depois, escolha o plano ideal para continuar.</b></p>
+        <div class="feature-pills">
+          <span>✓ Sistema completo</span><span>✓ Link de agendamento</span><span>✓ Iara no WhatsApp</span><span>✓ 7 dias grátis</span>
+        </div>
+        <div class="hero-trial-actions">
+          <button class="btn btn-primary" id="heroTrialCta" type="button">Começar 7 dias grátis</button>
+          <span>Sem cobrança durante o período grátis.</span>
+        </div>
+      </div>
+      <div class="auth-footer">BarbeOne · Gestão, equipe e crescimento</div>
+    </div>
+
+    <div class="auth-card-wrap">
+      <div class="auth-card">
+        <div class="mobile-brand brand"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-auth-tab="login">Entrar</button>
+          <button class="auth-tab" data-auth-tab="barber">Profissional</button>
+          <button class="auth-tab" data-auth-tab="signup">Criar conta</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <h2>Acesse o BarbeOne</h2>
+          <p>Proprietário, gerente e caixa entram por aqui.</p>
+          <label>E-mail de acesso<input id="loginEmail" type="email" autocomplete="email" required placeholder="voce@barbearia.com" /></label>
+          <label>Senha<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••" /></label><label class="check password-show-check"><input type="checkbox" id="showLoginPassword" data-password-target="loginPassword" /> Ver senha</label>
+          <div class="form-row between"><label class="check"><input type="checkbox" id="rememberMe" /> Lembrar de mim</label><button type="button" class="link-btn" id="forgotPassword">Esqueci a senha</button></div>
+          <button class="btn btn-primary btn-block" type="submit">Acessar painel</button>
+          <small>Barbeiro: use a aba <b>Profissional</b> com o acesso criado pelo proprietário.</small>
+        </form>
+
+        <form id="barberLoginForm" class="auth-form hidden">
+          <h2>Acesso do barbeiro</h2>
+          <p>Use somente o e-mail e a senha criados pelo proprietário.</p>
+          <label>E-mail do barbeiro<input id="barberLoginEmail" type="email" autocomplete="email" required placeholder="barbeiro@barbearia.com" /></label>
+          <label>Senha<input id="barberLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••" /></label><label class="check password-show-check"><input type="checkbox" id="showBarberPassword" data-password-target="barberLoginPassword" /> Ver senha</label>
+          <button class="btn btn-primary btn-block" type="submit">Entrar como barbeiro</button>
+          <small>Não tem acesso? Peça ao proprietário da barbearia para criar seu login.</small>
+        </form>
+
+        <form id="signupForm" class="auth-form hidden">
+          <h2>Crie sua conta</h2>
+          <p>Comece seu teste gratuito e configure sua barbearia.</p>
+          <label>Seu nome<input id="signupName" type="text" required placeholder="Seu nome" /></label>
+          <label>E-mail<input id="signupEmail" type="email" autocomplete="email" required placeholder="voce@barbearia.com" /></label>
+          <label>Senha<input id="signupPassword" type="password" autocomplete="new-password" required minlength="12" placeholder="12 caracteres, maiúscula, minúscula, número e símbolo" /></label><label class="check password-show-check"><input type="checkbox" id="showSignupPassword" data-password-target="signupPassword" /> Ver senha</label>
+          <label class="check legal-check"><input id="termsCheck" type="checkbox" required /> <span>Li e concordo com os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso e Contrato de Assinatura</a> e com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+          <button class="btn btn-primary btn-block" type="submit">Criar conta grátis</button>
+          <small>7 dias grátis. O plano pago só é ativado após a confirmação do pagamento pelo Mercado Pago.</small>
+          <div class="auth-legal-links"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a><span>•</span><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="onboardingView" class="onboarding hidden">
+    <div class="onboarding-card">
+      <div class="brand"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div>
+      <div class="progress"><span id="onboardingProgress"></span></div>
+      <div id="onboardingStep"></div>
+    </div>
+  </section>
+
+  <section id="appView" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="tenant-brand" id="tenantBrand">
+          <div class="barbeone-fixed-row" aria-label="BarbeOne">
+            <img class="barbeone-fixed-logo" src="barbeone-logo.svg" alt="Logo BarbeOne">
+            <strong>BarbeOne</strong>
+          </div>
+          <div class="tenant-brand-custom hidden" id="tenantBrandCustom">
+            <div class="tenant-brand-logo-box">
+              <img id="tenantBrandLogo" class="tenant-brand-logo hidden" alt="Logo da barbearia">
+              <span class="brand-mark tenant-brand-fallback" id="tenantBrandMark">B</span>
+            </div>
+            <span class="tenant-brand-copy"><b id="tenantBrandName">Minha barbearia</b><small id="tenantBrandByline" class="hidden">Identidade personalizada</small></span>
+          </div>
+        </div>
+        <button id="closeSidebar" class="icon-btn mobile-only">✕</button>
+      </div>
+      <nav id="navMenu" class="nav-menu"></nav>
+      <div class="sidebar-plan">
+        <div><span class="dot"></span><b id="planLabel">Teste gratuito</b></div>
+        <small id="trialLabel">7 dias restantes</small>
+        <button class="btn btn-outline btn-sm" data-route="planos">Ver planos</button>
+      </div>
+      <button id="logoutBtn" class="nav-logout">↪ Sair</button>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button id="openSidebar" class="icon-btn mobile-only">☰</button>
+        <div class="topbar-primary-switch" id="quickSideTabs" aria-label="Alternar entre Agenda e Caixa">
+          <button id="quickAgendaTab" class="topbar-primary-tab" type="button"><span class="topbar-primary-icon">📅</span><span>Agenda</span></button>
+          <button id="quickCashTab" class="topbar-primary-tab" type="button"><span class="topbar-primary-icon">💵</span><span>Caixa</span></button>
+        </div>
+        <div class="topbar-title"><h1 id="pageTitle">Agenda</h1><p id="pageSubtitle">Organize o dia da sua equipe.</p></div>
+        <button type="button" class="topbar-client-search" id="globalClientSearch" aria-label="Buscar cliente">⌕ <span>Buscar cliente...</span><kbd>CRM</kbd></button>
+        <div class="topbar-actions">
+          <button class="btn btn-outline btn-sm" id="quickOrder">+ Comanda</button>
+          <button class="btn btn-walkin btn-sm" id="quickWalkIn">+ Encaixe</button>
+          <button class="btn btn-primary btn-sm" id="quickAppointment">+ Agendamento</button>
+          <div class="user-identity"><div><b id="userName">Usuário</b><span id="userRole">Acesso</span></div><div class="avatar" id="userAvatar">EO</div></div>
+        </div>
+      </header>
+      <main id="content" class="content"></main>
+    </div>
+  </section>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card"><button class="modal-close" data-close-modal>✕</button><div id="modalContent"></div></div>
+  </div>
+
+  <script src="legal-config.js?v=4.8.44" defer></script>
+  <script src="legal.js?v=4.8.44" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0" defer></script>
+  <script src="supabase-config.js?v=4.8.44" defer></script>
+  <script src="sync-safe.js?v=4.8.46" defer></script>
+  <script src="cloud.js?v=4.8.46" defer></script>
+  <script src="payroll.js?v=4.8.44" defer></script>
+  <script src="growth.js?v=4.8.44" defer></script>
+  <script src="js/00-nucleo-utilitarios.js?v=4.8.44" defer></script>
+  <script src="js/01-personalizacao-e-menu.js?v=4.8.44" defer></script>
+  <script src="js/02-sessao-e-permissoes.js?v=4.8.46" defer></script>
+  <script src="js/03-autenticacao-e-shell.js?v=4.8.45" defer></script>
+  <script src="js/04-dashboard-e-financeiro.js?v=4.8.44" defer></script>
+  <script src="js/05-crm-clientes-e-clube.js?v=4.8.44" defer></script>
+  <script src="js/06-agenda.js?v=4.8.44" defer></script>
+  <script src="js/07-cadastros-e-catalogo.js?v=4.8.44" defer></script>
+  <script src="js/08-comandas-e-caixa.js?v=4.8.44" defer></script>
+  <script src="js/09-despesas-comissoes-metas.js?v=4.8.44" defer></script>
+  <script src="js/10-estoque.js?v=4.8.44" defer></script>
+  <script src="js/11-relatorios-e-planos.js?v=4.8.44" defer></script>
+  <script src="js/12-suporte.js?v=4.8.44" defer></script>
+  <script src="js/14-ia-recepcionista.js?v=4.8.44" defer></script>
+  <script src="js/13-configuracoes-e-boot.js?v=4.8.44" defer></script>
+
+
+</body>
+</html>

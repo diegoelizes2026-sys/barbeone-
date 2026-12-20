@@ -1,0 +1,30 @@
+BARBEONE — CORREÇÕES DE 25/09/2026
+
+JÁ APLICADO AO SUPABASE
+1. update_tenant_profile rejeita usuário sem vínculo (perfil NULL).
+2. A regra automática de desativação da Iara preserva teste gratuito válido; prazo ausente/expirado não libera IA.
+3. ai-whatsapp-bridge versão 5 publicada: novas mensagens preservam atendimento humano; Start pago não libera IA; teste vigente libera.
+4. sync_tenant_entities_v2 publicada: alterações por registro, exclusões explícitas e comparação dos dados anteriores. Conflitos abortam a transação.
+
+PENDENTE: PUBLICAR ESTE FRONTEND NA VERCEL
+A conexão disponível não retornou equipes acessíveis. O site público ainda não foi atualizado.
+A recuperação de senha e o uso da sincronização v2 dependem dessa publicação.
+Depois de publicar e validar, executar 03-desativar-sync-antigo-apos-publicacao.sql para impedir que sessões antigas continuem usando a sincronização anterior. Os usuários devem recarregar a página.
+Não revogamos a função anterior antes da publicação para evitar interromper a gravação de dados no site atual. Logo, o risco da sincronização antiga ainda existe até concluir a troca.
+
+ARQUIVOS DO FRONTEND ALTERADOS
+index.html, auth-redirect.js, auth.html, cloud.js, sync-safe.js, js/02-sessao-e-permissoes.js, js/03-autenticacao-e-shell.js.
+Base usada: pacote V4.8.44. A versão pública tem diferenças; ao publicar, preservar alterações posteriores à base. Não substituir produção às cegas.
+
+VALIDAÇÃO
+- Sintaxe dos JavaScripts e da integração TypeScript validada.
+- Simulação: atendimento humano preservado, conversa aberta, Start sem IA, teste válido e expirado.
+- Simulação: alterações isoladas, fila de alterações próprias, conflito remoto, exclusão explícita, preservação de registros não vistos.
+- No banco: teste de permissão sem usuário; inserção/edição/conflito/exclusão na nova RPC, em transação com rollback. Nenhum registro de teste persistiu.
+- Recuperação de senha: testes locais do turno anterior.
+
+LIMITES
+Pagamento real, ciclo de cobrança, WhatsApp ponta a ponta e restauração de backup não foram executados.
+Proteção contra senhas vazadas continua desativada. A conexão disponível não fornece edição dessa configuração de autenticação.
+A nova sincronização protege as coleções de entidades; edição simultânea do perfil/configurações da empresa ainda requer tratamento específico de versão. O aplicativo ainda usa a atualização do perfil existente.
+Não declarar o produto pronto para comercialização ampla antes de publicar, concluir a troca de sincronização e validar os fluxos reais.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t d">
+<title id="t">BarbeOne</title>
+<desc id="d">Símbolo azul do BarbeOne com a letra B</desc>
+<defs>
+  <linearGradient id="g" x1="8" y1="5" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#1473ff"/>
+    <stop offset="1" stop-color="#0d5ed7"/>
+  </linearGradient>
+  <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1473ff" flood-opacity=".24"/>
+  </filter>
+</defs>
+<rect x="6" y="6" width="52" height="52" rx="15" fill="url(#g)" filter="url(#s)"/>
+<path d="M23 18h13.2c8.2 0 12.8 3.8 12.8 9.8 0 3.6-1.8 6.4-5.2 8 4 1.4 6.2 4.4 6.2 8.5C50 51 45 55 36.2 55H23V18Zm12.2 14.8c4 0 6-1.4 6-4.2 0-2.7-2-4.1-6-4.1H31v8.3h4.2Zm.7 15.7c4.3 0 6.4-1.6 6.4-4.7s-2.1-4.6-6.4-4.6H31v9.3h4.9Z" fill="#fff"/>
+<path d="M16 43 48 21" stroke="#8ec2ff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+</svg>
