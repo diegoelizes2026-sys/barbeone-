@@ -12,7 +12,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const safe = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
-const strong = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s) && /[^A-Za-z0-9]/.test(s) && s.length >= 12;
+const strong = (s: string) => s.length >= 8;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const ok = String(tenant?.subscription_status || '').toLowerCase() === 'active' || (tenant?.trial_ends_at && new Date(tenant.trial_ends_at).getTime() > Date.now());
     if (!ok) return json({ ok: false, error: 'Seu teste gratuito terminou. Assine um plano para continuar.' }, 402);
 
-    if (password && !strong(password)) return json({ ok: false, error: 'Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.' }, 400);
+    if (password && !strong(password)) return json({ ok: false, error: 'Use pelo menos 8 caracteres.' }, 400);
 
     const { data: existing } = await admin.from('tenant_members').select('user_id,role')
       .eq('tenant_id', tenantId).eq('professional_id', professionalId).maybeSingle();

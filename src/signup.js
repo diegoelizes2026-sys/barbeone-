@@ -7,8 +7,8 @@
   if (!cloud?.enabled || !cfg.url) return;
 
   cloud.signUpOwner = async function signUpOwner(name, email, password) {
-    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password) || String(password).length < 12) {
-      throw new Error('Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.');
+    if (String(password).length < 8) {
+      throw new Error('Use pelo menos 8 caracteres.');
     }
     let response;
     try {

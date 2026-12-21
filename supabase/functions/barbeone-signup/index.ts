@@ -14,7 +14,7 @@ const cors = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const safe = (v: unknown, max = 200) => String(v ?? '').trim().slice(0, max);
-const strong = (s: string) => /[a-z]/.test(s) && /[A-Z]/.test(s) && /\d/.test(s) && /[^A-Za-z0-9]/.test(s) && s.length >= 12 && s.length <= 72;
+const strong = (s: string) => s.length >= 8 && s.length <= 72;
 
 async function sha256(text: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const password = String(body?.password ?? '');
     if (name.length < 2) return json({ ok: false, error: 'Informe seu nome.' }, 400);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'Informe um e-mail válido.' }, 400);
-    if (!strong(password)) return json({ ok: false, error: 'Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.' }, 400);
+    if (!strong(password)) return json({ ok: false, error: 'Use pelo menos 8 caracteres.' }, 400);
     if (body?.termsAccepted !== true) return json({ ok: false, error: 'Aceite os Termos de Uso e a Política de Privacidade.' }, 400);
 
     const ip = (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'sem-ip';

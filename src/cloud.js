@@ -301,8 +301,8 @@
   }
 
   async function signUpOwner(name, email, password) {
-    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password) || String(password).length < 12) {
-      throw new Error('Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.');
+    if (String(password).length < 8) {
+      throw new Error('Use pelo menos 8 caracteres.');
     }
     const { data, error } = await client.auth.signUp({
       email,
@@ -636,8 +636,8 @@
     if (recoveryLinkError) {
       throw new Error('Link de recuperação inválido ou expirado. Solicite um novo link em “Esqueci a senha”.');
     }
-    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password) || String(password).length < 12) {
-      throw new Error('Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.');
+    if (String(password).length < 8) {
+      throw new Error('Use pelo menos 8 caracteres.');
     }
 
     // updateUser exige uma sessão autenticada. Em links de recuperação,

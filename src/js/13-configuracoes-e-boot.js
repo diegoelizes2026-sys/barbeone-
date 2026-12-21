@@ -130,8 +130,8 @@ function renderSettings(){
    <div class="panel account-section-panel account-security-card">
     <div class="panel-head"><div><h3>Alterar senha</h3><p class="muted small">Atualize a senha do proprietário logado.</p></div><span class="badge ${CLOUD_MODE?'badge-green':'badge-yellow'}">${CLOUD_MODE?'Conta protegida':'Modo local'}</span></div>
     <form id="ownerPasswordForm" class="settings-form account-password-form">
-     <label class="field">Nova senha<input id="ownerNewPassword" type="password" minlength="12" autocomplete="new-password" placeholder="12 caracteres, maiúscula, minúscula, número e símbolo"></label>
-     <label class="field">Confirmar nova senha<input id="ownerConfirmPassword" type="password" minlength="12" autocomplete="new-password" placeholder="Digite novamente"></label>
+     <label class="field">Nova senha<input id="ownerNewPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres"></label>
+     <label class="field">Confirmar nova senha<input id="ownerConfirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="Digite novamente"></label>
      <label class="check"><input id="ownerShowPassword" type="checkbox"> Mostrar senha</label>
      <button class="btn btn-primary" type="submit">Alterar senha</button>
     </form>

@@ -11,7 +11,7 @@ const uid = () => Math.random().toString(36).slice(2,10)+Date.now().toString(36)
 const todayISO = () => {const d=new Date(),y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
 const dateISO = d => {const x=d instanceof Date?d:new Date(d),y=x.getFullYear(),m=String(x.getMonth()+1).padStart(2,'0'),day=String(x.getDate()).padStart(2,'0');return `${y}-${m}-${day}`};
 const esc = (s='') => String(s).replace(/[&<>'"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':'&quot;'}[m]));
-const strongPassword = s => /[a-z]/.test(s||'') && /[A-Z]/.test(s||'') && /\d/.test(s||'') && /[^A-Za-z0-9]/.test(s||'') && String(s||'').length>=12;
+const strongPassword = s => String(s||'').length>=8;
 
 const CLOUD_MODE=Boolean(window.BarbeCloud?.enabled);
 let volatileSession=null;

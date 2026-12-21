@@ -58,8 +58,8 @@ async function boot(){
 }
 function showNewPasswordForm(){
  showAuth('login');
- openModal(`<h2>Criar nova senha</h2><p class="muted small">Digite uma senha nova para sua conta do BarbeOne.</p><form id="newPasswordForm" class="modal-form"><label class="field full">Nova senha<input id="newPassword" type="password" autocomplete="new-password" minlength="12" required placeholder="Mínimo de 12 caracteres com número e símbolo"></label><label class="field full">Confirmar nova senha<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="12" required placeholder="Digite novamente"></label><button class="btn btn-primary full" id="saveNewPassword">Salvar nova senha</button></form>`);
- $('#newPasswordForm').onsubmit=async ev=>{ev.preventDefault();const password=$('#newPassword').value,confirmPassword=$('#confirmNewPassword').value,button=$('#saveNewPassword');if(!strongPassword(password))return toast('Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.');if(password!==confirmPassword)return toast('As senhas não são iguais.');button.disabled=true;button.textContent='Salvando...';try{await window.BarbeCloud.updatePassword(password);await window.BarbeCloud.signOut();closeModal();showAuth('login');$('#loginPassword').value='';toast('Senha alterada. Entre com a nova senha.')}catch(err){console.error(err);toast(err.message||'Não foi possível alterar a senha. Solicite um novo link em “Esqueci a senha”.');button.disabled=false;button.textContent='Salvar nova senha'}};
+ openModal(`<h2>Criar nova senha</h2><p class="muted small">Digite uma senha nova para sua conta do BarbeOne.</p><form id="newPasswordForm" class="modal-form"><label class="field full">Nova senha<input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></label><label class="field full">Confirmar nova senha<input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Digite novamente"></label><button class="btn btn-primary full" id="saveNewPassword">Salvar nova senha</button></form>`);
+ $('#newPasswordForm').onsubmit=async ev=>{ev.preventDefault();const password=$('#newPassword').value,confirmPassword=$('#confirmNewPassword').value,button=$('#saveNewPassword');if(!strongPassword(password))return toast('Use pelo menos 8 caracteres.');if(password!==confirmPassword)return toast('As senhas não são iguais.');button.disabled=true;button.textContent='Salvando...';try{await window.BarbeCloud.updatePassword(password);await window.BarbeCloud.signOut();closeModal();showAuth('login');$('#loginPassword').value='';toast('Senha alterada. Entre com a nova senha.')}catch(err){console.error(err);toast(err.message||'Não foi possível alterar a senha. Solicite um novo link em “Esqueci a senha”.');button.disabled=false;button.textContent='Salvar nova senha'}};
 }
 
 function bindPasswordVisibility(){
@@ -104,7 +104,7 @@ function bindAuth(){
  });
  $('#signupForm').addEventListener('submit',async e=>{e.preventDefault();const name=$('#signupName').value.trim(),email=$('#signupEmail').value.trim().toLowerCase(),pass=$('#signupPassword').value;
   if(!CLOUD_MODE)return toast('Conexão segura indisponível. Cadastro bloqueado.');
-  if(!strongPassword(pass))return toast('Use pelo menos 12 caracteres, com maiúscula, minúscula, número e símbolo.');
+  if(!strongPassword(pass))return toast('Use pelo menos 8 caracteres.');
   if(!$('#termsCheck')?.checked)return toast('Para criar a conta, leia e aceite os Termos de Uso e a Política de Privacidade.');
   try{const r=await window.BarbeCloud.signUpOwner(name,email,pass);if(r.needsEmailConfirmation){toast('Conta criada. Confirme seu e-mail e depois entre no BarbeOne.');return}await startCloudSession(r.user)}catch(err){console.error(err);toast(err.message||'Não foi possível criar sua conta.')}
  });
