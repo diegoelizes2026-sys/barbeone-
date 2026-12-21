@@ -514,7 +514,7 @@ function cmdDecorateCheckout(id){
   <div class="cmd-client"><b>Cliente: ${esc(clientLabel)}</b>${phone?`<span class="cmd-info" title="${esc(phone)}">${apIcon('info')}</span>`:''}<button type="button" class="cmd-assoc-btn" id="cmdAssoc">${apIcon('userPlus')}Associar</button></div>
   <div class="cmd-tools"><button type="button" class="cmd-tool blue" id="cmdPrint" title="Imprimir comanda" aria-label="Imprimir comanda">${apIcon('printer')}</button>${canAdd?`<button type="button" class="cmd-tool brown" id="cmdAddService">${apIcon('plus')}Serviço</button><button type="button" class="cmd-tool purple" id="cmdAddProduct">${apIcon('plus')}Produto</button>`:''}</div>
  </div>
- <div class="cmd-assoc ${o.clientId?'hidden':''}" id="cmdAssocBox">${o.clientId?'':'<p class="cmd-assoc-note">Escolha um cliente cadastrado ou informe nome e telefone para cadastrar.</p>'}<div class="cmd-assoc-grid" data-slot="assoc"></div></div>
+ <div class="cmd-assoc hidden" id="cmdAssocBox">${o.clientId?'':'<p class="cmd-assoc-note">Escolha um cliente cadastrado ou informe nome e telefone para cadastrar.</p>'}<div class="cmd-assoc-grid" data-slot="assoc"></div></div>
  <div class="cmd-items"><div class="cmd-items-head"><span>Tipo</span><span>Valor</span><span>Valor un.</span><span>Qtd</span><span>Item</span><span>Profissional</span></div>
   ${(o.items||[]).length?(o.items||[]).map(i=>`<div class="cmd-items-row"><span><i class="cmd-type ${i.type==='product'||i.productId?'prod':'serv'}">${i.type==='product'||i.productId?'Produto':'Serviço'}</i></span><span><b>${fmtBRL(orderItemTotal(i))}</b></span><span>${fmtBRL(i.unitPrice)}</span><span>${Number(i.qty||1)}</span><span>${esc(i.name||'-')}</span><span>${esc(p?.name||'-')}</span></div>`).join(''):`<div class="cmd-none">${apIcon('report')}<span>Nenhum registro encontrado</span></div>`}
  </div>
@@ -777,7 +777,7 @@ async function cliLookupCep(){const cep=cliDigits($('#cCep')?.value),st=$('#cCep
   if(st)st.textContent='';$('#cNumber')?.focus()}
  catch(e){if(st)st.textContent='CEP não encontrado. Preencha o endereço manualmente.'}}
 if(typeof clientModal==='function'&&!window._cliModalWrapped){window._cliModalWrapped=true;const original=clientModal;
- clientModal=function(id){original.apply(this,arguments);
+ clientModal=function(id){const flow=window._cliFlow;window._cliFlow=null;original.apply(this,arguments);
   const form=$('#clientForm');if(!form)return;const handler=form.onsubmit,del=$('#deleteClient');
   const t=tenant(),c=id?t.clients.find(x=>x.id===id):null,v=k=>esc(c?.[k]||'');
   const name=$('#cName').value,phone=$('#cPhone').value,email=$('#cEmail').value,birth=$('#cBirth').value,notes=$('#cNotes').value,mk=$('#cMarketing').checked;
@@ -808,7 +808,7 @@ if(typeof clientModal==='function'&&!window._cliModalWrapped){window._cliModalWr
   </form>`;
   if(del){del.className='cmd-del-btn';$('#cliDelSlot').appendChild(del)}
   cliLoadCities(c?.state||'',c?.city||'');
-  $('#cliX').onclick=$('#cliCancel').onclick=()=>closeModal();
+  $('#cliX').onclick=$('#cliCancel').onclick=()=>{if(flow?.onCancel)flow.onCancel();else closeModal()};if(flow)$('#cliCancel').innerHTML=`${apIcon('left')}Voltar`;
   $('#cPhone').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
   $('#cTel').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
   $('#cCpf').oninput=e=>{e.target.value=cliMask('cpf',e.target.value)};
@@ -825,7 +825,8 @@ if(typeof clientModal==='function'&&!window._cliModalWrapped){window._cliModalWr
    handler.call(this,e);
    if($('#clientForm'))return;
    const saved=(c&&tenant().clients.find(x=>x.id===c.id))||tenant().clients.find(x=>normalizePhone(x.phone||'')===n);
-   if(saved){Object.assign(saved,extra,{updatedAt:new Date().toISOString()});saveAccount()}};
+   if(saved){Object.assign(saved,extra,{updatedAt:new Date().toISOString()});saveAccount()}
+   if(flow?.onDone)flow.onDone(saved)};
  }}
 
 /* ===== Lista de clientes (paginada, rápida) ===== */
@@ -840,6 +841,7 @@ function cliExport(list,kind){const st=cliIndex(),rows=[['Nome','Celular','Telef
  w.document.write(`<html><head><title>Clientes</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body><h2>Clientes · ${esc(cmdShop().name)}</h2><table><thead><tr>${rows[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(String(v??''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);w.document.close();w.focus();w.print()}
 if(typeof renderClients==='function'&&!window._cliListWrapped){window._cliListWrapped=true;
  renderClients=function(){
+  if(state.route!=='clientes')return;
   if(!['owner','manager','cashier'].includes(actorRole()))return routeTo('dashboard');
   const t=tenant(),cs=state.cliList||(state.cliList={q:'',f:'all',per:25,page:1});
   $('#content').innerHTML=`<div class="cl-page"><div class="cl-head"><h2>Cadastro de Clientes</h2><span class="cl-count" id="clCount"></span></div>
@@ -884,7 +886,7 @@ function apBootHide(){const d=$('#apBoot');if(!d||d.hidden)return;d.classList.ad
 /* ===== Nova Comanda simples (abre primeiro, itens depois) ===== */
 function cmdTimeOptions(sel){const out=[];for(let h=6;h<=23;h++)for(let m=0;m<60;m+=15){const v=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;out.push(`<option ${v===sel?'selected':''}>${v}</option>`)}return out.join('')}
 function cmdNowSlot(){const d=new Date(),m=Math.floor(d.getMinutes()/15)*15;return `${String(d.getHours()).padStart(2,'0')}:${String(m).padStart(2,'0')}`}
-function cmdNewOrderSimple(kind){
+function cmdNewOrderSimple(kind,pre){pre=pre||{};
  const t=tenant();if(!canOpenOrder())return toast('Seu perfil não tem permissão para lançar comandas.');
  const pros=isBarber()?t.professionals.filter(p=>p.id===actor().professionalId&&p.active!==false):t.professionals.filter(p=>p.active!==false);
  if(!pros.length)return toast('Cadastre ou ative um profissional antes de abrir comandas.');
@@ -894,12 +896,12 @@ function cmdNewOrderSimple(kind){
   <label class="cmd-f">Tipo:<select id="cmdType"><option value="client" ${staff?'':'selected'}>Cliente (Atendimento/Venda)</option><option value="staff" ${staff?'selected':''}>Consumo de Profissional</option></select></label>
   <div class="cmd-f ${staff?'cmd-hide':''}" id="cmdClientBox"><span>Cliente:</span>
    <div class="cmd-client-pick"><div class="cmd-combo"><input id="cmdClientQ" placeholder="Sem Cadastro — digite nome ou celular"><input type="hidden" id="cmdClientId"><div class="cmd-combo-list" id="cmdClientList" hidden></div></div><button type="button" class="cmd-new-btn" id="cmdNewClient">${apIcon('plus')}Novo</button></div>
-   <div class="cmd-newcli cmd-hide" id="cmdNewCliBox"><label>Nome<input id="cmdNewCliName" placeholder="Nome completo"></label><label>Celular<input id="cmdNewCliPhone" inputmode="tel" placeholder="(85) 99999-9999"></label><button type="button" class="cmd-link" id="cmdNewCliCancel">Cancelar</button></div>
+   
   </div>
-  <label class="cmd-f">${staff?'Profissional (quem consumiu):':'Profissional:'}<select id="cmdPro" ${isBarber()?'disabled':''}>${pros.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
-  <div class="cmd-row2"><label class="cmd-f">Data da Comanda<input id="cmdDate" type="date" value="${todayISO()}"></label><label class="cmd-f">Hora*<select id="cmdTime">${cmdTimeOptions(slot)}</select></label></div>
-  <label class="cmd-f">Observação<textarea id="cmdNotes" rows="3"></textarea></label>
-  <label class="cmd-f">Nº Cartão<input id="cmdCardNew" placeholder="Número do Cartão de Controle do seu Estabelecimento"></label>
+  <label class="cmd-f">${staff?'Profissional (quem consumiu):':'Profissional:'}<select id="cmdPro" ${isBarber()?'disabled':''}>${pros.map(p=>`<option value="${p.id}" ${pre.pro===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="cmd-row2"><label class="cmd-f">Data da Comanda<input id="cmdDate" type="date" value="${esc(pre.date||todayISO())}"></label><label class="cmd-f">Hora*<select id="cmdTime">${cmdTimeOptions(pre.time||slot)}</select></label></div>
+  <label class="cmd-f">Observação<textarea id="cmdNotes" rows="2">${esc(pre.notes||'')}</textarea></label>
+  <label class="cmd-f">Nº Cartão<input id="cmdCardNew" value="${esc(pre.card||'')}" placeholder="Número do Cartão de Controle do seu Estabelecimento"></label>
   <div class="cmd-new-foot"><button type="submit" class="cmd-open">Abrir Comanda</button><button type="button" class="cmd-reset" id="cmdNewReset">Limpar</button></div>
  </form>`);
  $('#modal .modal-card').classList.add('cmd-card');
@@ -914,17 +916,15 @@ function cmdNewOrderSimple(kind){
   list.querySelectorAll('[data-cid]').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();pick(t.clients.find(c=>c.id===b.dataset.cid))})};
  let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(search,120)};q.onblur=()=>setTimeout(()=>{list.hidden=true},150);
  q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector('[data-cid]')?.dispatchEvent(new MouseEvent('mousedown'))}};
- $('#cmdNewClient').onclick=()=>{pick(null);$('#cmdNewCliBox').classList.remove('cmd-hide');$('#cmdNewCliName').focus()};
- $('#cmdNewCliCancel').onclick=()=>{$('#cmdNewCliBox').classList.add('cmd-hide');$('#cmdNewCliName').value='';$('#cmdNewCliPhone').value=''};
- $('#cmdNewCliPhone').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
+ if(pre.clientId){const c0=t.clients.find(c=>c.id===pre.clientId);if(c0)pick(c0)}
+ $('#cmdNewClient').onclick=()=>{const keep={pro:$('#cmdPro').value,date:$('#cmdDate').value,time:$('#cmdTime').value,notes:$('#cmdNotes').value,card:$('#cmdCardNew').value};
+  window._cliFlow={onDone:c=>cmdNewOrderSimple('client',{...keep,clientId:c?.id||''}),onCancel:()=>cmdNewOrderSimple('client',{...keep,clientId:hid.value})};clientModal()};
  setTimeout(()=>(staff?$('#cmdPro'):q)?.focus(),40);
  $('#cmdNewForm').onsubmit=async e=>{e.preventDefault();
   const type=$('#cmdType').value,proId=isBarber()?actor().professionalId:$('#cmdPro').value,pro=t.professionals.find(p=>p.id===proId);
   let clientId='',clientName='',clientPhone='';
   if(type==='client'){
-   const nn=$('#cmdNewCliName').value.trim(),np=$('#cmdNewCliPhone').value.trim(),newOpen=!$('#cmdNewCliBox').classList.contains('cmd-hide');
-   if(newOpen&&(nn||np)){if(!nn)return toast('Informe o nome do novo cliente.');if(normalizePhone(np).length<10)return toast('Informe o celular do novo cliente com DDD.');const crm=upsertCRMClient(nn,np,{source:'Comanda'});if(!crm)return toast('Não foi possível cadastrar o cliente.');clientId=crm.id}
-   else clientId=hid.value;
+   clientId=hid.value;
   }else clientName=`Consumo · ${pro?.name||'Profissional'}`;
   const now=new Date().toISOString();
   const o={id:uid(),number:nextOrderNumber(),clientId,clientName,clientPhone,professionalId:proId,date:$('#cmdDate').value||todayISO(),time:$('#cmdTime').value,notes:$('#cmdNotes').value.trim(),cardNumber:$('#cmdCardNew').value.trim(),items:[],status:'open',appointmentId:'',orderType:type==='staff'?'staff':'client',createdAt:now,createdBy:actor().name,createdByRole:actorRole(),updatedBy:actor().name,updatedAt:now};
@@ -975,7 +975,8 @@ if(!window._cmdSimpleWrapped){window._cmdSimpleWrapped=true;
  orderModal=function(id,apptId){if(!id&&!apptId)return cmdNewOrderSimple('client');return origOrder.apply(this,arguments)};
  document.addEventListener('submit',e=>{const f=e.target;if(!f||!['closeOrderForm','cmdStaffForm'].includes(f.id))return;
   const oid=$('#modalContent')?.dataset.orderId,o=oid&&(tenant().orders||[]).find(x=>x.id===oid);
-  if(o&&!(o.items||[]).length){e.preventDefault();e.stopImmediatePropagation();toast('Adicione pelo menos um serviço ou produto antes de finalizar.')}},true);
+  if(o&&!(o.items||[]).length){e.preventDefault();e.stopImmediatePropagation();toast('Adicione pelo menos um serviço ou produto antes de finalizar.');return}
+  if(f.id==='closeOrderForm'&&!$('#coClient')?.value&&!$('#coClientName')?.value.trim())$('#cmdAssocBox')?.classList.remove('hidden')},true);
 }
 
 /* ===== Listas no padrão AppBarber (Profissionais e Serviços) ===== */

@@ -714,3 +714,74 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 .apl-sw{width:42px;height:22px;border:0;border-radius:22px;background:#c8cdd4;position:relative;cursor:pointer;padding:0;transition:background .15s}
 .apl-sw i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .apl-sw.on{background:#1f9d55}.apl-sw.on i{left:23px}
+
+/* ===== Compacto (padrão AppBarber) nas janelas da comanda e cadastro ===== */
+.cmd-head{padding:10px 16px;gap:10px}
+.cmd-head b{font-size:19px;font-weight:700}
+.cmd-head>.ap-ico{width:24px;height:24px}
+.cmd-x{width:32px;height:32px}.cmd-x .ap-ico{width:20px;height:20px}
+.ap-theme .cmd-card input:not([type=checkbox]):not([type=radio]),.ap-theme .cmd-card select,.ap-theme .cmd-card textarea{min-height:36px;font:400 14px Inter,system-ui,sans-serif!important;padding:6px 10px}
+.ap-theme .cmd-card textarea{min-height:60px}
+.cmd-f,.cmd-card #orderForm .field,.cmd-card #orderForm .field>span,.cmd-card #closeOrderForm .field{font:600 14px Inter,system-ui,sans-serif!important}
+.cmd-new{padding:14px 18px 16px;gap:10px}
+.cmd-new-btn{height:36px;font-size:14px;padding:0 12px}
+.cmd-open,.cmd-reset,.cmd-back{height:36px;font-size:14px;padding:0 14px;font-weight:500}
+.cmd-new-foot,.cmd-item-foot{padding-top:12px}
+.ap-theme #modal .modal-card.cmd-card{width:min(700px,calc(100vw / var(--apz,1) - 24px))}
+.ap-theme #modal .modal-card.cmd-card.cmd-wide{width:min(1280px,calc(100vw / var(--apz,1) - 24px))}
+.ap-theme #modal .modal-card.cmd-card.cmd-item-card{width:min(560px,calc(100vw / var(--apz,1) - 24px))}
+.cmd-item-form{padding:16px 18px;gap:10px 14px}.cmd-item-form h3{font-size:18px}
+.cmd-chk2{font-size:14px}
+/* recebimento */
+.cmd-co{padding:14px 18px 16px;gap:10px}
+.cmd-shop{grid-template-columns:96px minmax(0,1fr) auto;gap:16px;padding-bottom:10px}
+.cmd-logo{width:96px;height:96px}.cmd-logo span{font-size:30px}
+.cmd-shop-info{gap:2px;padding-left:16px}
+.cmd-shop-info b{font-size:18px;font-weight:700}
+.cmd-shop-info span{font-size:12px;gap:6px}.cmd-shop-info span .ap-ico{width:13px;height:13px}
+.cmd-num>b{font-size:20px;font-weight:700}
+.cmd-num>span{font-size:14px}
+.cmd-num small{font-size:12px}
+.cmd-card-row{margin-top:4px}
+.cmd-card-row label{font-size:14px}
+.ap-theme .cmd-card .cmd-card-row input{width:170px;min-height:34px!important}
+.cmd-card-row button{height:34px;font-size:14px;padding:0 12px}
+.cmd-client>b,.cmd-staff-pro>b{font-size:18px;font-weight:700}
+.cmd-assoc-btn{height:32px;font-size:13px;padding:0 10px}.cmd-assoc-btn .ap-ico{width:15px;height:15px}
+.cmd-saldo span{font-size:14px}.cmd-mini{height:26px;font-size:12px}
+.cmd-tools{gap:6px}
+.cmd-tool{height:34px;font-size:13px;font-weight:600;padding:0 10px;gap:5px}
+.cmd-tool .ap-ico{width:15px;height:15px}
+.cmd-tool.blue{min-width:46px}
+.cmd-items-head{height:36px;font-size:13px}
+.cmd-items-row{font-size:13px;padding-top:6px;padding-bottom:6px}
+.cmd-items-head,.cmd-items-row{grid-template-columns:90px 100px 100px 60px minmax(0,2fr) minmax(0,1.2fr)}
+.cmd-items7 .cmd-items-head,.cmd-items7 .cmd-items-row{grid-template-columns:90px 100px 100px 50px minmax(0,2fr) minmax(0,1.2fr) 60px 72px}
+.cmd-none{padding:14px;font-size:14px}.cmd-none .ap-ico{width:28px;height:28px}
+.cmd-boxes{gap:10px}
+.cmd-box h4{font-size:15px;font-weight:600;padding:7px 12px;gap:8px}.cmd-box h4 .ap-ico{width:17px;height:17px}
+.cmd-box-body{padding:10px 12px;gap:8px}
+.cmd-box-body .field{grid-template-columns:130px minmax(0,1fr)}
+.cmd-box-body p{font-size:13px}.cmd-box-body p.big{font-size:14px}
+.cmd-box-body .payment-split-toggle{padding:6px 10px}.cmd-box-body .payment-split-toggle label{font-size:13px}
+.cmd-troco label{font-size:14px;grid-template-columns:90px minmax(0,1fr)}
+.cmd-chk{font-size:13px}.cmd-staff-note{font-size:12px}
+.cmd-foot2{padding-top:10px}
+.cmd-ok,.cmd-clear,.cmd-close-btn,.cmd-del-btn{height:38px;font-size:14px;font-weight:600;padding:0 16px;gap:6px}
+.cmd-ok{min-width:0}
+.cmd-ok .ap-ico,.cmd-clear .ap-ico,.cmd-close-btn .ap-ico{width:16px;height:16px}
+.cmd-small{height:34px;font-size:13px}
+.cmd-assoc-note{font-size:12px}
+/* cadastro de cliente */
+.ap-theme #modal .modal-card.cli-card{width:min(820px,calc(100vw / var(--apz,1) - 24px))}
+.cli-form{padding:14px 18px 16px}
+.cli-sec{padding-bottom:8px;margin-bottom:12px}
+.cli-sec h3{font-size:17px;font-weight:600}
+.cli-save{height:32px;font-size:13px;padding:0 12px}.cli-save .ap-ico{width:15px;height:15px}
+.cli-grid{gap:10px 18px}
+.cli-f{font-size:13px;gap:4px}
+.cli-flag{font-size:12px;padding:0 8px}
+.cli-check{font-size:13px;margin-top:12px}
+.cli-foot{padding-top:12px;margin-top:12px}
+.cli-foot .cmd-close-btn,.cli-foot .cmd-ok{height:36px;font-size:14px}
+.cli-foot .cmd-ok{min-width:140px}
