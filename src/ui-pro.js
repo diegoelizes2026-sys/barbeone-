@@ -602,11 +602,79 @@ function cmdExtrasOrder(id){
  const form=$('#orderForm');if(!form||form.dataset.extras)return;form.dataset.extras='1';
  const o=id?(tenant().orders||[]).find(x=>x.id===id):null,notes=$('#oNotes')?.closest('label');if(!notes)return;
  notes.insertAdjacentHTML('afterend',`<label class="field full">Nº do cartão<input id="cmdCard" maxlength="30" value="${esc(o?.cardNumber||'')}" placeholder="Número do cartão de controle da barbearia"></label>`);
+ cmdStaffTypeField(form,o);
  const original=form.onsubmit;if(typeof original!=='function')return;
- form.onsubmit=async function(e){const card=$('#cmdCard')?.value.trim()||'',before=new Set((tenant().orders||[]).map(x=>x.id));const out=await original.call(this,e);const list=tenant().orders||[],target=o?list.find(x=>x.id===o.id):list.find(x=>!before.has(x.id));if(target&&(target.cardNumber||'')!==card){target.cardNumber=card;saveAccount()}return out};
+ form.onsubmit=async function(e){
+  const card=$('#cmdCard')?.value.trim()||'',staff=$('#cmdType')?.value==='staff',proId=isBarber()?actor().professionalId:$('#oPro')?.value,before=new Set((tenant().orders||[]).map(x=>x.id));
+  const client=$('#oClient'),prevClient=client?.value||'';if(staff&&client)client.value='staff:'+proId;
+  let out;try{out=await original.call(this,e)}finally{if(staff&&client&&client.value==='staff:'+proId)client.value=prevClient}
+  const list=tenant().orders||[],target=o?list.find(x=>x.id===o.id):list.find(x=>!before.has(x.id));if(!target)return out;
+  let changed=false;
+  if((target.cardNumber||'')!==card){target.cardNumber=card;changed=true}
+  if(staff){const pro=(tenant().professionals||[]).find(x=>x.id===target.professionalId);Object.assign(target,{orderType:'staff',clientId:'',clientPhone:'',clientName:`Consumo · ${pro?.name||'Profissional'}`});changed=true}
+  else if(target.orderType==='staff'){target.orderType='client';changed=true}
+  if(changed){saveAccount();if(state.route==='comandas'&&typeof renderOrders==='function')renderOrders()}
+  return out};
 }
 Object.assign(AP_ICONS,{percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>'});
 if(!window._cmdExtrasWrapped){window._cmdExtrasWrapped=true;
  const oOrder=orderModal;orderModal=function(id){const r=oOrder.apply(this,arguments);try{cmdExtrasOrder(id)}catch(err){console.error('Comanda cartão:',err)}return r};
  const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdExtrasCheckout(id)}catch(err){console.error('Comanda extras:',err)}return r};
+}
+
+/* ================= COMANDA DE CONSUMO DO PROFISSIONAL ================= */
+function cmdIsStaff(o){return o?.orderType==='staff'}
+function cmdStaffTypeField(form,o){
+ const clientField=form.querySelector('.order-client-search')?.closest('.field'),newClient=$('#oNewClientFields'),proLabel=$('#oPro')?.closest('label');if(!clientField||!proLabel)return;
+ form.insertAdjacentHTML('afterbegin',`<label class="field full">Tipo:<select id="cmdType"><option value="client">Cliente (Atendimento/Venda)</option><option value="staff">Consumo de Profissional</option></select></label>`);
+ const sel=$('#cmdType');sel.value=cmdIsStaff(o)?'staff':'client';
+ const proTitle=proLabel.firstChild&&proLabel.firstChild.nodeType===3?proLabel.firstChild:null;
+ const apply=()=>{const staff=sel.value==='staff';clientField.classList.toggle('cmd-hide',staff);newClient?.classList.toggle('cmd-hide',staff);proLabel.classList.toggle('full',staff);if(proTitle)proTitle.textContent=staff?'Profissional (quem consumiu):':'Profissional';
+  const hint=$('.cmd-hint');if(hint)hint.textContent=staff?'Lance os produtos (ou serviços) que o profissional pegou. Ao fechar, o valor pode ser descontado da comissão dele.':'Pesquise o cliente pelos 4 últimos números do telefone ou cadastre um novo. Depois adicione serviços e produtos.';
+  const head=$('.cmd-head b');if(head&&!o)head.textContent=staff?'Nova Comanda · Consumo de Profissional':'Nova Comanda'};
+ sel.onchange=apply;apply();
+}
+function cmdStaffCheckout(id){
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return;
+ const pro=(t.professionals||[]).find(x=>x.id===o.professionalId),total=orderTotal(o),b=orderBreakdown(o);
+ openModal(`<div class="cmd-head">${apIcon('barcode')}<b>Consumo de Profissional #${cmdPad(o.number)}</b><button type="button" class="cmd-x" data-cmd-close aria-label="Fechar">${apIcon('x')}</button></div>
+ <form id="cmdStaffForm" class="cmd-staff">
+  <div class="cmd-staff-who"><span>Profissional</span><b>${esc(pro?.name||'-')}</b><small>${fmtDate(o.date||todayISO())}${o.cardNumber?` · Cartão ${esc(o.cardNumber)}`:''}</small></div>
+  <div class="cmd-items"><div class="cmd-items-head"><span>Tipo</span><span>Valor</span><span>Valor un.</span><span>Qtd</span><span>Item</span><span></span></div>
+   ${(o.items||[]).map(i=>`<div class="cmd-items-row"><span><i class="cmd-type ${i.type==='product'||i.productId?'prod':'serv'}">${i.type==='product'||i.productId?'Produto':'Serviço'}</i></span><span><b>${fmtBRL(orderItemTotal(i))}</b></span><span>${fmtBRL(i.unitPrice)}</span><span>${Number(i.qty||1)}</span><span>${esc(i.name||'-')}</span><span></span></div>`).join('')}
+  </div>
+  ${b.discount>0?`<p class="cmd-staff-line"><span>Desconto</span><b class="r">− ${fmtBRL(b.discount)}</b></p>`:''}
+  <p class="cmd-staff-line big"><span>Total do consumo</span><b>${fmtBRL(total)}</b></p>
+  <div class="cmd-staff-opts">
+   <label class="cmd-opt"><input type="radio" name="cmdStaffPay" value="vale" checked><span><b>Descontar da comissão</b><small>Vira um vale de ${esc(pro?.name||'profissional')} e sai do saldo dele no fechamento das comissões. Não mexe no dinheiro do caixa.</small></span></label>
+   <label class="cmd-opt"><input type="radio" name="cmdStaffPay" value="paid"><span><b>Pago agora</b><small>O profissional pagou no caixa.</small></span></label>
+   <label class="field cmd-hide" id="cmdStaffMethodBox">Forma de pagamento<select id="cmdStaffMethod"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>Transferência</option></select></label>
+  </div>
+  <p class="muted small">O estoque dos produtos é baixado ao finalizar. Consumo de profissional não gera comissão.</p>
+  <div class="cmd-foot2"><div class="cmd-foot-left"><button type="button" class="cmd-small red" id="cmdStaffCancel">Cancelar comanda</button></div><div class="cmd-foot-right"><button type="button" class="cmd-close-btn" data-cmd-close>${apIcon('x')}Fechar</button><button type="submit" class="cmd-ok">${apIcon('checkMark')}Finalizar Comanda</button></div></div>
+ </form>`);
+ $('#modal .modal-card').classList.add('cmd-card');
+ $$('[data-cmd-close]').forEach(x=>x.onclick=closeModal);
+ $$('[name="cmdStaffPay"]').forEach(r=>r.onchange=()=>$('#cmdStaffMethodBox').classList.toggle('cmd-hide',$('[name="cmdStaffPay"]:checked').value!=='paid'));
+ $('#cmdStaffCancel').onclick=()=>resolveOrderWithoutPayment(o,'cancelled','');
+ $('#cmdStaffForm').onsubmit=async e=>{
+  e.preventDefault();if(!isOrderOpen(o))return toast('Essa comanda já foi resolvida.');if(!requireOpenCash()){closeModal();return}
+  const mode=$('[name="cmdStaffPay"]:checked').value,method=$('#cmdStaffMethod').value,stock=applyOrderProductStock(o);if(stock!==true)return toast(stock);
+  const now=new Date().toISOString(),date=todayISO(),label=`Consumo #${cmdPad(o.number)} · ${pro?.name||'Profissional'}`;
+  Object.assign(o,{status:'closed',closedAt:now,closedDate:date,closedBy:actor().name,closedByRole:actorRole(),paymentMethod:mode==='vale'?'Desconto na comissão':method,paymentParts:[],serviceCommissionRate:0,productCommissionRate:0,commissionAmount:0,chargedAmount:total,staffSettlement:mode});
+  t.cash=(t.cash||[]).filter(c=>c.orderId!==o.id);
+  if(total>0){
+   t.cash.push({id:uid(),orderId:o.id,type:'entry',description:label,amount:total,date,category:'Consumo profissional',method:mode==='vale'?'Desconto na comissão':method,createdBy:actor().name,createdByRole:actorRole(),createdAt:now});
+   if(mode==='vale')t.cash.push({id:uid(),orderId:o.id,type:'expense',description:`Vale por consumo #${cmdPad(o.number)} · ${pro?.name||''}`,amount:total,date,category:'Vale',method:'Desconto na comissão',professionalId:o.professionalId,professionalName:pro?.name||'',isProfessionalVale:true,createdBy:actor().name,createdByRole:actorRole(),createdAt:now});
+  }
+  const btn=e.submitter||$('#cmdStaffForm .cmd-ok');if(btn)btn.disabled=true;
+  try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();closeModal();toast(mode==='vale'?`Consumo de ${fmtBRL(total)} lançado como vale de ${pro?.name||'profissional'}.`:`Consumo de ${fmtBRL(total)} recebido em ${method}.`);routeTo(state.route==='caixa'?'caixa':state.route==='agenda'?'agenda':'comandas')}
+  catch(err){console.error('Consumo profissional:',err);toast(err?.message||'Não foi possível finalizar.');if(btn)btn.disabled=false}
+ };
+}
+if(!window._cmdStaffWrapped){window._cmdStaffWrapped=true;
+ const oClose=closeOrderModal;closeOrderModal=function(id){const o=(tenant().orders||[]).find(x=>x.id===id);if(cmdIsStaff(o)&&isOrderOpen(o)){if(!canCloseOrder())return toast('Somente Caixa/Recepção, Gerente ou Proprietário pode resolver comandas.');return cmdStaffCheckout(id)}return oClose.apply(this,arguments)};
+ const oComm=orderCommissionData;orderCommissionData=function(o,p){const d=oComm(o,p);return cmdIsStaff(o)?{...d,serviceCommission:0,productCommission:0,totalCommission:0,tip:0}:d};
+ const oClosed=closedOrders;closedOrders=function(){const l=oClosed.apply(this,arguments);return window._cmdNoStaff?l.filter(o=>!cmdIsStaff(o)):l};
+ const oPeriod=professionalPeriodData;professionalPeriodData=function(){window._cmdNoStaff=true;try{return oPeriod.apply(this,arguments)}finally{window._cmdNoStaff=false}};
 }

@@ -513,3 +513,19 @@ body.cxd-open #apCashTab{display:none!important}
 .cmd-apply{background:#1f9d55;color:#fff}.cmd-remove{background:#fff;color:#c62828;border:1px solid #e53935}
 #cmdTotals{display:flex;flex-direction:column;gap:8px}
 .cmd-box-body p b.r{color:#c62828}
+.cmd-hide{display:none!important}
+.cmd-staff{padding:16px 22px 20px;display:flex;flex-direction:column;gap:14px}
+.cmd-staff-who{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.cmd-staff-who span{font:600 14px Inter,system-ui,sans-serif;color:#5c636b;text-transform:uppercase}
+.cmd-staff-who b{font:800 24px Inter,system-ui,sans-serif;color:#111}
+.cmd-staff-who small{font:500 15px Inter,system-ui,sans-serif;color:#6c757d}
+.cmd-staff .cmd-items-head,.cmd-staff .cmd-items-row{grid-template-columns:100px 110px 110px 50px minmax(0,1fr) 0}
+.cmd-staff-line{margin:0;display:flex;justify-content:space-between;font:600 17px Inter,system-ui,sans-serif}
+.cmd-staff-line.big{font-size:22px;font-weight:800;background:#f1f3f5;border-radius:6px;padding:10px 14px}
+.cmd-staff-line b.r{color:#c62828}
+.cmd-staff-opts{display:flex;flex-direction:column;gap:10px}
+.cmd-opt{display:flex;gap:12px;align-items:flex-start;border:1px solid #dfe3e8;border-radius:6px;padding:12px 14px;cursor:pointer}
+.cmd-opt:has(input:checked){border-color:#1f9d55;background:#f0faf4}
+.cmd-opt input{margin-top:4px;width:18px;height:18px;min-height:0!important}
+.cmd-opt b{display:block;font:800 17px Inter,system-ui,sans-serif;color:#111}
+.cmd-opt small{display:block;font:500 14px Inter,system-ui,sans-serif;color:#5c636b}
