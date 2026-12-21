@@ -94,13 +94,13 @@
     'blockedSlots','waitingList','packages','serviceCategories','products','messageTemplates',
     'promotions','satisfaction','reminders','loyaltyTransactions','coupons','subscriptionPlans',
     'clientSubscriptions','expenses','inventoryMovements','payrollPeriods','payrollAdjustments','supportTickets','packageSales',
-    'productCategories','suppliers','professionalCategories','paymentTypes','cardBrands','expenseTypes','expenseCategories','incomeTypes','incomeCategories','finAccounts','equipments','anamnesisTypes','remunerationTypes','deductionTypes'
+    'productCategories','suppliers','professionalCategories','paymentTypes','cardBrands','expenseTypes','expenseCategories','incomeTypes','incomeCategories','finAccounts','equipments','anamnesisTypes','remunerationTypes','deductionTypes','finMoves','clientAccount','proAccount','tipsBox','commissionPayments'
   ];
 
   const writableByRole = {
     owner: collectionKeys,
     manager: collectionKeys.filter(k => !['payrollPeriods','payrollAdjustments'].includes(k)),
-    cashier: ['appointments','clients','orders','cash','cashClosings','products','inventoryMovements','reminders','waitingList','clientSubscriptions','supportTickets'],
+    cashier: ['appointments','clients','orders','cash','cashClosings','products','inventoryMovements','reminders','waitingList','clientSubscriptions','supportTickets','packageSales','clientAccount','tipsBox'],
     barber: ['clients','orders','supportTickets']
   };
 
