@@ -949,7 +949,7 @@ function cmdAddItemModal(orderId,kind){
  if(!opts.length)return toast(prod?'Nenhum produto ativo cadastrado.':'Nenhum serviço ativo cadastrado.');
  const rate=prod?Number(pro?.productCommission||0):Number(pro?.serviceCommission||0);
  openModal(`<form id="cmdItemForm" class="cmd-item-form"><h3>Inserir Novo ${prod?'Produto':'Serviço'}</h3>
-  <label class="cmd-f full">${prod?'Produto':'Serviço'}*<select id="ciItem">${opts.map(x=>`<option value="${x.id}" data-price="${Number(x.price||0)}" data-stock="${prod?Number(x.stock||0):''}">${esc(x.name)}${prod?` · estoque ${Number(x.stock||0)}`:''}</option>`).join('')}</select></label>
+  <label class="cmd-f full">${prod?'Produto':'Serviço'}*<select id="ciItem">${opts.map(x=>`<option value="${x.id}" data-price="${Number(prod&&staff&&x.staffPrice!==''&&x.staffPrice!=null?x.staffPrice:x.price||0)}" data-use="${prod&&x.useOnly?1:0}" data-stock="${prod?Number(x.stock||0):''}">${esc(x.name)}${prod?` · estoque ${Number(x.stock||0)}${x.useOnly?' · uso':''}`:''}</option>`).join('')}</select></label>
   <label class="cmd-f">Valor Unitário<input id="ciUnit" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <label class="cmd-f">Valor Total<input id="ciTotal" readonly tabindex="-1"></label>
   <label class="cmd-f">Quantidade<input id="ciQty" type="number" min="1" step="1" value="1"></label>
@@ -963,7 +963,7 @@ function cmdAddItemModal(orderId,kind){
  const sel=$('#ciItem'),unit=$('#ciUnit'),qty=$('#ciQty'),tot=$('#ciTotal');
  const free=()=>($('#ciUse')?.checked)||$('#ciCourtesy').checked;
  const calc=()=>{const v=free()?0:Number(unit.value||0)*Math.max(1,Number(qty.value||1));tot.value=fmtBRL(v);unit.disabled=free()};
- const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);calc()};
+ const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);if($('#ciUse')&&sel.selectedOptions[0]?.dataset.use==='1')$('#ciUse').checked=true;calc()};
  sel.onchange=fill;unit.oninput=calc;qty.oninput=calc;$('#ciCourtesy').onchange=calc;if($('#ciUse'))$('#ciUse').onchange=calc;fill();
  const back=()=>closeOrderModal(o.id);$('#ciBack').onclick=back;
  $('#cmdItemForm').onsubmit=e=>{e.preventDefault();
@@ -1165,7 +1165,7 @@ function cmdPayCheckout(id){
 async function cmdPaySubmit(form){
  const t=tenant(),oid=$('#modalContent')?.dataset.orderId,o=oid&&(t.orders||[]).find(x=>x.id===oid);if(!o)return;
  if(!requireOpenCash()){closeModal();return}
- const p=t.professionals.find(x=>x.id===o.professionalId),b=orderBreakdown(o),serviceRate=Number(p?.serviceCommission||0),productRate=Number(p?.productCommission||0),estimatedCommission=b.service*(serviceRate/100)+b.product*(productRate/100);
+ const p=t.professionals.find(x=>x.id===o.professionalId),serviceRate=Number(p?.serviceCommission||0),productRate=Number(p?.productCommission||0),estimatedCommission=Math.max(0,orderCommissionData(o,p).totalCommission-Math.max(0,Number(o.tip||0)));
  const clientId=o.clientId||'';
  const coverage=clubOrderCoverage(o,clientId),payable=cmdRound(coverage.payable||0);
  let parts=$$('#cmdPRows .cmd-prow').map(el=>({method:el.querySelector('.cmd-pm').value,brand:el.querySelector('.cmd-pb').value,amount:cmdRound(el.querySelector('.cmd-pv').value)})).filter(r=>r.amount>0||r.method);
@@ -1296,7 +1296,7 @@ function agdNewModal(preset={},tab='agendar'){
    closeModal();toast(reps>1?`${make.length/rows.length} agendamentos recorrentes criados.${skipped.length?` Pulados (ocupado): ${skipped.join(', ')}.`:''}`:'Agendamento salvo e exibido na agenda.');routeTo('agenda')}
   catch(err){console.error('BarbeOne agendar:',err);toast(err?.message||'Não foi possível salvar o agendamento.');go.disabled=false;go.textContent='AGENDAR'}};
 }
-Object.assign(AP_ICONS,{clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'});
+Object.assign(AP_ICONS,{minus:'<path d="M5 12h14"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'});
 if(typeof appointmentModal==='function'&&!window._agdWrapped){window._agdWrapped=true;
  const orig=appointmentModal;
  appointmentModal=function(id,preset={}){if(id||isBarber()||preset?.type==='walkin')return orig.apply(this,arguments);return agdNewModal(preset||{})};
@@ -1531,4 +1531,196 @@ if(typeof proModal==='function'&&!window._proABWrapped){window._proABWrapped=tru
   if(!proDoesService(pro,data.serviceId))return `${pro.name} não faz este serviço (veja Profissionais › Serviços).`;
   const s=timeToMin(data.time),e=s+Number(data.duration||serviceDuration(data.serviceId));
   return proIsWorking(pro,data.date,s,e)?null:`Fora do horário de trabalho de ${pro.name}.`}}
+}
+
+/* ===== Controle de Estoque (Produtos) no padrão AppBarber ===== */
+const STK_UNITS=[['un','Unidade (un)'],['ml','Mililitro (ml)'],['l','Litro (l)'],['g','Grama (g)'],['kg','Quilo (kg)'],['cx','Caixa (cx)'],['pct','Pacote (pct)']];
+function stkCats(){const t=tenant();if(!Array.isArray(t.productCategories))t.productCategories=[];return t.productCategories}
+function stkSups(){const t=tenant();if(!Array.isArray(t.suppliers))t.suppliers=[];return t.suppliers}
+function stkCatName(p){return stkCats().find(c=>c.id===p.categoryId)?.name||(typeof prdCatLabel==='function'&&p.inventoryCategory?prdCatLabel(p.inventoryCategory):'')||'-'}
+function stkUnit(p){return p?.unit||'un'}
+function stkMoney(v){return Number(v||0).toFixed(2).replace('.',',')}
+function stkAskName(title,ph,cb){$('#stkAsk')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="cmd-dlg-back" id="stkAsk"><div class="cmd-dlg"><button type="button" class="cmd-dlg-x">${apIcon('x')}</button><label class="cmd-dlg-l">${esc(title)}</label><input id="stkAskIn" class="stk-in" maxlength="60" placeholder="${esc(ph)}"><div class="cmd-dlg-foot"><button type="button" class="cmd-dlg-close">Fechar</button><button type="button" class="cmd-dlg-save" id="stkAskOk">Salvar</button></div></div></div>`);
+ const d=$('#stkAsk'),close=()=>d.remove();d.querySelector('.cmd-dlg-x').onclick=close;d.querySelector('.cmd-dlg-close').onclick=close;
+ const ok=()=>{const v=$('#stkAskIn').value.trim();if(!v)return toast('Informe o nome.');close();cb(v)};$('#stkAskOk').onclick=ok;$('#stkAskIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}if(e.key==='Escape')close()};setTimeout(()=>$('#stkAskIn').focus(),30)}
+function stkModal(id,defUse){
+ const t=tenant(),p=id?t.products.find(x=>x.id===id):null;let photo=p?.photo||'';
+ const catOpts=()=>`<option value="">Categoria</option>${stkCats().map(c=>`<option value="${c.id}" ${p?.categoryId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}`;
+ const supOpts=sel=>`<option value="">Fornecedor</option>${stkSups().map(s=>`<option value="${s.id}" ${sel===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}`;
+ const yn=(id,v)=>`<select id="${id}"><option value="1">Sim</option><option value="0" ${v?'':'selected'}>Não</option></select>`;
+ openModal(`<div class="stk"><div class="cmd-head stk-head">${apIcon('barcode')}<b>${p?'Editar Cadastro':'Novo Cadastro'}</b><button type="button" class="cmd-x">${apIcon('x')}</button></div>
+ <form id="stkForm" class="stk-body" autocomplete="off"><div class="stk-box"><div class="stk-boxh"><span>Dados Gerais</span><button class="stk-save">${p?'Salvar':'Cadastrar'}</button></div>
+  <label class="stk-l"><b>Descrição*</b><input id="skName" required maxlength="100" value="${esc(p?.name||'')}" placeholder="Descrição"></label>
+  <div class="stk-g2">
+   <label><b>Marca</b><input id="skBrand" maxlength="40" value="${esc(p?.brand||'')}" placeholder="Marca"></label>
+   <label><b>Categoria</b><span class="stk-plus"><button type="button" id="skCatAdd" title="Nova categoria">${apIcon('plus')}</button><select id="skCat">${catOpts()}</select></span></label>
+   <label><b>Valor de Venda(Unitário)</b><span class="stk-rs"><em>R$</em><input id="skPrice" type="number" min="0" step="0.01" value="${p?Number(p.price||0).toFixed(2):''}" placeholder="Valor de Venda"></span></label>
+   <label><b>Tipo de Unidade <i title="Como o produto é contado no estoque.">${apIcon('help')}</i></b><select id="skUnit">${STK_UNITS.map(u=>`<option value="${u[0]}" ${stkUnit(p)===u[0]?'selected':''}>${u[1]}</option>`).join('')}</select></label>
+   <label><b>Comissão <i title="Deixe em branco para usar a comissão de produtos do profissional.">${apIcon('help')}</i></b><span class="stk-pct"><input id="skCom" type="number" min="0" max="100" step="0.5" value="${p?.commission===''||p?.commission==null?'':Number(p.commission)}" placeholder="Comissão"><em>%</em></span></label>
+   <label><b>Fornecedor</b><span class="stk-plus"><button type="button" id="skSupAdd" title="Novo fornecedor">${apIcon('plus')}</button><select id="skSup">${supOpts(p?.supplierId||'')}</select></span></label>
+   <label><b>Valor de Venda para Profissionais(Unitário) <i title="Preço cobrado quando o profissional consome o produto (comanda de consumo). Em branco usa o valor de venda.">${apIcon('help')}</i></b><span class="stk-rs"><em>R$</em><input id="skStaff" type="number" min="0" step="0.01" value="${p?.staffPrice?Number(p.staffPrice).toFixed(2):''}" placeholder="Valor de Venda Profissional"></span></label>
+   <label><b>Limite mínimo de estoque <i title="Abaixo disso o produto aparece em vermelho.">${apIcon('help')}</i></b><input id="skMin" type="number" min="0" step="1" value="${p?.minStock??''}" placeholder="Limite mínimo de estoque"></label>
+   <label><b>Valor de Custo(Unitário)</b><span class="stk-rs"><em>R$</em><input id="skCost" type="number" min="0" step="0.01" value="${p?Number(p.cost||0).toFixed(2):''}" placeholder="Valor de Custo"></span></label>
+   <label><b>${p?'Quantidade em estoque':'Estoque inicial'}</b><input id="skStock" type="number" min="0" step="1" value="${Number(p?.stock||0)}" ${p?'readonly tabindex="-1" title="Use + (entrada) ou − (saída) na lista"':''}></label>
+   <label><b>Disponível na Venda</b>${yn('skActive',p?.active!==false)}</label>
+   <label><b>Apenas para Uso</b>${yn('skUse',p?p.useOnly===true:!!defUse)}</label>
+   <label><b>Imagem</b><span class="pro-file"><span id="skPhotoName">${photo?'Foto cadastrada':'Selecionar arquivo ...'}</span><button type="button" id="skPhotoBtn">Procurar</button><input type="file" id="skPhoto" accept="image/*" hidden></span></label>
+   <label><b>Código de Barras</b><input id="skSku" maxlength="40" value="${esc(p?.sku||'')}" placeholder="Código de Barras"></label>
+  </div></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','stk-card');$('.stk-head .cmd-x').onclick=closeModal;
+ $('#skCatAdd').onclick=()=>stkAskName('Nova categoria','Ex.: Cosmético, Bar, Estoque',n=>{const c={id:uid(),name:n.toUpperCase()};stkCats().push(c);saveAccount();$('#skCat').innerHTML=catOpts();$('#skCat').value=c.id});
+ $('#skSupAdd').onclick=()=>stkAskName('Novo fornecedor','Nome do fornecedor',n=>{const s={id:uid(),name:n};stkSups().push(s);saveAccount();$('#skSup').innerHTML=supOpts(s.id)});
+ $('#skPhotoBtn').onclick=()=>$('#skPhoto').click();
+ $('#skPhoto').onchange=async e=>{try{photo=await proResizePhoto(e.target.files[0]);$('#skPhotoName').textContent=e.target.files[0]?.name||'Foto'}catch(err){toast(err.message)}};
+ setTimeout(()=>$('#skName').focus(),40);
+ $('#stkForm').onsubmit=e=>{e.preventDefault();const name=$('#skName').value.trim();if(!name)return toast('Informe a descrição.');
+  const sku=$('#skSku').value.trim();if(sku&&t.products.some(x=>x.id!==p?.id&&String(x.sku||'').toLowerCase()===sku.toLowerCase()))return toast('Já existe produto com esse código de barras.');
+  const com=$('#skCom').value;if(com!==''&&(Number(com)<0||Number(com)>100))return toast('A comissão deve ficar entre 0 e 100%.');
+  const d={name:name.toUpperCase(),brand:$('#skBrand').value.trim().toUpperCase(),categoryId:$('#skCat').value,price:cmdRound($('#skPrice').value),unit:$('#skUnit').value,commission:com===''?'':Number(com),supplierId:$('#skSup').value,staffPrice:$('#skStaff').value===''?'':cmdRound($('#skStaff').value),minStock:Math.max(0,Number($('#skMin').value||0)),cost:cmdRound($('#skCost').value),active:$('#skActive').value==='1',useOnly:$('#skUse').value==='1',photo,sku,updatedAt:new Date().toISOString()};
+  if(p)Object.assign(p,d);else{const np={id:uid(),...d,stock:Math.max(0,Math.floor(Number($('#skStock').value||0))),createdAt:d.updatedAt};t.products.push(np);if(np.stock>0&&typeof recordInventoryMovement==='function')recordInventoryMovement({product:np,type:'in',qty:np.stock,notes:'Estoque inicial',source:'manual'})}
+  saveAccount();closeModal();toast(p?'Produto atualizado.':'Produto cadastrado.');if(state.route==='produtos')renderProducts()};
+}
+function stkEntryModal(id){
+ const t=tenant(),list=t.products.filter(x=>x.active!==false||x.id===id).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));let p=id?t.products.find(x=>x.id===id):null;
+ if(!list.length)return toast('Cadastre um produto primeiro.');
+ const supOpts=sel=>`<option value="">Selecione o Fornecedor</option>${stkSups().map(s=>`<option value="${s.id}" ${sel===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}`;
+ const pick=(k,label,help,on)=>`<button type="button" class="stk-pick ${on?'on':''}" data-pick="${k}">${apIcon(on?'checkMark':'x')}${label}${help?` <i title="${esc(help)}">${apIcon('help')}</i>`:''}</button>`;
+ openModal(`<div class="stk"><div class="cmd-head stk-head">${apIcon('barcode')}<b id="seTitle">${p?`Entrada do Produto: ${esc(p.name)}`:'Adicionar compra ao estoque'}</b><button type="button" class="cmd-x">${apIcon('x')}</button></div>
+ <form id="seForm" class="stk-body" autocomplete="off"><div class="stk-box">
+  ${p?'':`<label class="stk-l"><b>Produto*</b><select id="seProd"><option value="">Selecione o produto</option>${list.map(x=>`<option value="${x.id}">${esc(x.name)} · estoque ${Number(x.stock||0)}</option>`).join('')}</select></label>`}
+  <div class="stk-g3">
+   <label><b>Fornecedor</b><span class="stk-plus r"><select id="seSup">${supOpts(p?.supplierId||'')}</select><button type="button" id="seSupAdd">${apIcon('plus')}</button></span></label>
+   <label><b>Data de Lançamento* <i title="Data da compra. Também é a data da conta a pagar.">${apIcon('help')}</i></b><span class="agd-ig">${apIcon('calendar')}<input id="seDate" type="date" value="${todayISO()}" required></span></label>
+   <label><b>Número da Nota Fiscal</b><input id="seNf" maxlength="30" placeholder="Nº da Nota Fiscal"></label>
+   <label><b>Quantidade*</b><span class="stk-pct"><input id="seQty" type="number" min="1" step="1" value="1" required><em id="seUnit">${stkUnit(p)}</em></span></label>
+   <label><b>Valor de Custo Unitário*</b><span class="stk-rs"><em>R$</em><input id="seCost" type="number" min="0" step="0.01" value="${p?.cost?Number(p.cost).toFixed(2):''}" placeholder="Valor Unitário" required></span></label>
+   <label><b>Valor do Item na Nota Fiscal <i title="Quantidade × custo unitário. Pode ajustar se a nota tiver desconto ou frete.">${apIcon('help')}</i></b><span class="stk-rs"><em>R$</em><input id="seTotal" type="number" min="0" step="0.01" placeholder="Valor na Nota Fiscal"></span></label>
+   <label><b>Data de Validade do Produto</b><span class="agd-ig">${apIcon('calendar')}<input id="seExp" type="date"></span></label>
+  </div></div>
+  <div class="stk-box"><div class="stk-picks">${pick('payable','Inserir contas a pagar','Cria uma despesa em Financeiro › Entrada/Saída (pendente ou paga).',true)}${pick('cash','Inserir no caixa','Lança a saída do dinheiro no caixa aberto de hoje.',false)}${pick('parc','Parcelado','',false)}${pick('adjust','Ajuste','Só corrige a quantidade, sem lançar nada no financeiro.',false)}</div>
+   <div class="stk-g2"><label><b>Tipo de Despesa</b><select id="seExpCat">${(typeof EXPENSE_CATEGORIES!=='undefined'?EXPENSE_CATEGORIES:[['stock','','Estoque / Revenda']]).map(c=>`<option value="${c[0]}" ${c[0]==='stock'?'selected':''}>${esc(c[2])}</option>`).join('')}</select></label>
+    <label id="seParcBox" hidden><b>Parcelas</b><select id="seParcN">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option>${n}</option>`).join('')}</select></label>
+    <label><b>Tipo de Pagamento</b><select id="sePay"><option value="">Tipo de Pagamento</option><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>Boleto</option><option>Transferência</option></select></label>
+    <label><b>Tipo de Bandeira</b><select id="seBrand" disabled><option value="">Sem Bandeira</option>${CMD_BRANDS.map(b=>`<option>${b}</option>`).join('')}</select></label>
+    <label><b>Situação da conta</b><select id="seStatus"><option value="pending">Pendente (pagar depois)</option><option value="paid">Paga</option></select></label></div>
+   <label class="stk-l"><b>Observações</b><textarea id="seNotes" rows="2" maxlength="300" placeholder="Observações"></textarea></label></div>
+  <div class="stk-foot"><button type="button" class="cmd-dlg-close" id="seCancel">Fechar</button><button class="cmd-dlg-save">Lançar Entrada</button></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','stk-card','stk-wide');$('.stk-head .cmd-x').onclick=closeModal;$('#seCancel').onclick=closeModal;
+ const flags={payable:true,cash:false,parc:false,adjust:false};
+ const drawPicks=()=>$$('[data-pick]').forEach(b=>{const on=flags[b.dataset.pick];b.classList.toggle('on',on);b.querySelector('.ap-ico').outerHTML=apIcon(on?'checkMark':'x')});
+ $$('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick;flags[k]=!flags[k];
+  if(k==='adjust'&&flags.adjust){flags.payable=flags.cash=flags.parc=false}
+  if(['payable','cash'].includes(k)&&flags[k])flags.adjust=false;
+  if(k==='cash'&&flags.cash){flags.parc=false}
+  if(k==='parc'&&flags.parc){flags.cash=false;flags.payable=true;flags.adjust=false}
+  drawPicks();$('#seParcBox').hidden=!flags.parc});
+ const total=()=>{$('#seTotal').value=(Math.max(0,Number($('#seQty').value||0))*Math.max(0,Number($('#seCost').value||0))).toFixed(2)};
+ ['#seQty','#seCost'].forEach(s=>$(s).addEventListener('input',total));total();
+ $('#sePay').onchange=e=>{const card=['Débito','Crédito'].includes(e.target.value);$('#seBrand').disabled=!card;if(!card)$('#seBrand').value=''};
+ $('#seProd')?.addEventListener('change',e=>{p=t.products.find(x=>x.id===e.target.value)||null;$('#seUnit').textContent=stkUnit(p);if(p){$('#seCost').value=p.cost?Number(p.cost).toFixed(2):'';if(p.supplierId)$('#seSup').value=p.supplierId;total()}});
+ $('#seSupAdd').onclick=()=>stkAskName('Novo fornecedor','Nome do fornecedor',n=>{const s={id:uid(),name:n};stkSups().push(s);saveAccount();$('#seSup').innerHTML=supOpts(s.id)});
+ setTimeout(()=>($('#seProd')||$('#seQty')).focus(),40);
+ $('#seForm').onsubmit=e=>{e.preventDefault();if(!p)return toast('Selecione o produto.');
+  const q=Math.floor(Number($('#seQty').value||0)),cost=cmdRound($('#seCost').value),amount=cmdRound($('#seTotal').value||q*cost),date=$('#seDate').value||todayISO();
+  if(!(q>0))return toast('Informe a quantidade.');if(!flags.adjust&&!(cost>0))return toast('Informe o valor de custo unitário.');
+  if((flags.cash||flags.payable)&&!flags.adjust&&!(amount>0))return toast('Informe o valor do item na nota fiscal.');
+  if(flags.cash&&!$('#sePay').value)return toast('Escolha o tipo de pagamento para lançar no caixa.');
+  if(flags.cash&&typeof requireOpenCash==='function'&&!requireOpenCash()){closeModal();return}
+  const sup=stkSups().find(s=>s.id===$('#seSup').value),nf=$('#seNf').value.trim(),notes=$('#seNotes').value.trim();
+  const desc=`Compra ${p.name} (${q} ${stkUnit(p)})${sup?' · '+sup.name:''}${nf?' · NF '+nf:''}`,now=new Date().toISOString(),method=[$('#sePay').value,$('#seBrand').value].filter(Boolean).join(' ');
+  p.stock=Number(p.stock||0)+q;if(cost>0)p.cost=cost;if(sup&&!p.supplierId)p.supplierId=sup.id;
+  if(typeof recordInventoryMovement==='function'){const m=recordInventoryMovement({product:p,type:'in',qty:q,date,unitCost:cost,notes:notes||(flags.adjust?'Ajuste de estoque':'Compra / Reposição'),source:'manual'});if(m)Object.assign(m,{supplierId:sup?.id||'',supplierName:sup?.name||'',invoice:nf,expiry:$('#seExp').value||'',amount:flags.adjust?0:amount})}
+  if(!flags.adjust){
+   if(flags.cash){const ses=typeof activeCashSession==='function'?activeCashSession():null;t.cash.push({id:uid(),type:'expense',description:desc,amount,date:ses?.openDate||todayISO(),category:'Compra de estoque',method,productId:p.id,createdBy:actor().name,createdByRole:actorRole(),createdAt:now})}
+   if(flags.payable&&!flags.cash){if(!Array.isArray(t.expenses))t.expenses=[];const n=flags.parc?Number($('#seParcN').value||1):1,part=cmdRound(amount/n),status=$('#seStatus').value;
+    for(let i=0;i<n;i++){const d=new Date(date+'T12:00:00');d.setMonth(d.getMonth()+i);const dd=d.toISOString().slice(0,10),eid=uid(),val=i===n-1?cmdRound(amount-part*(n-1)):part;
+     t.expenses.push({id:eid,date:dd,category:$('#seExpCat').value,description:`${desc}${n>1?` · parcela ${i+1}/${n}`:''}`,amount:val,recurrence:'unique',status:i===0?status:'pending',paymentDate:i===0&&status==='paid'?date:'',paymentMethod:method,supplierId:sup?.id||'',createdAt:now,updatedAt:now,recurrenceRootId:eid,recurrenceTemplate:false,recurrenceGenerated:false,recurrenceActive:false})}}
+  }
+  saveAccount();closeModal();toast(`Entrada de ${q} ${stkUnit(p)} lançada. Estoque: ${p.stock}.${flags.cash?' Saída lançada no caixa.':flags.payable&&!flags.adjust?' Conta a pagar criada.':''}`);if(state.route==='produtos')renderProducts()};
+}
+function stkOutModal(id){
+ const t=tenant(),p=t.products.find(x=>x.id===id);if(!p)return;
+ const reasons=typeof INVENTORY_REASONS!=='undefined'?INVENTORY_REASONS:{use:'Uso interno',loss:'Perda / Avaria',adjustment:'Ajuste de estoque',other:'Outro'};
+ openModal(`<div class="stk"><div class="cmd-head stk-head">${apIcon('barcode')}<b>Saída do Produto: ${esc(p.name)}</b><button type="button" class="cmd-x">${apIcon('x')}</button></div>
+ <form id="soForm" class="stk-body"><div class="stk-box"><p class="prd-now">Estoque atual: <b>${Number(p.stock||0)} ${stkUnit(p)}</b></p><div class="stk-g3">
+  <label><b>Quantidade*</b><span class="stk-pct"><input id="soQty" type="number" min="1" step="1" value="1"><em>${stkUnit(p)}</em></span></label>
+  <label><b>Motivo*</b><select id="soReason">${Object.entries(reasons).filter(([k])=>k!=='sale').map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+  <label><b>Data</b><input id="soDate" type="date" value="${todayISO()}"></label></div>
+  <label class="stk-l"><b>Observações</b><input id="soNotes" maxlength="200" placeholder="Ex.: usado na bancada do Danilo"></label>
+  <p class="pro-note">Venda para cliente é lançada pela comanda. Consumo do profissional: use a comanda de consumo.</p></div>
+  <div class="stk-foot"><button type="button" class="cmd-dlg-close" id="soCancel">Fechar</button><button class="cmd-dlg-save stk-red">Lançar Saída</button></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','stk-card');$('.stk-head .cmd-x').onclick=closeModal;$('#soCancel').onclick=closeModal;
+ $('#soForm').onsubmit=e=>{e.preventDefault();const q=Math.floor(Number($('#soQty').value||0));if(!(q>0))return toast('Informe a quantidade.');if(q>Number(p.stock||0))return toast(`Estoque insuficiente: há ${Number(p.stock||0)} ${stkUnit(p)}.`);
+  p.stock=Number(p.stock||0)-q;if(typeof recordInventoryMovement==='function')recordInventoryMovement({product:p,type:'out',qty:q,reason:$('#soReason').value,date:$('#soDate').value||todayISO(),notes:$('#soNotes').value.trim(),source:'manual'});
+  saveAccount();closeModal();toast(`Saída de ${q} ${stkUnit(p)} lançada. Estoque: ${p.stock}.`);if(state.route==='produtos')renderProducts()};
+}
+function stkMovesModal(id){
+ const t=tenant(),p=t.products.find(x=>x.id===id);if(!p)return;const reasons=typeof INVENTORY_REASONS!=='undefined'?INVENTORY_REASONS:{};
+ const rows=(t.inventoryMovements||[]).filter(m=>m.productId===id&&!m.archived).sort((a,b)=>String(b.createdAt||b.date).localeCompare(String(a.createdAt||a.date)));
+ openModal(`<div class="stk"><div class="cmd-head stk-head">${apIcon('refresh')}<b>Movimentações: ${esc(p.name)}</b><button type="button" class="cmd-x">${apIcon('x')}</button></div><div class="stk-body">
+  <p class="prd-now">Estoque atual: <b>${Number(p.stock||0)} ${stkUnit(p)}</b> · custo ${fmtBRL(p.cost)} · venda ${fmtBRL(p.price)}</p>
+  ${rows.length?`<div class="stk-mv"><table><thead><tr><th>Data</th><th>Tipo</th><th>Qtde</th><th>Motivo</th><th>Fornecedor / NF</th><th>Responsável</th></tr></thead><tbody>${rows.map(m=>`<tr><td>${fmtDate(m.date)}</td><td><b class="${m.type==='in'?'stk-in-t':'stk-out-t'}">${m.type==='in'?'Entrada':'Saída'}</b></td><td>${m.type==='in'?'+':'−'}${Number(m.qty||0)}</td><td>${esc(m.type==='out'?(reasons[m.reason]||m.reason||'-'):(m.notes||'Compra'))}${m.type==='out'&&m.notes?` · ${esc(m.notes)}`:''}</td><td>${esc([m.supplierName,m.invoice?'NF '+m.invoice:''].filter(Boolean).join(' · ')||'-')}</td><td>${esc(m.responsible||m.createdBy||'-')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="pro-note">Nenhuma movimentação ainda.</p>'}
+  <div class="stk-foot"><button type="button" class="cmd-dlg-close" id="smClose">Fechar</button></div></div></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','stk-card','stk-wide');$('.stk-head .cmd-x').onclick=closeModal;$('#smClose').onclick=closeModal;
+}
+function stkSuppliersModal(){
+ const t=tenant(),draw=()=>{$('#supList').innerHTML=stkSups().length?stkSups().map(s=>`<div class="stk-sup"><b>${esc(s.name)}</b><span>${esc([s.phone,s.doc].filter(Boolean).join(' · '))}</span><button type="button" data-sup-del="${s.id}">${apIcon('trash')}</button></div>`).join(''):'<p class="pro-note">Nenhum fornecedor cadastrado.</p>';
+  $$('[data-sup-del]').forEach(b=>b.onclick=()=>{if(t.products.some(p=>p.supplierId===b.dataset.supDel))return toast('Fornecedor ligado a produtos. Troque o fornecedor dos produtos antes.');t.suppliers=stkSups().filter(s=>s.id!==b.dataset.supDel);saveAccount();draw()})};
+ openModal(`<div class="stk"><div class="cmd-head stk-head">${apIcon('users')}<b>Fornecedores</b><button type="button" class="cmd-x">${apIcon('x')}</button></div><form id="supForm" class="stk-body"><div class="stk-box"><div class="stk-g3">
+  <label><b>Nome*</b><input id="supName" maxlength="60" placeholder="Nome do fornecedor"></label><label><b>Telefone</b><input id="supPhone" placeholder="(85) 99999-9999"></label><label><b>CNPJ/CPF</b><input id="supDoc" maxlength="20" placeholder="Documento"></label></div>
+  <button class="cmd-dlg-save stk-addsup">${apIcon('plus')}Adicionar fornecedor</button></div><div id="supList" class="stk-sups"></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','stk-card');$('.stk-head .cmd-x').onclick=closeModal;$('#supPhone').oninput=e=>e.target.value=cliMask('phone',e.target.value);draw();
+ $('#supForm').onsubmit=e=>{e.preventDefault();const n=$('#supName').value.trim();if(!n)return toast('Informe o nome do fornecedor.');stkSups().push({id:uid(),name:n,phone:$('#supPhone').value.trim(),doc:$('#supDoc').value.trim()});saveAccount();$('#supName').value=$('#supPhone').value=$('#supDoc').value='';draw();toast('Fornecedor cadastrado.')};
+}
+if(!window._stkWrapped){window._stkWrapped=true;
+ productModal=function(id){return stkModal(id)};
+ renderProducts=function(){
+  if(state.route!=='produtos')return;
+  if(!['owner','manager'].includes(actorRole()))return routeTo('dashboard');
+  const t=tenant(),low=p=>Number(p.stock||0)<=prdMin(p);
+  const st=state.apl_produtos;if(st&&!['venda','uso','conferencia','inativos'].includes(st.tab))st.tab='venda';
+  apListPage({key:'produtos',title:'Controle de Estoque',tabs:[{key:'venda',label:'Disponível pra venda'},{key:'uso',label:'Apenas para uso'},{key:'conferencia',label:'Conferência'},{key:'inativos',label:'Indisponíveis'}],
+   addLabel:'Produto',onAdd:tab=>stkModal(null,tab==='uso'),
+   extraButtons:`<button class="cl-btn teal" id="stkSup">Fornecedores</button><button class="cl-btn green2" id="stkBuy">${apIcon('plus')}Adicionar compra ao estoque</button>`,
+   extraBind:()=>{$('#stkSup').onclick=stkSuppliersModal;$('#stkBuy').onclick=()=>stkEntryModal()},
+   items:tab=>t.products.filter(p=>tab==='inativos'?p.active===false&&!p.useOnly:tab==='uso'?p.useOnly===true:tab==='conferencia'?(p.active!==false||p.useOnly):p.active!==false&&!p.useOnly).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{numeric:true})),
+   text:p=>`${p.name||''} ${p.brand||''} ${p.sku||''} ${stkCatName(p)}`,
+   cols:tab=>tab==='conferencia'?[
+    {h:'Descrição',v:p=>`<b>${esc(p.name||'')}</b>`,csv:p=>p.name},
+    {h:'Marca',v:p=>esc(p.brand||'-'),csv:p=>p.brand||''},
+    {h:'No sistema',v:p=>`<b>${Number(p.stock||0)}</b> ${stkUnit(p)}`,csv:p=>p.stock||0},
+    {h:'Contado',v:p=>`<input class="stk-count" type="number" min="0" step="1" data-count="${p.id}" placeholder="${Number(p.stock||0)}">`,csv:()=>''},
+    {h:'Diferença',v:p=>`<span data-diff="${p.id}">-</span>`,csv:()=>''}]:[
+    {h:'Descrição',v:p=>`${p.photo?`<img class="stk-thumb" src="${esc(p.photo)}" alt="">`:''}${esc(p.name||'')}`,csv:p=>p.name},
+    {h:'Categoria',v:p=>esc(stkCatName(p)).toUpperCase(),csv:p=>stkCatName(p)},
+    {h:'Marca',v:p=>esc(p.brand||'-'),csv:p=>p.brand||''},
+    {h:'Qtde',v:p=>`<span class="${low(p)?'prd-low':''}" title="${low(p)?`Abaixo do mínimo (${prdMin(p)})`:''}">${Number(p.stock||0)}</span>`,csv:p=>p.stock||0},
+    {h:'Valor (R$)',v:p=>stkMoney(p.price),csv:p=>stkMoney(p.price)},
+    {h:'Comissão',v:p=>p.commission===''||p.commission==null?'<span class="muted">do prof.</span>':`${Number(p.commission).toFixed(2)}%`,csv:p=>p.commission===''||p.commission==null?'':p.commission}],
+   actions:(p,tab)=>tab==='conferencia'?'':`<button class="stk-sq g" data-stk-in="${p.id}" title="Entrada (compra)">${apIcon('plus')}</button><button class="stk-sq r" data-stk-out="${p.id}" title="Saída (uso, perda, ajuste)">${apIcon('minus')}</button><button class="cl-b info" data-stk-mv="${p.id}">Movimentações ${apIcon('refresh')}</button><button class="cl-b edit" data-stk-edit="${p.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-stk-del="${p.id}">Excluir ${apIcon('trash')}</button>`,
+   empty:tab=>tab==='uso'?'Cadastre aqui o que a barbearia só usa (gilete, toalha, álcool) com "Apenas para Uso: Sim".':tab==='inativos'?'Nenhum produto indisponível.':'Cadastre pomadas, bebidas e o que mais você vende.',
+   bind:(draw,tab)=>{
+    $$('[data-stk-edit]').forEach(b=>b.onclick=()=>stkModal(b.dataset.stkEdit));
+    $$('[data-stk-in]').forEach(b=>b.onclick=()=>stkEntryModal(b.dataset.stkIn));
+    $$('[data-stk-out]').forEach(b=>b.onclick=()=>stkOutModal(b.dataset.stkOut));
+    $$('[data-stk-mv]').forEach(b=>b.onclick=()=>stkMovesModal(b.dataset.stkMv));
+    $$('[data-stk-del]').forEach(b=>b.onclick=()=>{const p=t.products.find(x=>x.id===b.dataset.stkDel);if(!p)return;
+     const used=(t.orders||[]).some(o=>(o.items||[]).some(i=>i.productId===p.id))||(t.inventoryMovements||[]).some(m=>m.productId===p.id&&m.notes!=='Estoque inicial');
+     if(used)return toast('Este produto tem histórico. Edite e mude "Disponível na Venda" para Não em vez de excluir.');
+     if(!confirm(`Excluir o produto ${p.name}?`))return;t.products=t.products.filter(x=>x.id!==p.id);saveAccount();toast('Produto excluído.');draw()});
+    if(tab==='conferencia'){const tbl=$('#aplTable');
+     $$('[data-count]').forEach(i=>i.oninput=()=>{const p=t.products.find(x=>x.id===i.dataset.count),d=i.value===''?null:Number(i.value)-Number(p.stock||0),el=$(`[data-diff="${p.id}"]`);el.textContent=d==null?'-':d>0?`+${d}`:String(d);el.className=d>0?'stk-in-t':d<0?'stk-out-t':''});
+     if(tbl&&!$('#stkApply'))tbl.insertAdjacentHTML('afterend',`<div class="stk-applyrow"><button class="cl-btn green" id="stkApply">${apIcon('checkMark')}Aplicar conferência</button><span class="muted">Ajusta o estoque para a quantidade contada e registra a diferença em Movimentações.</span></div>`);
+     $('#stkApply').onclick=()=>{const ch=$$('[data-count]').filter(i=>i.value!=='').map(i=>({p:t.products.find(x=>x.id===i.dataset.count),n:Math.max(0,Math.floor(Number(i.value)))})).filter(x=>x.p&&x.n!==Number(x.p.stock||0));
+      if(!ch.length)return toast('Nenhuma diferença para ajustar.');if(!confirm(`Ajustar o estoque de ${ch.length} produto(s)?`))return;
+      ch.forEach(({p,n})=>{const d=n-Number(p.stock||0);p.stock=n;recordInventoryMovement?.({product:p,type:d>0?'in':'out',qty:Math.abs(d),reason:'adjustment',notes:'Conferência de estoque',source:'manual'})});
+      saveAccount();toast(`Conferência aplicada em ${ch.length} produto(s).`);$('#stkApply').closest('.stk-applyrow')?.remove();draw()}}
+    else $('.stk-applyrow')?.remove()}})};
+ // comissão por produto: usa a do produto quando cadastrada
+ const baseCom=orderCommissionData;
+ orderCommissionData=function(o,p){const d=baseCom(o,p),t=tenant(),items=(o?.items||[]).filter(i=>i.type==='product'||i.productId);
+  if(!items.some(i=>{const pr=t.products.find(x=>x.id===i.productId);return pr&&pr.commission!==''&&pr.commission!=null}))return d;
+  const gross=items.reduce((n,i)=>n+orderItemTotal(i),0),f=gross>0?d.productGross/gross:0;
+  const pc=items.reduce((n,i)=>{const pr=t.products.find(x=>x.id===i.productId),rate=pr&&pr.commission!==''&&pr.commission!=null?Number(pr.commission):d.productRate;return n+orderItemTotal(i)*f*rate/100},0);
+  return {...d,productCommission:pc,totalCommission:d.totalCommission-d.productCommission+pc}};
 }
