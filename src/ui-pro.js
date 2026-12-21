@@ -3195,40 +3195,49 @@ if(!window._barberAg){window._barberAg=true;
  function fmtWhen(iso){const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
  window.apOrderActionModal=function(id){
   const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return toast('Comanda não encontrada.');
-  const c=(t.clients||[]).find(x=>x.id===o.clientId),p=(t.professionals||[]).find(x=>x.id===o.professionalId),os=orderState(o);
+  const c=(t.clients||[]).find(x=>x.id===o.clientId),p=(t.professionals||[]).find(x=>x.id===o.professionalId),os=orderState(o),open=os==='open';
   const name=o.clientName||c?.name||'Cliente avulso',phone=o.clientPhone||c?.phone||'',email=c?.email||'',wa=phone?apWhatsLink(phone):'';
-  const items=(o.items||[]);
-  const stLabel=os==='closed'?'Paga':os==='open'?'No caixa':os==='cancelled'?'Cancelada':esc(os);
-  const editable=os==='open'&&typeof canEditOrder==='function'&&canEditOrder(o);
+  const items=o.items||[],svcItems=items.filter(i=>!(i.type==='product'||i.productId)),b=orderBreakdown(o);
+  const d=new Date(o.createdAt||''),m0=isNaN(d)?null:d.getHours()*60+d.getMinutes(),dur=svcItems.reduce((n,i)=>n+(i.serviceId?serviceDuration(i.serviceId):0)*Number(i.qty||1),0);
+  const svcName=svcItems.length?svcItems.map(i=>esc(String(i.name||'Serviço').toUpperCase())).join(' + '):'<span class="muted">Nenhum serviço</span>';
+  const when=m0!=null?` <small>- ${minToTime(m0)}${dur?' até '+minToTime(m0+dur):''}</small>`:'';
+  const stLabel=os==='closed'?'Paga':open?'No caixa':os==='noshow'?'Ausência':os==='cancelled'?'Cancelada':esc(os);
+  const editable=open&&typeof canEditOrder==='function'&&canEditOrder(o),resolver=open&&canCloseOrder();
   const row=(k,v)=>`<div class="apx-row"><span>${k}</span><div>${v}</div></div>`;
   openModal(`<div class="apx">
    <h2 class="apx-title">${apIcon('info')} Selecione o que deseja fazer</h2>
-   ${row('Cliente',`<b>${esc(name)}</b>${c?' <button class="apx-mini green" id="apxInfo" type="button">Info</button>':''}`)}
-   ${row('Comanda',`<b>nº ${esc(o.number||'')}</b> <span class="apx-st ${os==='closed'?'s-done':os==='open'?'s-open':'s-cancelled'}">${stLabel}</span> <button class="apx-mini blue" id="apxSeeOrder" type="button">Ver</button>`)}
-   ${row('Itens',items.length?items.map(i=>`<div class="apx-item"><span>${esc(i.name||'Item')} · ${Number(i.qty||1)}x</span><b>${fmtBRL(orderItemTotal(i))}</b></div>`).join(''):'<span class="muted">Nenhum item ainda</span>')}
-   ${row('Valor',`<b>${fmtBRL(orderTotal(o))}</b>`)}
-   ${row('Profissional',`<b>${esc(p?.name||'-')}</b>`)}
-   ${row('Origem','Comanda sem agendamento')}
+   ${row('Cliente',`<b>${esc(name)}</b>${editable?' <button class="apx-mini blue" id="apxClient" type="button">Alterar cliente</button>':''}${c?' <button class="apx-mini green" id="apxInfo" type="button">Info</button>':''}`)}
+   ${row('Serviço',`<b>${svcName}</b>${when}`)}
+   ${row('Origem',`Web · comanda sem agendamento`)}
    ${o.createdAt?row('Data/Usuário cadastro',`<b>${fmtWhen(o.createdAt)}${o.createdBy?' - '+esc(o.createdBy):''}</b>`):''}
-   ${phone?row('Celular',`<b>${esc(phone)}</b>${wa?` <a class="apx-wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp">${apIcon('whatsapp')}</a>`:''}`):''}
+   ${row('Valor',`<b>${fmtBRL(b.service)}</b>${b.product?` <small>+ ${fmtBRL(b.product)} em produtos</small>`:''}`)}
+   ${row('Comanda',`<b>${fmtBRL(b.total)} | nº ${esc(o.number||'')}</b> <span class="apx-st ${os==='closed'?'s-done':open?'s-open':'s-cancelled'}">${stLabel}</span> <button class="apx-mini blue" id="apxSeeOrder" type="button">Ver</button>`)}
+   ${editable?row('Editar','<button class="apx-btn blue" id="apxEdit" type="button">✎ Editar comanda</button>'):''}
+   ${row('Profissional',`<b>${esc(p?.name||'-')}</b>`)}
+   ${row('Celular',`<b>${esc(phone||'-')}</b>${wa?` <a class="apx-wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp">${apIcon('whatsapp')}</a>`:''}`)}
    ${email?row('E-mail',`<b>${esc(email)}</b>`):''}
-   ${o.notes?row('Observações',esc(o.notes)):''}
+   ${row('Observações',`<div class="apx-obs"><input id="apxNotes" value="${esc(o.notes||'')}" maxlength="300" ${editable?'':'disabled'}>${editable?'<button class="apx-btn blue" id="apxNotesSave" type="button">Alterar</button>':''}</div>`)}
    <div class="apx-actions">
-    ${os==='open'?'<button class="apx-btn green" id="apxDone" type="button">Realizado/Comanda</button>':''}
+    ${open?'<button class="apx-btn green" id="apxDone" type="button">Realizado/Comanda</button>':''}
+    ${resolver?'<button class="apx-btn red" id="apxNoShow" type="button">Ausência</button><button class="apx-btn gray" id="apxCancel" type="button">Cancelar</button>':''}
     ${editable?'<button class="apx-btn purple" id="apxAddSvc" type="button">+ Serviço</button><button class="apx-btn brown" id="apxAddPrd" type="button">+ Produto</button>':''}
     <button class="apx-btn blue apx-close" id="apxClose" type="button">Fechar</button>
    </div></div>`);
+  const edit=()=>{closeModal();orderModal(o.id)};
   $('#apxClose').onclick=()=>closeModal();
+  $('#apxClient')?.addEventListener('click',edit);$('#apxEdit')?.addEventListener('click',edit);
+  $('#apxAddSvc')?.addEventListener('click',edit);$('#apxAddPrd')?.addEventListener('click',edit);
   $('#apxInfo')?.addEventListener('click',()=>{closeModal();clientDetailModal(c.id)});
   $('#apxSeeOrder')?.addEventListener('click',()=>{closeModal();viewOrderModal(o.id)});
+  $('#apxNotesSave')?.addEventListener('click',async()=>{const old=o.notes||'';o.notes=$('#apxNotes').value.trim();if(o.notes===old)return toast('Nada para alterar.');try{if(typeof CLOUD_MODE!=='undefined'&&CLOUD_MODE)await syncAccountNow();else saveAccount();toast('Observação salva.');apOrderActionModal(o.id)}catch(err){o.notes=old;console.error('BarbeOne obs comanda:',err);toast(err?.message||'Não foi possível salvar. Verifique a internet.')}});
   $('#apxDone')?.addEventListener('click',()=>{
    if(!canCloseOrder()){closeModal();return toast('Comanda já está no caixa. O caixa faz o recebimento.')}
    closeModal();
    if(!activeCashSession()){state.cashDate=todayISO();toast('Abra o caixa para receber o pagamento desta comanda.');return routeTo('caixa')}
    closeOrderModal(o.id);
   });
-  const add=()=>{closeModal();orderModal(o.id)};
-  $('#apxAddSvc')?.addEventListener('click',add);$('#apxAddPrd')?.addEventListener('click',add);
+  const resolve=async st=>{const back=state.route;await resolveOrderWithoutPayment(o,st);if(back==='agenda'&&!isOrderOpen(o))routeTo('agenda')};
+  $('#apxNoShow')?.addEventListener('click',()=>resolve('noshow'));$('#apxCancel')?.addEventListener('click',()=>resolve('cancelled'));
  };
  const baseBind=bindAgendaInteractions;
  bindAgendaInteractions=function(){const r=baseBind.apply(this,arguments);if(!isBarber())$$('[data-ap-order]').forEach(x=>{const n=x.cloneNode(true);x.replaceWith(n);n.addEventListener('click',e=>{e.stopPropagation();apOrderActionModal(n.dataset.apOrder)})});return r};
