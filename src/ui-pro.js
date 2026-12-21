@@ -457,3 +457,103 @@ if(typeof routeTo==='function'&&!window._cxdRouteWrapped){const original=routeTo
 function apFloatingCash(){const b=$('#apCashTab');if(b&&!b._cxd){b._cxd=true;b.title='Abrir o caixa';b.onclick=()=>apCashDrawerToggle(true)}}
 const _apFloatingOrig=apFloating;apFloating=function(){_apFloatingOrig();apFloatingCash()};
 try{apFloatingCash();if(state.route==='caixa'&&state.account?.tenant&&$('#content'))renderCashPage()}catch(err){console.error('Caixa novo:',err)}
+
+/* ================= COMANDAS (janelas no visual novo) ================= */
+Object.assign(AP_ICONS,{
+ trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>',
+ pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/>',
+ coins:'<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/>',
+ banknote:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>'
+});
+function cmdPad(n){return String(n||0).padStart(4,'0')}
+function cmdParseBRL(s){return Number(String(s||'').replace(/[^\d,-]/g,'').replace(',','.'))||0}
+function cmdShop(){
+ const t=tenant();let b={};try{b=normalizeBranding()}catch(_){}
+ const name=(b.displayName||'').trim()||t.name||'Minha barbearia',logo=b.enabled&&typeof brandLogoSrc==='function'?brandLogoSrc(b):'';
+ return {name,logo,address:[t.address,t.city].filter(Boolean).join(' | '),phone:t.phone||'',email:t.email||state.account?.email||'',doc:t.cnpj||t.document||''};
+}
+function cmdCardReset(){$('#modal .modal-card')?.classList.remove('cmd-card','cmd-wide')}
+if(typeof openModal==='function'&&!window._cmdOpenWrapped){const original=openModal;window._cmdOpenWrapped=true;openModal=function(){cmdCardReset();return original.apply(this,arguments)}}
+
+function cmdDecorateOrder(id,apptId){
+ const mc=$('#modalContent'),form=$('#orderForm');if(!form||form.dataset.cmd)return;form.dataset.cmd='1';
+ const o=id?(tenant().orders||[]).find(x=>x.id===id):null;
+ $('#modal .modal-card').classList.add('cmd-card');
+ const head=document.createElement('div');head.className='cmd-head';head.innerHTML=`${apIcon('barcode')}<b>${o?`Editar Comanda #${cmdPad(o.number)}`:'Nova Comanda'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button>`;
+ mc.querySelector(':scope>h2')?.replaceWith(head);head.querySelector('.cmd-x').onclick=closeModal;
+ const hint=mc.querySelector(':scope>p.muted');if(hint){hint.className='cmd-hint';hint.textContent='Pesquise o cliente pelos 4 últimos números do telefone ou cadastre um novo. Depois adicione serviços e produtos.'}
+ const cs=form.querySelector('.field.full>span');if(cs)cs.textContent='Cliente:';
+ const submit=form.querySelector('button[type="submit"]');
+ if(submit){submit.className='cmd-ok';submit.innerHTML=`${apIcon('checkMark')}${isBarber()?'Enviar ao caixa':o?'Salvar Comanda':'Abrir Comanda'}`;
+  if(!o){const clr=document.createElement('button');clr.type='button';clr.className='cmd-clear';clr.innerHTML=`${apIcon('trash')}Limpar`;clr.onclick=()=>orderModal(undefined,apptId);submit.after(clr)}
+  const foot=submit.parentElement;foot.classList.add('cmd-foot');foot.removeAttribute('style');}
+ $('#deleteOrder')?.classList.add('cmd-del-btn');
+}
+
+function cmdDecorateCheckout(id){
+ const mc=$('#modalContent'),form=$('#closeOrderForm');if(!form||form.dataset.cmd)return;form.dataset.cmd='1';
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return;
+ const p=(t.professionals||[]).find(x=>x.id===o.professionalId),b=orderBreakdown(o),shop=cmdShop();
+ const created=o.createdAt?new Date(o.createdAt):null,when=`${fmtDate(o.date||todayISO())}${created?' '+created.toTimeString().slice(0,5):''}`;
+ const clientLabel=o.clientId||o.clientName?clientNameFor(o):'Sem cadastro',phone=o.clientPhone||(t.clients||[]).find(c=>c.id===o.clientId)?.phone||'';
+ const g=s=>mc.querySelector(s),field=s=>g(s)?.closest('label');
+ const parts={club:g('#clubOrderCheckout'),commission:mc.querySelector(':scope>.access-box'),client:field('#coClient'),name:field('#coClientName'),phone:field('#coClientPhone'),method:field('#coMethod'),amount1:field('#coAmount1'),toggle:g('.payment-split-toggle'),split:g('#coSplitFields'),notes:field('#coNotes'),due:g('#clubAmountDue'),cancel:g('#cancelOrderNoPayment'),noshow:g('#markOrderNoShow'),submit:form.querySelector('button[type="submit"]')};
+ if(Object.entries(parts).some(([k,v])=>!v&&k!=='commission'))return;
+ $('#modal .modal-card').classList.add('cmd-card','cmd-wide');
+ const wrap=document.createElement('div');wrap.className='cmd-co';
+ const canAdd=typeof canEditOrder==='function'&&canEditOrder(o);
+ wrap.innerHTML=`
+ <button type="button" class="cmd-x dark" data-cmd-close aria-label="Fechar">${apIcon('x')}</button>
+ <div class="cmd-shop">
+  <div class="cmd-logo">${shop.logo?`<img src="${esc(shop.logo)}" alt="">`:`<span>${esc(apInitials(shop.name))}</span>`}</div>
+  <div class="cmd-shop-info"><b>${esc(shop.name.toUpperCase())}</b>${shop.address?`<span>${apIcon('pin')}${esc(shop.address)}</span>`:''}${shop.phone?`<span>${apIcon('phone')}Telefone: ${esc(shop.phone)}</span>`:''}${shop.email?`<span>${apIcon('mail')}E-mail: ${esc(shop.email)}</span>`:''}${shop.doc?`<span>${apIcon('report')}CNPJ: ${esc(shop.doc)}</span>`:''}</div>
+  <div class="cmd-num"><b>Nº: ${cmdPad(o.number)}</b><span>${esc(when)}</span><small>Profissional: <b>${esc(p?.name||'-')}</b></small></div>
+ </div>
+ <div class="cmd-client-line">
+  <div class="cmd-client"><b>Cliente: ${esc(clientLabel)}</b>${phone?`<span class="cmd-info" title="${esc(phone)}">${apIcon('info')}</span>`:''}<button type="button" class="cmd-assoc-btn" id="cmdAssoc">${apIcon('userPlus')}Associar</button></div>
+  <div class="cmd-tools"><button type="button" class="cmd-tool blue" id="cmdPrint" title="Imprimir comanda" aria-label="Imprimir comanda">${apIcon('printer')}</button>${canAdd?`<button type="button" class="cmd-tool brown" id="cmdAddService">${apIcon('plus')}Serviço</button><button type="button" class="cmd-tool purple" id="cmdAddProduct">${apIcon('plus')}Produto</button>`:''}</div>
+ </div>
+ <div class="cmd-assoc ${o.clientId?'hidden':''}" id="cmdAssocBox">${o.clientId?'':'<p class="cmd-assoc-note">Escolha um cliente cadastrado ou informe nome e telefone para cadastrar.</p>'}<div class="cmd-assoc-grid" data-slot="assoc"></div></div>
+ <div class="cmd-items"><div class="cmd-items-head"><span>Tipo</span><span>Valor</span><span>Valor un.</span><span>Qtd</span><span>Item</span><span>Profissional</span></div>
+  ${(o.items||[]).length?(o.items||[]).map(i=>`<div class="cmd-items-row"><span><i class="cmd-type ${i.type==='product'||i.productId?'prod':'serv'}">${i.type==='product'||i.productId?'Produto':'Serviço'}</i></span><span><b>${fmtBRL(orderItemTotal(i))}</b></span><span>${fmtBRL(i.unitPrice)}</span><span>${Number(i.qty||1)}</span><span>${esc(i.name||'-')}</span><span>${esc(p?.name||'-')}</span></div>`).join(''):`<div class="cmd-none">${apIcon('report')}<span>Nenhum registro encontrado</span></div>`}
+ </div>
+ <div class="cmd-boxes">
+  <section class="cmd-box"><h4>${apIcon('card')}Formas de pagamento</h4><div class="cmd-box-body" data-slot="pay"></div></section>
+  <section class="cmd-box"><h4>${apIcon('coins')}Pagamento</h4><div class="cmd-box-body">
+   <p><span>Serviços:</span><b>${fmtBRL(b.service)}</b></p><p><span>Produtos:</span><b>${fmtBRL(b.product)}</b></p>
+   <p class="big"><span>Total da comanda:</span><b>${fmtBRL(orderTotal(o))}</b></p>
+   <p class="big"><span>Valor a receber:</span><b class="g" data-slot="due"></b></p>
+   <div data-slot="club"></div><div data-slot="commission"></div><div data-slot="notes"></div></div></section>
+  <section class="cmd-box"><h4>${apIcon('banknote')}Troco</h4><div class="cmd-box-body cmd-troco">
+   <label>Recebido<input id="cmdReceived" type="number" min="0" step="0.01" placeholder="0,00" inputmode="decimal"></label>
+   <label>Troco<input id="cmdChange" readonly tabindex="-1"></label>
+   <small class="muted">Informe quanto o cliente entregou em dinheiro.</small></div></section>
+ </div>
+ <div class="cmd-foot2"><div class="cmd-foot-left" data-slot="resolve"></div><div class="cmd-foot-right"><button type="button" class="cmd-close-btn" data-cmd-close>${apIcon('x')}Fechar</button><span data-slot="submit"></span></div></div>`;
+ const put=(slot,...nodes)=>{const s=wrap.querySelector(`[data-slot="${slot}"]`);nodes.filter(Boolean).forEach(n=>s.appendChild(n))};
+ put('assoc',parts.client,parts.name,parts.phone);put('pay',parts.method,parts.amount1,parts.toggle,parts.split);put('due',parts.due);put('club',parts.club);put('commission',parts.commission);put('notes',parts.notes);put('resolve',parts.cancel,parts.noshow);
+ parts.submit.className='cmd-ok';parts.submit.innerHTML=`${apIcon('checkMark')}Finalizar Comanda`;put('submit',parts.submit);
+ parts.cancel.className='cmd-small red';parts.noshow.className='cmd-small';
+ parts.commission?.classList.add('cmd-commission');parts.commission?.removeAttribute('style');
+ parts.toggle.querySelector('b')&&(parts.toggle.querySelector('b').textContent='+ Dividir em 2 formas de pagamento');
+ form.innerHTML='';form.appendChild(wrap);mc.innerHTML='';mc.appendChild(form);
+ $$('[data-cmd-close]').forEach(x=>x.onclick=closeModal);
+ $('#cmdAssoc').onclick=()=>$('#cmdAssocBox').classList.toggle('hidden');
+ $('#cmdPrint').onclick=()=>cmdPrintOrder(o.id);
+ $('#cmdAddService')?.addEventListener('click',()=>orderModal(o.id));$('#cmdAddProduct')?.addEventListener('click',()=>orderModal(o.id));
+ const troco=()=>{const rec=Number($('#cmdReceived').value||0),m1=$('#coMethod').value,m2=$('#coMethod2')?.value,split=$('#coUseSplit').checked;
+  let cash=0;if(m1==='Dinheiro')cash+=Number($('#coAmount1').value||0);if(split&&m2==='Dinheiro')cash+=Number($('#coAmount2').value||0);
+  const base=cash>0?cash:cmdParseBRL($('#clubAmountDue').textContent);$('#cmdChange').value=rec>0?fmtBRL(Math.max(0,rec-base)):'';$('#cmdChange').classList.toggle('short',rec>0&&rec<base)};
+ ['#cmdReceived','#coMethod','#coMethod2','#coAmount2','#coUseSplit'].forEach(s=>$(s)?.addEventListener('input',troco));['#coMethod','#coMethod2','#coUseSplit'].forEach(s=>$(s)?.addEventListener('change',troco));
+}
+function cmdPrintOrder(id){
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return;const p=(t.professionals||[]).find(x=>x.id===o.professionalId),shop=cmdShop();
+ const rows=(o.items||[]).map(i=>`<tr><td>${esc(i.name||'-')}</td><td style="text-align:center">${Number(i.qty||1)}</td><td style="text-align:right">${fmtBRL(orderItemTotal(i))}</td></tr>`).join('');
+ const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comanda ${cmdPad(o.number)}</title><style>body{font:13px Arial,sans-serif;width:300px;margin:10px auto;color:#000}h1{font-size:16px;margin:0 0 4px;text-align:center}p{margin:2px 0;text-align:center}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:4px 2px;border-bottom:1px dashed #999;text-align:left}.tot{font-size:16px;font-weight:bold;text-align:right}</style></head><body><h1>${esc(shop.name)}</h1>${shop.address?`<p>${esc(shop.address)}</p>`:''}${shop.phone?`<p>${esc(shop.phone)}</p>`:''}<hr><p><b>Comanda Nº ${cmdPad(o.number)}</b> · ${fmtDate(o.date||todayISO())}</p><p>Cliente: ${esc(o.clientId||o.clientName?clientNameFor(o):'Sem cadastro')}</p><p>Profissional: ${esc(p?.name||'-')}</p><table><thead><tr><th>Item</th><th style="text-align:center">Qtd</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows||'<tr><td colspan="3">Sem itens</td></tr>'}</tbody></table><p class="tot">Total: ${fmtBRL(orderTotal(o))}</p></body></html>`;
+ const w=window.open('','_blank','width=420,height=640');if(!w)return toast('O navegador bloqueou a janela de impressão. Libere pop-ups para imprimir.');w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(_){}},200);
+}
+if(!window._cmdWrapped){window._cmdWrapped=true;
+ const oOrder=orderModal;orderModal=function(id,apptId){const r=oOrder.apply(this,arguments);try{cmdDecorateOrder(id,apptId)}catch(err){console.error('Comanda visual:',err)}return r};
+ const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdDecorateCheckout(id)}catch(err){console.error('Comanda visual:',err)}return r};
+}
