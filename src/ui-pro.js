@@ -70,7 +70,7 @@ Object.assign(AP_ICONS,{
 /* ================= MENU LATERAL ================= */
 const AP_MENU=[
  {route:'agenda',icon:'calendar',label:'Agenda'},
- {label:'Cadastros',icon:'users',routes:[{r:'clientes',l:'Clientes'},{r:'profissionais',l:'Profissionais'},{r:'servicos',l:'Serviços'},{r:'pacotes',l:'Meus Pacotes',head:'Pacotes',sub:1},{act:'vendaPacotes',l:'Venda de Pacotes',sub:1},{r:'categorias',l:'Categorias'},{r:'produtos',l:'Produtos'},{r:'mensagens',l:'Mensagens p/ Clientes'},{r:'promocoes',l:'Notícias/Promoções'},{r:'satisfacao',l:'Pesquisa de Satisfação'},{r:'lembretes',l:'Lembretes'},{r:'clube',l:'Clube de Clientes'},{r:'cupons',l:'Cupons de Desconto'},{r:'assinaturas',l:'Clubes de Assinatura'}]},
+ {label:'Cadastros',icon:'users',routes:[{r:'clientes',l:'Clientes'},{r:'profissionais',l:'Profissionais'},{r:'servicos',l:'Serviços'},{r:'pacotes',l:'Meus Pacotes',head:'Pacotes',sub:1},{act:'vendaPacotes',l:'Venda de Pacotes',sub:1},{r:'categorias',l:'Categorias',head:'Tipos',sub:1},{act:'tpPagamento',l:'Pagamento',sub:1},{act:'tpDespesas',l:'Despesas',sub:1},{act:'tpReceitas',l:'Receitas',sub:1},{act:'tpContas',l:'Contas',sub:1},{act:'tpEquipamentos',l:'Equipamentos',sub:1},{act:'tpFornecedores',l:'Fornecedores',sub:1},{act:'tpAnamnese',l:'Tipo de Anamnese',sub:1},{act:'tpBandeiras',l:'Bandeiras',sub:1},{act:'tpRemuneracoes',l:'Remunerações',sub:1},{act:'tpDeducoes',l:'Deduções',sub:1},{act:'tpMensagens',l:'Mensagens',sub:1},{r:'produtos',l:'Produtos'},{r:'mensagens',l:'Mensagens p/ Clientes'},{r:'promocoes',l:'Notícias/Promoções'},{r:'satisfacao',l:'Pesquisa de Satisfação'},{r:'lembretes',l:'Lembretes'},{r:'clube',l:'Clube de Clientes'},{r:'cupons',l:'Cupons de Desconto'},{r:'assinaturas',l:'Clubes de Assinatura'}]},
  {label:'Comandas',icon:'receipt',routes:[{r:'comandas',l:'Comandas'},{act:'novaComanda',l:'Nova Comanda'}]},
  {label:'Financeiro',icon:'dollar',routes:[{r:'caixa',l:'Caixa'},{act:'historicoCaixa',l:'Histórico de Caixa'},{r:'despesas',l:'Entrada / Saída'},{r:'comissoes',l:'Comissões'},{r:'estoque',l:'Estoque'},{r:'folha',l:'Conta do Profissional'}]},
  {route:'dashboard',icon:'gauge',label:'Dashboard',badge:'NOVO'},
@@ -93,10 +93,10 @@ function renderNav(){
   if(g.route){if(!canRoute(g.route))return '';return `<button class="ap-nav-item ${state.route===g.route?'active':''}" data-route="${g.route}">${apIcon(g.icon)}<span>${g.label}</span>${g.badge?`<em class="ap-new">${g.badge}</em>`:''}${state.route===g.route?apIcon('right','ap-nav-chev'):''}</button>`}
   const items=[...g.routes,...(g.label==='Configurações'?extra.map(r=>({r,l:apNavLabel(r)})):[])].filter(x=>x.act?AP_MENU_ACTS[x.act]?.can():canRoute(x.r));if(!items.length)return '';
   const hasActive=items.some(x=>x.r&&x.r===state.route);if(hasActive&&!window._apNavUserToggled)window._apOpenGroups=new Set([gi]);const open=window._apOpenGroups.has(gi);
-  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${items.map(x=>(x.head?`<div class="ap-nav-subhead">${esc(x.head)}</div>`:'')+(x.act?`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${AP_MENU_ACTS[x.act]?.active?.()?'active':''}" data-ap-act="${x.act}">${esc(x.l)}</button>`:`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${state.route===x.r&&!(x.r==='pacotes'&&state.pkgView==='vendas')?'active':''}" data-route="${x.r}">${esc(x.l)}</button>`)).join('')}</div></div>`;
+  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${items.map(x=>(x.head?`<div class="ap-nav-subhead">${esc(x.head)}</div>`:'')+(x.act?`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${AP_MENU_ACTS[x.act]?.active?.()?'active':''}" data-ap-act="${x.act}">${esc(x.l)}</button>`:`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${state.route===x.r&&!(x.r==='pacotes'&&state.pkgView==='vendas')&&!(x.r==='categorias'&&state.tiposView&&state.tiposView!=='categorias')?'active':''}" data-route="${x.r}">${esc(x.l)}</button>`)).join('')}</div></div>`;
  }).join('');
  menu.innerHTML=html;
- $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{window._apNavUserToggled=false;if(b.dataset.route==='pacotes')state.pkgView='meus';routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
+ $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{window._apNavUserToggled=false;if(b.dataset.route==='pacotes')state.pkgView='meus';if(b.dataset.route==='categorias')state.tiposView='categorias';routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
  $$('#navMenu [data-ap-act]').forEach(b=>b.onclick=()=>{AP_MENU_ACTS[b.dataset.apAct]?.run();$('#sidebar')?.classList.toggle('open',false)});
  $$('#navMenu [data-ap-group]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.apGroup);const was=window._apOpenGroups.has(i);window._apOpenGroups=new Set(was?[]:[i]);window._apNavUserToggled=true;renderNav()});
  apSidebarBrand();
@@ -1114,7 +1114,7 @@ function cmdAssocDialog(o,onPick){
 }
 function cmdPayRowHtml(i,r){return `<div class="cmd-prow" data-row="${i}">
  <select class="cmd-pm" aria-label="Tipo de pagamento"><option value="">Pagamento</option>${CMD_PAY_METHODS.map(m=>`<option ${r.method===m?'selected':''}>${m}</option>`).join('')}</select>
- <select class="cmd-pb" aria-label="Bandeira" ${['Débito','Crédito'].includes(r.method)?'':'disabled'}><option value="">Bandeira</option>${CMD_BRANDS.map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
+ <select class="cmd-pb" aria-label="Bandeira" ${payIsCard(r.method)?'':'disabled'}><option value="">Bandeira</option>${(typeof tpBrandsFor==='function'?tpBrandsFor(r.method):CMD_BRANDS).map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
  <input class="cmd-pv" type="number" min="0" step="0.01" inputmode="decimal" value="${r.amount===''?'':cmdMoney(r.amount)}" placeholder="0.00" aria-label="Valor pago">
  <button type="button" class="cmd-pfill" title="Preencher com o valor que falta">${apIcon('tag')}</button>
  ${i>0?`<button type="button" class="cmd-pdel" title="Remover forma de pagamento">${apIcon('trash')}</button>`:'<span></span>'}</div>`}
@@ -1140,11 +1140,11 @@ function cmdPayCheckout(id){
   $('#cmdPaidSum').textContent=fmtBRL(paid).replace('R$','').trim();
   const m=$('#cmdPMiss');m.textContent=miss>0.009?`Falta receber ${fmtBRL(miss)}`:miss<-0.009?`Valor pago passa ${fmtBRL(-miss)} do total`:'';m.className='cmd-pmiss'+(miss>0.009?' r':miss<-0.009?' y':'');
   $('#cmdParcBox').classList.toggle('hidden',!$('#cmdParc').checked);
-  const rec=Number($('#cmdReceived')?.value||0),cash=rows.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+(Number(r.amount)||0),0),base=cash>0?cash:due;
+  const rec=Number($('#cmdReceived')?.value||0),cash=rows.filter(r=>payIsCash(r.method)).reduce((n,r)=>n+(Number(r.amount)||0),0),base=cash>0?cash:due;
   if($('#cmdChange')){$('#cmdChange').value=rec>0?fmtBRL(Math.max(0,rec-base)):'';$('#cmdChange').classList.toggle('short',rec>0&&rec<base)}};
  const draw=()=>{$('#cmdPRows').innerHTML=rows.map((r,i)=>cmdPayRowHtml(i,r)).join('');
   $$('#cmdPRows .cmd-prow').forEach((el,i)=>{
-   el.querySelector('.cmd-pm').onchange=e=>{const card=['Débito','Crédito'].includes(e.target.value),b=el.querySelector('.cmd-pb');b.disabled=!card;if(!card)b.value='';update()};
+   el.querySelector('.cmd-pm').onchange=e=>{const card=payIsCard(e.target.value),b=el.querySelector('.cmd-pb');b.disabled=!card;if(!card)b.value='';update()};
    el.querySelector('.cmd-pb').onchange=update;el.querySelector('.cmd-pv').oninput=update;
    el.querySelector('.cmd-pv').onfocus=e=>e.target.select();
    el.querySelector('.cmd-pfill').onclick=()=>{read();const others=rows.reduce((n,r,j)=>j===i?n:n+(Number(r.amount)||0),0);el.querySelector('.cmd-pv').value=cmdMoney(Math.max(0,payable()-others));update()};
@@ -1179,17 +1179,17 @@ async function cmdPaySubmit(form){
   if(parts.some(r=>!(r.amount>0)))return toast('Informe o valor pago em todas as formas de pagamento.');
   const paid=cmdRound(parts.reduce((n,r)=>n+r.amount,0));
   if(paid<payable-0.009)return toast(`Faltam ${fmtBRL(payable-paid)} para fechar a comanda. Adicione outra forma de pagamento.`);
-  if(paid>payable+0.009){const extra=cmdRound(paid-payable),cash=parts.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+r.amount,0);
+  if(paid>payable+0.009){const extra=cmdRound(paid-payable),cash=parts.filter(r=>payIsCash(r.method)).reduce((n,r)=>n+r.amount,0);
    if(cash<extra)return toast(`O valor pago passa ${fmtBRL(extra)} do total. Só pagamento em dinheiro pode ter troco.`);
-   let left=extra;parts.filter(r=>r.method==='Dinheiro').reverse().forEach(r=>{const cut=Math.min(r.amount,left);r.amount=cmdRound(r.amount-cut);left=cmdRound(left-cut)});changeGiven=extra;parts=parts.filter(r=>r.amount>0)}
-  if(parc>1&&!parts.some(r=>r.method==='Crédito'))return toast('Parcelamento só vale para pagamento no Crédito.');
+   let left=extra;parts.filter(r=>payIsCash(r.method)).reverse().forEach(r=>{const cut=Math.min(r.amount,left);r.amount=cmdRound(r.amount-cut);left=cmdRound(left-cut)});changeGiven=extra;parts=parts.filter(r=>r.amount>0)}
+  if(parc>1&&!parts.some(r=>payIsCredit(r.method)))return toast('Parcelamento só vale para pagamento no Crédito.');
  }else parts=[];
  const stockCheck=applyOrderProductStock(o);if(stockCheck!==true)return toast(stockCheck);
  clubApplyOrderUsage(coverage,o);
- const label=r=>`${r.method}${r.brand?' '+r.brand:''}${r.method==='Crédito'&&parc>1?` ${parc}x`:''}`;
+ const label=r=>`${r.method}${r.brand?' '+r.brand:''}${payIsCredit(r.method)&&parc>1?` ${parc}x`:''}`;
  let method=payable<=0?'Clube de Assinatura':[...new Set(parts.map(r=>r.method))].join(' + ');
  const now=new Date().toISOString();
- Object.assign(o,{clientId,paymentMethod:method,paymentParts:parts.map(r=>({method:r.method,amount:r.amount,brand:r.brand||'',installments:r.method==='Crédito'?parc:1})),paymentInCash:inCash,changeGiven,cashierNotes:$('#coNotes')?.value.trim()||'',status:'closed',closedAt:now,closedDate:todayISO(),closedBy:actor().name,closedByRole:actorRole(),closedByProfessionalId:actor().professionalId||'',serviceCommissionRate:serviceRate,productCommissionRate:productRate,commissionAmount:estimatedCommission,clubSubscriptionId:coverage.sub?.id||'',clubCoveredAmount:coverage.coveredAmount,chargedAmount:coverage.payable});
+ Object.assign(o,{clientId,paymentMethod:method,paymentParts:parts.map(r=>({method:r.method,amount:r.amount,brand:r.brand||'',installments:payIsCredit(r.method)?parc:1})),paymentInCash:inCash,changeGiven,cashierNotes:$('#coNotes')?.value.trim()||'',status:'closed',closedAt:now,closedDate:todayISO(),closedBy:actor().name,closedByRole:actorRole(),closedByProfessionalId:actor().professionalId||'',serviceCommissionRate:serviceRate,productCommissionRate:productRate,commissionAmount:estimatedCommission,clubSubscriptionId:coverage.sub?.id||'',clubCoveredAmount:coverage.coveredAmount,chargedAmount:coverage.payable});
  t.cash=t.cash.filter(c=>c.orderId!==o.id);
  const desc=`Comanda #${String(o.number).padStart(4,'0')} · ${clientNameFor(o)}`;
  if(inCash){
@@ -1415,7 +1415,7 @@ function proModalAB(id,startTab){
    <label><b>RG</b><input id="pbRg" maxlength="20" value="${esc(p?.rg||'')}" placeholder="RG"></label>
    <label><b>Sexo</b><select id="pbSex"><option value="">Sexo</option>${['Masculino','Feminino','Outro'].map(x=>`<option ${p?.sex===x?'selected':''}>${x}</option>`).join('')}</select></label>
    <label><b>Data de Nascimento</b><span class="agd-ig">${apIcon('calendar')}<input id="pbBirth" type="date" value="${esc(p?.birth||'')}"></span></label>
-   <label><b>Função</b><select id="pbRole">${['Profissional','Barbeiro','Cabeleireiro','Manicure','Recepção','Caixa','Gerente'].map(x=>`<option ${(p?.role||'Barbeiro')===x?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label><b>Função</b><select id="pbRole">${[...new Set(['Profissional','Barbeiro','Cabeleireiro','Manicure','Recepção','Caixa','Gerente',...(t.professionalCategories||[]).map(c=>c.name)])].map(x=>`<option ${(p?.role||'Barbeiro')===x?'selected':''}>${x}</option>`).join('')}</select></label>
    <label><b>Apelido <i title="Nome curto que aparece na agenda e no agendamento online.">${apIcon('help')}</i></b><input id="pbNick" maxlength="40" value="${esc(p?.nickname||'')}" placeholder="Apelido"></label>
    <label><b>Imagem</b><span class="pro-file"><span id="pbPhotoName">${photo?'Foto cadastrada':'Selecionar arquivo ...'}</span><button type="button" id="pbPhotoBtn">Procurar</button><input type="file" id="pbPhoto" accept="image/*" hidden></span><small class="muted">Máx. 1Mb ${photo?'· <a href="#" id="pbPhotoDel">remover</a>':''}</small></label>
    <label><b>Disponível no Agendamento Online? <i title="Se Não, o profissional não aparece no link de agendamento online.">${apIcon('help')}</i></b><select id="pbOnline"><option value="1">Sim</option><option value="0" ${p?.onlineBooking===false?'selected':''}>Não</option></select></label>
@@ -1618,7 +1618,7 @@ function stkEntryModal(id){
   drawPicks();$('#seParcBox').hidden=!flags.parc});
  const total=()=>{$('#seTotal').value=(Math.max(0,Number($('#seQty').value||0))*Math.max(0,Number($('#seCost').value||0))).toFixed(2)};
  ['#seQty','#seCost'].forEach(s=>$(s).addEventListener('input',total));total();
- $('#sePay').onchange=e=>{const card=['Débito','Crédito'].includes(e.target.value);$('#seBrand').disabled=!card;if(!card)$('#seBrand').value=''};
+ $('#sePay').onchange=e=>{const card=payIsCard(e.target.value);$('#seBrand').disabled=!card;if(!card)$('#seBrand').value=''};
  $('#seProd')?.addEventListener('change',e=>{p=t.products.find(x=>x.id===e.target.value)||null;$('#seUnit').textContent=stkUnit(p);if(p){$('#seCost').value=p.cost?Number(p.cost).toFixed(2):'';if(p.supplierId)$('#seSup').value=p.supplierId;total()}});
  $('#seSupAdd').onclick=()=>stkAskName('Novo fornecedor','Nome do fornecedor',n=>{const s={id:uid(),name:n};stkSups().push(s);saveAccount();$('#seSup').innerHTML=supOpts(s.id)});
  setTimeout(()=>($('#seProd')||$('#seQty')).focus(),40);
@@ -2025,12 +2025,12 @@ function pkgSaleModal(custom,preClientId){
  const drawLines=()=>{$('#psLines').innerHTML=`<table class="svc-table pkg-lines"><thead><tr><th>Descrição</th><th>Valor</th><th>Obs</th><th>Expiração</th><th></th></tr></thead><tbody>${st.lines.length?st.lines.map((l,k)=>`<tr><td><b>${esc(l.name)}</b><br><small class="muted">${l.items.map(i=>`${Number(i.sessions)}x ${esc(pkgRefName(i.type,i.refId))}`).join(' · ')}</small></td><td>${fmtBRL(l.price)}</td><td>${esc(l.obs||'')}</td><td>${l.validityDays?`${l.validityDays} dias (${fmtDate(addDaysISO(todayISO(),Number(l.validityDays)))})`:'Sem expiração'}</td><td class="svc-acts"><button type="button" class="svc-rm" data-ps-rm="${k}" title="Remover">${apIcon('trash')}</button></td></tr>`).join(''):'<tr><td colspan="5" class="pkg-none">Nenhum registro encontrado</td></tr>'}</tbody></table>`;
   $$('[data-ps-rm]').forEach(b=>b.onclick=()=>{st.lines.splice(Number(b.dataset.psRm),1);drawLines();refresh()})};
  const drawPays=()=>{const mp=maxParc();$('#psPays').innerHTML=st.pays.map((r,i)=>`<div class="pkg-prow" data-prow="${i}"><select class="ps-pm"><option value="">Tipo de Pagamento</option>${CMD_PAY_METHODS.map(m=>`<option ${r.method===m?'selected':''}>${m}</option>`).join('')}</select>
-  <select class="ps-pb" ${['Débito','Crédito'].includes(r.method)?'':'disabled'}><option value="">Sem Bandeira</option>${CMD_BRANDS.map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
+  <select class="ps-pb" ${payIsCard(r.method)?'':'disabled'}><option value="">Sem Bandeira</option>${(typeof tpBrandsFor==='function'?tpBrandsFor(r.method):CMD_BRANDS).map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
   <input class="ps-pv" type="number" min="0" step="0.01" value="${r.amount===''?'':Number(r.amount).toFixed(2)}" placeholder="0">
-  <select class="ps-pp" ${r.method==='Crédito'?'':'disabled'}><option value="1">Não</option>${Array.from({length:mp-1},(_,k)=>`<option value="${k+2}" ${Number(r.parc)===k+2?'selected':''}>${k+2}x</option>`).join('')}</select>
+  <select class="ps-pp" ${payIsCredit(r.method)?'':'disabled'}><option value="1">Não</option>${Array.from({length:mp-1},(_,k)=>`<option value="${k+2}" ${Number(r.parc)===k+2?'selected':''}>${k+2}x</option>`).join('')}</select>
   ${i>0?`<button type="button" class="svc-rm ps-del" title="Remover">${apIcon('trash')}</button>`:'<span></span>'}</div>`).join('');
   $$('#psPays .pkg-prow').forEach(row=>{const i=Number(row.dataset.prow),r=st.pays[i];
-   row.querySelector('.ps-pm').onchange=e=>{r.method=e.target.value;if(!['Débito','Crédito'].includes(r.method))r.brand='';if(r.method!=='Crédito')r.parc=1;if(r.amount===''){const f=Math.max(0,total()-paid());if(f>0)r.amount=Math.round(f*100)/100}drawPays();refresh()};
+   row.querySelector('.ps-pm').onchange=e=>{r.method=e.target.value;if(!payIsCard(r.method))r.brand='';if(!payIsCredit(r.method))r.parc=1;if(r.amount===''){const f=Math.max(0,total()-paid());if(f>0)r.amount=Math.round(f*100)/100}drawPays();refresh()};
    row.querySelector('.ps-pb').onchange=e=>{r.brand=e.target.value};row.querySelector('.ps-pp').onchange=e=>{r.parc=Number(e.target.value)};
    row.querySelector('.ps-pv').oninput=e=>{r.amount=e.target.value===''?'':Number(e.target.value);refresh()};
    row.querySelector('.ps-del')?.addEventListener('click',()=>{st.pays.splice(i,1);drawPays();refresh()})})};
@@ -2055,13 +2055,13 @@ function pkgSaleModal(custom,preClientId){
  $('#psBuy').onclick=()=>{if(!st.clientId)return toast('Selecione o cliente.');if(!st.lines.length)return toast('Adicione um pacote.');
   const tt=Math.round(total()*100)/100,pays=st.pays.filter(r=>Number(r.amount||0)>0);
   if(pays.some(r=>!r.method))return toast('Escolha o tipo de pagamento.');
-  if(pays.some(r=>r.method==='Crédito'&&!r.brand)||pays.some(r=>r.method==='Débito'&&!r.brand))return toast('Escolha a bandeira do cartão.');
-  const pp=Math.round(pays.reduce((n,r)=>n+Number(r.amount),0)*100)/100,cashPaid=pays.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+Number(r.amount),0),change=Math.max(0,Math.round((pp-tt)*100)/100);
+  if(pays.some(r=>payIsCredit(r.method)&&!r.brand)||pays.some(r=>payIsDebit(r.method)&&!r.brand))return toast('Escolha a bandeira do cartão.');
+  const pp=Math.round(pays.reduce((n,r)=>n+Number(r.amount),0)*100)/100,cashPaid=pays.filter(r=>payIsCash(r.method)).reduce((n,r)=>n+Number(r.amount),0),change=Math.max(0,Math.round((pp-tt)*100)/100);
   if(pp<tt-0.004)return toast(`Falta receber ${fmtBRL(tt-pp)}.`);if(change>0&&change>cashPaid+0.004)return toast('O valor pago passou do total. Só o dinheiro pode gerar troco.');
   const cc=comm(),seller=$('#psSeller').value;if(cc>0&&!seller)return toast('Escolha o profissional que vendeu (comissão).');
   if(tt>0&&!requireOpenCash())return;
   const c=t.clients.find(x=>x.id===st.clientId),now=new Date().toISOString(),today=todayISO(),purchaseId=uid(),sellerPro=t.professionals.find(p=>p.id===seller);
-  const parts=pays.map(r=>({method:r.method,brand:r.brand||'',installments:Number(r.parc||1),amount:Number(r.amount)}));if(change>0){const d=parts.find(r=>r.method==='Dinheiro');d.amount=Math.round((d.amount-change)*100)/100}
+  const parts=pays.map(r=>({method:r.method,brand:r.brand||'',installments:Number(r.parc||1),amount:Number(r.amount)}));if(change>0){const d=parts.find(r=>payIsCash(r.method));d.amount=Math.round((d.amount-change)*100)/100}
   t.packageSales=t.packageSales||[];
   st.lines.forEach(l=>{t.packageSales.push({id:uid(),purchaseId,packageId:l.packageId||'',custom:!!l.custom,name:l.name,obs:l.obs||'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',price:Number(l.price||0),
    commissionRate:Number(l.commission||0),commissionAmount:Math.round(Number(l.price||0)*Number(l.commission||0))/100,professionalId:seller||'',professionalName:sellerPro?.name||'',
@@ -2112,4 +2112,293 @@ if(!window._pkgABWrapped){window._pkgABWrapped=true;
  // comanda aberta pelo agendamento: usa a sessão do pacote do cliente
  if(typeof createQuickOrderFromAppointment==='function'){const baseQ2=createQuickOrderFromAppointment;createQuickOrderFromAppointment=function(apptId){const had=typeof appointmentOrderFor==='function'?appointmentOrderFor(apptId):null,o=baseQ2.apply(this,arguments);
   if(o&&!had){const it=(o.items||[]).find(i=>i.serviceId&&!i.packageSaleId);const pk=it&&pkgFind(o,'service',it.serviceId);if(pk){it.listPrice=Number(it.listPrice||it.unitPrice||0);it.unitPrice=0;it.packageSaleId=pk.sale.id;it.packageItemId=pk.item.id;it.packageName=pk.sale.name}}return o}}
+}
+
+// ===== Tipos (Categorias, Pagamento, Bandeiras, Despesas, Receitas, Fornecedores) =====
+const TP_PAY_DEFAULT=[['Dinheiro','nao'],['Pix','nao'],['Débito','debito'],['Crédito','credito'],['Transferência','nao']];
+const TP_BRAND_DEFAULT=['Visa','Mastercard','Elo','Hipercard','American Express','Outra'];
+const TP_EXP_KINDS=['Administrativa','Operacional','Pessoal','Financeira','Comercial'];
+const TP_INC_KINDS=['Administrativa','Operacional','Financeira','Comercial'];
+function tpArr(k){const t=tenant();if(!Array.isArray(t[k]))t[k]=[];return t[k]}
+function tpSeed(){const t=tenant();let ch=false;
+ if(!tpArr('paymentTypes').length){TP_PAY_DEFAULT.forEach(([n,c],i)=>t.paymentTypes.push({id:uid(),name:n,card:c,points:1,show:true,order:i}));ch=true}
+ if(!tpArr('cardBrands').length){TP_BRAND_DEFAULT.forEach((n,i)=>t.cardBrands.push({id:uid(),name:n,active:true,order:i}));ch=true}
+ return ch}
+function payTypeOf(m){const s=String(m||'').trim().toLowerCase();return (tenant()?.paymentTypes||[]).find(x=>String(x.name||'').trim().toLowerCase()===s)}
+function payIsCredit(m){const x=payTypeOf(m);return x?x.card==='credito':m==='Crédito'}
+function payIsDebit(m){const x=payTypeOf(m);return x?x.card==='debito':m==='Débito'}
+function payIsCard(m){return payIsCredit(m)||payIsDebit(m)}
+function payIsCash(m){const x=payTypeOf(m);return x?(x.card==='nao'&&/dinheiro|esp[ée]cie/i.test(x.name)):m==='Dinheiro'}
+function payRefresh(){const t=tenant();if(!t)return;
+ const pays=(t.paymentTypes||[]).filter(x=>x.show!==false).sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name))).map(x=>x.name);if(pays.length)CMD_PAY_METHODS.splice(0,CMD_PAY_METHODS.length,...pays);
+ const br=(t.cardBrands||[]).filter(x=>x.active!==false).map(x=>x.name);if(br.length)CMD_BRANDS.splice(0,CMD_BRANDS.length,...br);
+ if(typeof EXPENSE_CATEGORIES!=='undefined'){for(let i=EXPENSE_CATEGORIES.length-1;i>=0;i--)if(String(EXPENSE_CATEGORIES[i][0]).startsWith('xt_'))EXPENSE_CATEGORIES.splice(i,1);
+  const last=EXPENSE_CATEGORIES.length?EXPENSE_CATEGORIES.length-1:0;(t.expenseTypes||[]).slice().reverse().forEach(x=>EXPENSE_CATEGORIES.splice(last,0,['xt_'+x.id,'🏷️',x.name]))}}
+function tpCanManage(){return ['owner','manager'].includes(actorRole())}
+function tpNameTaken(list,name,id){const n=String(name).trim().toLowerCase();return list.some(x=>x.id!==id&&String(x.name||'').trim().toLowerCase()===n)}
+
+// formulário padrão "Dados ..." com Cadastrar / Limpar
+function tpForm({title,icon,box,fields,onSave,edit}){
+ const f=x=>{const req=x.req?'*':'',id='tp_'+x.id;
+  if(x.type==='select')return `<label class="tp-f ${x.half?'':'full'}"><b>${esc(x.label)}${req}${x.help?` <i title="${esc(x.help)}">${apIcon('help')}</i>`:''}</b><span class="tp-sel">${x.prefix||''}<select id="${id}">${x.options.map(o=>`<option value="${esc(o[0])}" ${String(x.value??'')===String(o[0])?'selected':''}>${esc(o[1])}</option>`).join('')}</select>${x.clear?`<button type="button" class="tp-x" data-tp-clear="${id}" data-def="${esc(x.clear)}">X</button>`:''}</span></label>`;
+  if(x.type==='check')return `<label class="tp-f full tp-chk"><b>${esc(x.label)}</b><input type="checkbox" id="${id}" ${x.value?'checked':''}></label>`;
+  if(x.type==='textarea')return `<label class="tp-f full"><b>${esc(x.label)}${req}</b><textarea id="${id}" rows="3" maxlength="300" placeholder="${esc(x.ph||'')}">${esc(x.value||'')}</textarea></label>`;
+  return `<label class="tp-f ${x.half?'':'full'}"><b>${esc(x.label)}${req}${x.help?` <i title="${esc(x.help)}">${apIcon('help')}</i>`:''}</b><input id="${id}" ${x.type==='number'?`type="number" min="0" step="${x.step||'1'}"`:`maxlength="${x.max||80}"`} value="${esc(x.value||'')}" placeholder="${esc(x.ph||x.label)}" ${x.inputmode?`inputmode="${x.inputmode}"`:''}>${x.note?`<small class="tp-note">${esc(x.note)}</small>`:''}</label>`};
+ openModal(`<div class="tp"><div class="tp-head">${apIcon(icon||'plus')}<b>${esc(title)}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+  <form class="tp-body" id="tpForm" autocomplete="off"><div class="tp-box"><h4>${esc(box)}</h4><div class="tp-grid">${fields.map(f).join('')}</div>
+  <p class="tp-req">(*) Campos Obrigatórios.</p><div class="tp-btns"><button type="submit" class="tp-save">${edit?'Salvar':'Cadastrar'}</button><button type="button" class="tp-clear" id="tpClear">Limpar</button></div></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','tp-card');$('.tp .cmd-x').onclick=closeModal;
+ $$('[data-tp-clear]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.tpClear).value=b.dataset.def});
+ $('#tpClear').onclick=()=>fields.forEach(x=>{const el=$('#tp_'+x.id);if(!el)return;if(x.type==='check')el.checked=!!x.def;else el.value=x.def??(x.type==='select'?x.options[0][0]:'')});
+ setTimeout(()=>$('#tp_'+fields[0].id)?.focus(),40);
+ $('#tpForm').onsubmit=e=>{e.preventDefault();const v={};fields.forEach(x=>{const el=$('#tp_'+x.id);v[x.id]=x.type==='check'?el.checked:String(el.value||'').trim()});
+  for(const x of fields)if(x.req&&!v[x.id]){$('#tp_'+x.id).focus();return toast(`Informe ${x.label.toLowerCase()}.`)}
+  if(onSave(v)!==false){saveAccount();payRefresh();closeModal();if(state.route==='categorias')renderCategories()}};
+}
+// gerenciador pequeno de categorias (despesa / receita)
+function tpCatManager(key,title,usedFn){const list=tpArr(key);$('#tpCatDlg')?.remove();
+ document.body.insertAdjacentHTML('beforeend',`<div class="cmd-dlg-back" id="tpCatDlg"><div class="cmd-dlg tp-catdlg"><button type="button" class="cmd-dlg-x" aria-label="Fechar">${apIcon('x')}</button><h3>${esc(title)}</h3>
+  <div class="tp-catadd"><input id="tpCatIn" maxlength="60" placeholder="Nova categoria"><button type="button" class="tp-save" id="tpCatAdd">${apIcon('plus')}Adicionar</button></div><div id="tpCatList"></div></div></div>`);
+ const dlg=$('#tpCatDlg'),close=()=>{dlg.remove();if(state.route==='categorias')renderCategories()};dlg.querySelector('.cmd-dlg-x').onclick=close;
+ const draw=()=>{$('#tpCatList').innerHTML=list.length?`<table class="svc-table"><tbody>${list.map(c=>`<tr><td>${esc(c.name)}</td><td class="svc-acts"><button type="button" class="svc-ed" data-cat-ed="${c.id}" title="Renomear">${apIcon('pen')}</button><button type="button" class="svc-rm" data-cat-rm="${c.id}" title="Excluir">${apIcon('trash')}</button></td></tr>`).join('')}</tbody></table>`:'<div class="svc-empty">Nenhuma categoria cadastrada.</div>';
+  $$('[data-cat-rm]').forEach(b=>b.onclick=()=>{const c=list.find(x=>x.id===b.dataset.catRm);if(usedFn(c.id))return toast('Categoria em uso. Troque a categoria dos itens antes de excluir.');if(!confirm(`Excluir a categoria ${c.name}?`))return;list.splice(list.indexOf(c),1);saveAccount();draw()});
+  $$('[data-cat-ed]').forEach(b=>b.onclick=()=>{const c=list.find(x=>x.id===b.dataset.catEd);stkAskName('Renomear categoria',c.name,v=>{if(tpNameTaken(list,v,c.id))return toast('Já existe uma categoria com esse nome.');c.name=v.toUpperCase();saveAccount();draw()})})};
+ const add=()=>{const v=$('#tpCatIn').value.trim();if(!v)return toast('Informe o nome da categoria.');if(tpNameTaken(list,v))return toast('Já existe uma categoria com esse nome.');list.push({id:uid(),name:v.toUpperCase()});$('#tpCatIn').value='';saveAccount();draw()};
+ $('#tpCatAdd').onclick=add;$('#tpCatIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};draw();setTimeout(()=>$('#tpCatIn').focus(),30)}
+
+// --- Categorias (Profissional / Produto / Serviço)
+const TP_CAT_KEYS={profissional:['professionalCategories','Profissional'],produto:['productCategories','Produto'],servico:['serviceCategories','Serviço']};
+function tpCatUsed(kind,c){const t=tenant();if(kind==='servico')return t.services.some(s=>s.categoryId===c.id);if(kind==='produto')return t.products.some(p=>p.categoryId===c.id);return t.professionals.some(p=>String(p.role||'').toLowerCase()===String(c.name||'').toLowerCase())}
+function tpCatModal(kind,id){const cur=kind&&id?tpArr(TP_CAT_KEYS[kind][0]).find(x=>x.id===id):null;
+ tpForm({title:cur?'Editar Categoria':'Nova Categoria',icon:'mail',box:'Dados Categoria',edit:!!cur,fields:[{id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:'Descrição'},{id:'kind',label:'Tipo',type:'select',req:true,value:kind||'',options:[['','Nenhuma'],['profissional','Profissional'],['produto','Produto'],['servico','Serviço']]}],
+  onSave:v=>{if(!v.kind){toast('Escolha o tipo da categoria.');return false}const list=tpArr(TP_CAT_KEYS[v.kind][0]);if(tpNameTaken(list,v.name,cur&&v.kind===kind?cur.id:'')){toast('Já existe uma categoria com esse nome nesse tipo.');return false}
+   if(cur&&v.kind!==kind){if(tpCatUsed(kind,cur)){toast('Categoria em uso: não dá para trocar o tipo.');return false}const old=tpArr(TP_CAT_KEYS[kind][0]);old.splice(old.indexOf(cur),1);list.push({...cur,name:v.name.toUpperCase()});toast('Categoria atualizada.');return}
+   if(cur){if(kind==='profissional'){const was=cur.name;tenant().professionals.forEach(p=>{if(String(p.role||'').toLowerCase()===String(was).toLowerCase())p.role=v.name.toUpperCase()})}cur.name=v.name.toUpperCase();toast('Categoria atualizada.')}
+   else{list.push({id:uid(),name:v.name.toUpperCase(),createdAt:new Date().toISOString()});toast('Categoria cadastrada.')}}})}
+function tpRenderCategorias(){state.tpCatFilter=state.tpCatFilter||'';
+ const rows=()=>Object.entries(TP_CAT_KEYS).filter(([k])=>!state.tpCatFilter||state.tpCatFilter===k).flatMap(([k,[key,label]])=>tpArr(key).map(c=>({...c,_k:k,_label:label})));
+ apListPage({key:'tpcategorias',title:'Categorias',addLabel:'Categoria',onAdd:()=>tpCatModal(state.tpCatFilter||'',''),
+  banner:`<p class="apl-note">As Categorias de Profissionais são usadas no cadastro de Profissionais (Função).<br>As Categorias de Serviços são usadas no cadastro de Serviços e nos Rankings.<br>As Categorias de Produtos são usadas no cadastro de Produtos e nos Rankings.</p><div class="pkg-filter"><label><b>Filtro</b><select id="tpCatF"><option value="">Nenhuma</option>${Object.entries(TP_CAT_KEYS).map(([k,[,l]])=>`<option value="${k}" ${state.tpCatFilter===k?'selected':''}>${l}</option>`).join('')}</select></label><button type="button" class="cl-btn blue" id="tpCatGo">${apIcon('search')}Pesquisar</button></div>`,
+  items:()=>rows().sort((a,b)=>a._label.localeCompare(b._label)||String(a.name).localeCompare(String(b.name),'pt-BR')),text:c=>`${c.name} ${c._label}`,
+  cols:[{h:'Descrição',v:c=>esc(String(c.name||'').toUpperCase()),csv:c=>c.name},{h:'Tipo',v:c=>c._label,csv:c=>c._label}],
+  actions:c=>`<button class="cl-b edit" data-tpc-ed="${c._k}:${c.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpc-del="${c._k}:${c.id}">Excluir ${apIcon('trash')}</button>`,
+  extraBind:()=>{$('#tpCatGo').onclick=()=>{state.tpCatFilter=$('#tpCatF').value;renderCategories()}},
+  bind:draw=>{$$('[data-tpc-ed]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.tpcEd.split(':');tpCatModal(k,id)});
+   $$('[data-tpc-del]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.tpcDel.split(':'),list=tpArr(TP_CAT_KEYS[k][0]),c=list.find(x=>x.id===id);if(!c)return;if(tpCatUsed(k,c))return toast('Categoria em uso. Troque a categoria dos itens antes de excluir.');if(!confirm(`Excluir a categoria ${c.name}?`))return;list.splice(list.indexOf(c),1);saveAccount();toast('Categoria excluída.');draw()})}})}
+
+// --- Tipos de Pagamento
+function tpPayModal(id){const cur=id?tpArr('paymentTypes').find(x=>x.id===id):null;
+ tpForm({title:cur?'Editar Tipo Pagamento':'Novo Tipo Pagamento',icon:'plus',box:'Dados Tipo Pagamento',edit:!!cur,fields:[{id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:'Descrição'},
+  {id:'card',label:'Cartão?',type:'select',req:true,half:true,value:cur?.card||'nao',options:[['nao','NÃO'],['credito','CRÉDITO'],['debito','DÉBITO']]},
+  {id:'points',label:'Multiplicador de pontos',type:'select',half:true,value:String(cur?.points||1),clear:'1',help:'Quantas vezes os pontos do Clube de Clientes valem quando o cliente paga com esta forma.',options:Array.from({length:10},(_,i)=>[String(i+1),String(i+1)])},
+  {id:'show',label:'Disponível na apresentação',type:'check',value:cur?cur.show!==false:true,def:true}],
+  onSave:v=>{const list=tpArr('paymentTypes');if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe um tipo de pagamento com esse nome.');return false}
+   if(cur&&!v.show&&list.filter(x=>x.show!==false&&x.id!==cur.id).length===0){toast('Deixe pelo menos uma forma de pagamento disponível.');return false}
+   const d={name:v.name,card:v.card,points:Number(v.points||1),show:v.show};if(cur){Object.assign(cur,d);toast('Tipo de pagamento atualizado.')}else{list.push({id:uid(),...d,order:list.length});toast('Tipo de pagamento cadastrado.')}}})}
+function tpRenderPagamento(){if(tpSeed())saveAccount();
+ apListPage({key:'tppag',title:'Cadastro de Tipos de Pagamento',addLabel:'Tipo de Pagamento',onAdd:()=>tpPayModal(),extraButtons:`<button class="cl-btn green" id="tpGoBrands">Bandeiras</button>`,
+  banner:'<p class="apl-note">As formas marcadas como "Apresentação" aparecem no pagamento da comanda, na venda de pacotes e no caixa. Cartão de crédito permite bandeira e parcelamento; a forma com "Dinheiro" no nome permite troco.</p>',
+  items:()=>[...tpArr('paymentTypes')].sort((a,b)=>(a.order??0)-(b.order??0)||String(a.name).localeCompare(String(b.name))),text:x=>x.name,
+  cols:[{h:'Descrição',v:x=>esc(String(x.name).toUpperCase())+(x.card!=='nao'?` <span class="pkg-pill">${x.card==='credito'?'Crédito':'Débito'}</span>`:''),csv:x=>x.name},{h:'Apresentação',v:x=>x.show!==false?'Sim':'Não',csv:x=>x.show!==false?'Sim':'Não'}],
+  actions:x=>`<button class="cl-b edit" data-tpp-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpp-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  extraBind:()=>{$('#tpGoBrands').onclick=()=>{state.tiposView='bandeiras';routeTo('categorias')}},
+  bind:draw=>{$$('[data-tpp-ed]').forEach(b=>b.onclick=()=>tpPayModal(b.dataset.tppEd));
+   $$('[data-tpp-del]').forEach(b=>b.onclick=()=>{const list=tpArr('paymentTypes'),x=list.find(y=>y.id===b.dataset.tppDel);if(!x)return;if(list.filter(y=>y.show!==false&&y.id!==x.id).length===0)return toast('Deixe pelo menos uma forma de pagamento disponível.');
+    if(!confirm(`Excluir o tipo de pagamento ${x.name}? Os lançamentos antigos continuam com o nome.`))return;list.splice(list.indexOf(x),1);saveAccount();payRefresh();toast('Tipo de pagamento excluído.');draw()})}})}
+
+// --- Bandeiras
+function tpBrandModal(id){const cur=id?tpArr('cardBrands').find(x=>x.id===id):null;
+ tpForm({title:cur?'Editar Bandeira':'Nova Bandeira',icon:'card',box:'Dados Bandeira',edit:!!cur,fields:[{id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:'Ex: Visa'},{id:'active',label:'Disponível',type:'check',value:cur?cur.active!==false:true,def:true}],
+  onSave:v=>{const list=tpArr('cardBrands');if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe uma bandeira com esse nome.');return false}if(cur){cur.name=v.name;cur.active=v.active;toast('Bandeira atualizada.')}else{list.push({id:uid(),name:v.name,active:v.active,order:list.length});toast('Bandeira cadastrada.')}}})}
+function tpRenderBandeiras(){if(tpSeed())saveAccount();
+ apListPage({key:'tpband',title:'Cadastro de Bandeiras',addLabel:'Bandeira',onAdd:()=>tpBrandModal(),extraButtons:`<button class="cl-btn green" id="tpGoPay">Tipos de Pagamento</button>`,
+  items:()=>[...tpArr('cardBrands')].sort((a,b)=>(a.order??0)-(b.order??0)),text:x=>x.name,
+  cols:[{h:'Descrição',v:x=>esc(String(x.name).toUpperCase()),csv:x=>x.name},{h:'Disponível',v:x=>x.active!==false?'Sim':'Não',csv:x=>x.active!==false?'Sim':'Não'}],
+  actions:x=>`<button class="cl-b edit" data-tpb-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpb-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  extraBind:()=>{$('#tpGoPay').onclick=()=>{state.tiposView='pagamento';routeTo('categorias')}},
+  bind:draw=>{$$('[data-tpb-ed]').forEach(b=>b.onclick=()=>tpBrandModal(b.dataset.tpbEd));
+   $$('[data-tpb-del]').forEach(b=>b.onclick=()=>{const list=tpArr('cardBrands'),x=list.find(y=>y.id===b.dataset.tpbDel);if(!x)return;if(!confirm(`Excluir a bandeira ${x.name}?`))return;list.splice(list.indexOf(x),1);saveAccount();payRefresh();toast('Bandeira excluída.');draw()})}})}
+
+// --- Despesas / Receitas (tipos agrupados por categoria)
+function tpMoneyCfg(kind){return kind==='despesa'?{key:'expenseTypes',cats:'expenseCategories',title:'Cadastro de Despesas',add:'Despesa',catBtn:'Categoria de Despesa',kinds:TP_EXP_KINDS,box:'Dados da Despesa',mTitle:'Nova Despesa',eTitle:'Editar Despesa',ph:'Exemplo: Conta de Luz',kLabel:'Tipo de Despesa',icon:'tag'}
+ :{key:'incomeTypes',cats:'incomeCategories',title:'Cadastro de Receitas',add:'Receitas',catBtn:'Categoria de Receita',kinds:TP_INC_KINDS,box:'Dados Receita',mTitle:'Nova Receita',eTitle:'Editar Receita',ph:'Ex: Receitas Diversas',kLabel:'Tipo de Receita',icon:'plus'}}
+function tpMoneyModal(kind,id){const c=tpMoneyCfg(kind),cur=id?tpArr(c.key).find(x=>x.id===id):null,cats=tpArr(c.cats);
+ const fields=[{id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:c.ph,half:kind==='despesa'}];
+ if(kind==='despesa')fields.push({id:'vale',label:'Vale?',type:'select',half:true,value:cur?.vale?'1':'0',options:[['0','Não'],['1','Sim']],help:'Marque Sim para despesas que são adiantamento (vale) para o profissional.'});
+ fields.push({id:'cat',label:kind==='despesa'?'Categoria de Despesa':'Categoria',type:'select',value:cur?.categoryId||'',options:[['','Selecione uma Categoria'],...cats.map(x=>[x.id,x.name])]},{id:'kind',label:c.kLabel,type:'select',value:cur?.kind||c.kinds[0],options:c.kinds.map(k=>[k,k])});
+ tpForm({title:cur?c.eTitle:c.mTitle,icon:c.icon,box:c.box,edit:!!cur,fields,onSave:v=>{const list=tpArr(c.key);if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe um cadastro com essa descrição.');return false}
+  const d={name:v.name.toUpperCase(),categoryId:v.cat,kind:v.kind,...(kind==='despesa'?{vale:v.vale==='1'}:{})};if(cur){Object.assign(cur,d);toast('Cadastro atualizado.')}else{list.push({id:uid(),...d,createdAt:new Date().toISOString()});toast('Cadastro realizado.')}}})}
+function tpRenderMoney(kind){const c=tpMoneyCfg(kind),cats=tpArr(c.cats),catName=id=>cats.find(x=>x.id===id)?.name||'-';
+ apListPage({key:'tp'+kind,title:c.title,addLabel:c.add,onAdd:()=>tpMoneyModal(kind),extraButtons:`<button class="cl-btn green" id="tpCatBtn">${c.catBtn}</button>`,
+  banner:`<p class="apl-note">${kind==='despesa'?'Os tipos de despesa aparecem em Financeiro › Entrada/Saída (saída do caixa e despesas) e na entrada de estoque.':'Os tipos de receita aparecem em Financeiro › Entrada/Saída (entrada no caixa).'}</p>`,
+  items:()=>[...tpArr(c.key)].sort((a,b)=>catName(a.categoryId).localeCompare(catName(b.categoryId),'pt-BR')||String(a.name).localeCompare(String(b.name),'pt-BR')),text:x=>`${x.name} ${catName(x.categoryId)}`,
+  cols:[{h:'Descrição',v:x=>`<span hidden data-grp="${esc(catName(x.categoryId))}"></span>${esc(x.name)}`,csv:x=>x.name},...(kind==='despesa'?[{h:'Vale',v:x=>x.vale?'Sim':'Não',csv:x=>x.vale?'Sim':'Não'}]:[]),{h:c.kLabel,v:x=>esc(x.kind||'-'),csv:x=>x.kind}],
+  actions:x=>`<button class="cl-b edit" data-tpm-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpm-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  extraBind:()=>{$('#tpCatBtn').onclick=()=>tpCatManager(c.cats,c.catBtn==='Categoria de Despesa'?'Categorias de Despesa':'Categorias de Receita',id=>tpArr(c.key).some(x=>x.categoryId===id))},
+  bind:draw=>{let last=null;const n=$$('#aplTable thead th').length;$$('#aplTable tbody tr').forEach(tr=>{const g=tr.querySelector('[data-grp]')?.dataset.grp;if(g!==undefined&&g!==last){tr.insertAdjacentHTML('beforebegin',`<tr class="tp-grp"><td colspan="${n}">${esc(g==='-'?'SEM CATEGORIA':g)}</td></tr>`);last=g}});
+   $$('[data-tpm-ed]').forEach(b=>b.onclick=()=>tpMoneyModal(kind,b.dataset.tpmEd));
+   $$('[data-tpm-del]').forEach(b=>b.onclick=()=>{const list=tpArr(c.key),x=list.find(y=>y.id===b.dataset.tpmDel);if(!x)return;if(!confirm(`Excluir ${x.name}? Os lançamentos antigos continuam com o nome.`))return;list.splice(list.indexOf(x),1);saveAccount();payRefresh();toast('Excluído.');draw()})}})}
+
+// --- Fornecedores
+function tpSupModal(id){const cur=id?stkSups().find(x=>x.id===id):null;
+ tpForm({title:cur?'Editar Fornecedor':'Novo Fornecedor',icon:'box',box:'Dados Fornecedor',edit:!!cur,fields:[{id:'name',label:'Nome',req:true,value:cur?.name||'',ph:'Nome do fornecedor'},{id:'doc',label:'CNPJ/CPF',half:true,value:cur?.doc||'',ph:'CNPJ/CPF',inputmode:'numeric'},{id:'phone',label:'Telefone',half:true,value:cur?.phone||'',ph:'(85) 99999-9999',inputmode:'tel'},{id:'email',label:'E-mail',half:true,value:cur?.email||'',ph:'E-mail',max:120},{id:'contact',label:'Contato',half:true,value:cur?.contact||'',ph:'Nome do vendedor'},{id:'obs',label:'Obs',type:'textarea',value:cur?.obs||''}],
+  onSave:v=>{const list=stkSups();if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe um fornecedor com esse nome.');return false}if(v.email&&!/^\S+@\S+\.\S+$/.test(v.email)){toast('E-mail inválido.');return false}
+   const d={name:v.name,doc:v.doc,phone:v.phone,email:v.email,contact:v.contact,obs:v.obs};if(cur){Object.assign(cur,d);toast('Fornecedor atualizado.')}else{list.push({id:uid(),...d,createdAt:new Date().toISOString()});toast('Fornecedor cadastrado.')}}})}
+function tpRenderFornecedores(){const t=tenant();
+ apListPage({key:'tpforn',title:'Cadastro de Fornecedores',addLabel:'Fornecedor',onAdd:()=>tpSupModal(),
+  items:()=>[...stkSups()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')),text:x=>`${x.name} ${x.doc||''} ${x.phone||''} ${x.contact||''}`,
+  cols:[{h:'Nome',v:x=>esc(String(x.name).toUpperCase()),csv:x=>x.name},{h:'CNPJ/CPF',v:x=>esc(x.doc||'-'),csv:x=>x.doc},{h:'Telefone',v:x=>esc(x.phone||'-'),csv:x=>x.phone},{h:'Contato',v:x=>esc(x.contact||'-'),csv:x=>x.contact},{h:'Produtos',v:x=>t.products.filter(p=>p.supplierId===x.id).length}],
+  actions:x=>`<button class="cl-b edit" data-tpf-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpf-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  bind:draw=>{$$('[data-tpf-ed]').forEach(b=>b.onclick=()=>tpSupModal(b.dataset.tpfEd));
+   $$('[data-tpf-del]').forEach(b=>b.onclick=()=>{const list=stkSups(),x=list.find(y=>y.id===b.dataset.tpfDel);if(!x)return;if(t.products.some(p=>p.supplierId===x.id)||(t.inventoryMovements||[]).some(m=>m.supplierId===x.id))return toast('Fornecedor com produtos ou entradas no estoque não pode ser excluído.');if(!confirm(`Excluir o fornecedor ${x.name}?`))return;list.splice(list.indexOf(x),1);saveAccount();toast('Fornecedor excluído.');draw()})}})}
+
+if(!window._tpWrapped){window._tpWrapped=true;
+ const TP_VIEWS={pagamento:tpRenderPagamento,bandeiras:tpRenderBandeiras,despesas:()=>tpRenderMoney('despesa'),receitas:()=>tpRenderMoney('receita'),fornecedores:tpRenderFornecedores};
+ renderCategories=function(){if(!tpCanManage())return routeTo('dashboard');payRefresh();return (TP_VIEWS[state.tiposView]||tpRenderCategorias)()};
+ categoryModal=function(id){tpCatModal(id?'servico':'servico',id||'')};
+ [['tpPagamento','pagamento'],['tpDespesas','despesas'],['tpReceitas','receitas'],['tpFornecedores','fornecedores'],['tpBandeiras','bandeiras']].forEach(([a,v])=>{AP_MENU_ACTS[a]={can:()=>canRoute('categorias'),active:()=>state.route==='categorias'&&state.tiposView===v,run:()=>{state.tiposView=v;window._apNavUserToggled=false;routeTo('categorias')}}});
+ const baseRoute=routeTo;routeTo=function(){try{payRefresh()}catch(_){}return baseRoute.apply(this,arguments)};
+ // caixa: categorias e formas de pagamento dos cadastros de Tipos
+ if(typeof cashModal==='function'){const baseCash=cashModal;cashModal=function(type){payRefresh();const r=baseCash.apply(this,arguments);const cat=$('#xCategory'),met=$('#xMethod');
+  if(cat){const own=tpArr(type==='entry'?'incomeTypes':'expenseTypes').map(x=>x.name),base=[...cat.options].map(o=>o.value);cat.innerHTML=[...new Set([...own,...base])].map(x=>`<option>${esc(x)}</option>`).join('')}
+  if(met)met.innerHTML=CMD_PAY_METHODS.map(m=>`<option>${esc(m)}</option>`).join('');return r}}
+ if(typeof expenseModal==='function'){const baseExp=expenseModal;expenseModal=function(){payRefresh();return baseExp.apply(this,arguments)}}
+}
+
+// ===== Tipos (parte 2): Contas, Equipamentos, Anamnese, Remunerações, Deduções, Bandeiras completas, Fornecedores completos, Mensagens Padrão =====
+// cadastros simples só com descrição (e um campo extra opcional)
+const TP_SIMPLE={
+ contas:{key:'finAccounts',title:'Cadastro de Contas',add:'Conta',mNew:'Nova Conta',mEdit:'Editar Conta',box:'Dados Conta',ph:'Conta',icon:'plus',
+  extra:{id:'cashDefault',label:'Conta padrão do caixa',type:'select',options:[['0','Não'],['1','Sim']],help:'A conta padrão recebe os lançamentos do caixa quando nenhuma outra conta for escolhida.'},col:{h:'Padrão do Caixa',v:x=>x.cashDefault?'Sim':'Não'}},
+ equipamentos:{key:'equipments',title:'Cadastro de Equipamentos',sub:'Aqui você pode cadastrar os seus equipamentos, eles irão servir como limitadores de serviços simultâneos.',add:'Equipamentos',mNew:'Novo Equipamento',mEdit:'Editar Equipamento',box:'Dados Equipamento',ph:'Ex: Cadeira de barbeiro',icon:'plus',
+  extra:{id:'qty',label:'Quantidade',type:'number',req:true,def:'1'},col:{h:'Quantidade',v:x=>Number(x.qty||0)}},
+ anamnese:{key:'anamnesisTypes',title:'Cadastro de tipos de Anamnese',sub:'Aqui você pode cadastrar os tipos de anamnese a serem utilizados no cadastro de formulários.',add:'Tipo Anamnese',mNew:'Novo Tipo Anamnese',mEdit:'Editar Tipo Anamnese',box:'Dados Tipo Anamnese',ph:'Tipo Anamnese',icon:'plus'},
+ remuneracoes:{key:'remunerationTypes',title:'Cadastro de Tipos de Remuneração',add:'Tipo de Remuneração',mNew:'Nova Remuneração',mEdit:'Editar Remuneração',box:'Dados Remuneração',ph:'Ex: Pagamento de comissão',icon:'coins'},
+ deducoes:{key:'deductionTypes',title:'Cadastro de Tipos de Dedução',add:'Tipo de Dedução',mNew:'Nova Dedução',mEdit:'Editar Dedução',box:'Dados Dedução',ph:'Ex: Salário fixo',icon:'coins'}};
+function tpSimpleModal(kind,id){const c=TP_SIMPLE[kind],list=tpArr(c.key),cur=id?list.find(x=>x.id===id):null;
+ const fields=[{id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:c.ph}];
+ if(c.extra)fields.push({...c.extra,value:cur?String(c.extra.type==='select'?(cur[c.extra.id]?'1':'0'):(cur[c.extra.id]??'')):(c.extra.def||c.extra.options?.[0]?.[0]||'')});
+ tpForm({title:cur?c.mEdit:c.mNew,icon:c.icon,box:c.box,edit:!!cur,fields,onSave:v=>{if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe um cadastro com essa descrição.');return false}
+  const d={name:v.name.toUpperCase()};
+  if(kind==='contas'){d.cashDefault=v.cashDefault==='1';if(d.cashDefault)list.forEach(x=>{if(x!==cur)x.cashDefault=false})}
+  if(kind==='equipamentos'){const q=Math.floor(Number(v.qty));if(!(q>=1)){toast('Informe a quantidade (1 ou mais).');return false}d.qty=q}
+  if(cur){Object.assign(cur,d);toast('Cadastro atualizado.')}else{list.push({id:uid(),...d,createdAt:new Date().toISOString()});toast('Cadastro realizado.')}}})}
+function tpRenderSimple(kind){const c=TP_SIMPLE[kind],list=tpArr(c.key);
+ apListPage({key:'tps'+kind,title:c.title,addLabel:c.add,onAdd:()=>tpSimpleModal(kind),banner:c.sub?`<p class="apl-note">${c.sub}</p>`:'',
+  items:()=>[...list].sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')),text:x=>x.name,
+  cols:[{h:'Descrição',v:x=>esc(x.name),csv:x=>x.name},...(c.col?[{h:c.col.h,v:c.col.v,csv:c.col.v}]:[])],
+  actions:x=>`<button class="cl-b edit" data-tps-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tps-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  bind:draw=>{$$('[data-tps-ed]').forEach(b=>b.onclick=()=>tpSimpleModal(kind,b.dataset.tpsEd));
+   $$('[data-tps-del]').forEach(b=>b.onclick=()=>{const x=list.find(y=>y.id===b.dataset.tpsDel);if(!x)return;if(kind==='contas'&&tpArr('cardBrands').some(br=>br.accountId===x.id))return toast('Conta usada em uma bandeira. Troque a conta da bandeira antes.');if(!confirm(`Excluir ${x.name}?`))return;list.splice(list.indexOf(x),1);saveAccount();toast('Excluído.');draw()})}})}
+
+// Bandeiras completas (taxa, tipo de pagamento, dias de recebimento, conta)
+tpBrandModal=function(id){const list=tpArr('cardBrands'),cur=id?list.find(x=>x.id===id):null,cards=tpArr('paymentTypes').filter(x=>x.card!=='nao'),accs=tpArr('finAccounts');
+ tpForm({title:cur?'Editar Bandeira':'Cadastrar Bandeira',icon:'card',box:'Dados Bandeira',edit:!!cur,fields:[
+  {id:'name',label:'Descrição',req:true,value:cur?.name||'',ph:'Descrição'},
+  {id:'fee',label:'Taxa (%)',type:'number',req:true,half:true,value:cur?String(cur.fee??0):'',ph:'Taxa',step:'0.01'},
+  {id:'payType',label:'Tipo de Pagamento',type:'select',req:true,half:true,value:cur?.paymentTypeId||'',help:'Em qual forma de pagamento (cartão) esta bandeira aparece.',options:[['','Nenhum selecionado'],['all','Todos os cartões'],...cards.map(x=>[x.id,x.name])]},
+  {id:'days',label:'Dias para o recebimento dessa bandeira',type:'number',value:cur&&cur.days?String(cur.days):'',ph:'Caso não tenha dias deixe esse campo em branco',help:'Quantos dias a operadora leva para pagar.',note:'Por enquanto a taxa e os dias ficam registrados para conferência: o valor da comanda continua entrando no caixa no dia.'},
+  {id:'dayType',label:'Tipo de dias para recebimento',type:'select',value:cur?.dayType||'uteis',options:[['uteis','Dias Úteis'],['corridos','Dias Corridos']],help:'Dias úteis pulam sábado e domingo.'},
+  {id:'show',label:'Disponível na apresentação',type:'select',half:true,value:cur&&cur.active===false?'0':'1',options:[['1','Sim'],['0','Não']]},
+  {id:'acc',label:'Conta',type:'select',half:true,value:cur?.accountId||'',help:'Conta onde o dinheiro desta bandeira cai.',options:[['','Nenhuma'],...accs.map(x=>[x.id,x.name])]}],
+  onSave:v=>{if(tpNameTaken(list,v.name,cur?.id)){toast('Já existe uma bandeira com esse nome.');return false}const fee=Number(String(v.fee).replace(',','.'));if(!(fee>=0&&fee<=100)){toast('Informe a taxa entre 0 e 100%.');return false}
+   const days=v.days===''?0:Math.floor(Number(v.days));if(!(days>=0)){toast('Dias para recebimento inválido.');return false}
+   const d={name:v.name,fee,paymentTypeId:v.payType,days,dayType:v.dayType,active:v.show==='1',accountId:v.acc};if(cur){Object.assign(cur,d);toast('Bandeira atualizada.')}else{list.push({id:uid(),...d,order:list.length});toast('Bandeira cadastrada.')}}})};
+tpRenderBandeiras=function(){if(tpSeed())saveAccount();const ptName=id=>id==='all'?'Todos os cartões':tpArr('paymentTypes').find(x=>x.id===id)?.name||'-';
+ apListPage({key:'tpband',title:'Cadastro de Bandeiras',addLabel:'Bandeira',onAdd:()=>tpBrandModal(),extraButtons:`<button class="cl-btn green" id="tpGoPay">Tipos de Pagamento</button>`,
+  items:()=>[...tpArr('cardBrands')].sort((a,b)=>(a.order??0)-(b.order??0)),text:x=>x.name,
+  cols:[{h:'Descrição',v:x=>esc(String(x.name).toUpperCase()),csv:x=>x.name},{h:'Taxa',v:x=>`${Number(x.fee||0).toFixed(2).replace('.',',')}%`},{h:'Tipo de Pagamento',v:x=>esc(ptName(x.paymentTypeId))},{h:'Recebimento',v:x=>x.days?`${x.days} ${x.dayType==='corridos'?'dias corridos':'dias úteis'}`:'Na hora'},{h:'Disponível na apresentação',v:x=>x.active!==false?'Sim':'Não'}],
+  actions:x=>`<button class="cl-b edit" data-tpb-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpb-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  extraBind:()=>{$('#tpGoPay').onclick=()=>{state.tiposView='pagamento';routeTo('categorias')}},
+  bind:draw=>{$$('[data-tpb-ed]').forEach(b=>b.onclick=()=>tpBrandModal(b.dataset.tpbEd));
+   $$('[data-tpb-del]').forEach(b=>b.onclick=()=>{const list=tpArr('cardBrands'),x=list.find(y=>y.id===b.dataset.tpbDel);if(!x)return;if(!confirm(`Excluir a bandeira ${x.name}?`))return;list.splice(list.indexOf(x),1);saveAccount();payRefresh();toast('Bandeira excluída.');draw()})}})};
+function tpBrandsFor(method){const pt=payTypeOf(method);return (tenant().cardBrands||[]).filter(b=>b.active!==false&&(!b.paymentTypeId||b.paymentTypeId==='all'||!pt||b.paymentTypeId===pt.id)).map(b=>b.name)}
+
+// Fornecedores completos
+const TP_UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+tpSupModal=function(id){const list=stkSups(),cur=id?list.find(x=>x.id===id):null,v=k=>esc(cur?.[k]||'');
+ openModal(`<div class="tp"><div class="tp-head">${apIcon('box')}<b>${cur?'Editar Fornecedor':'Novo Fornecedor'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <form class="tp-body" id="tpSupForm" autocomplete="off"><div class="tp-box tp-box-blue"><div class="tp-boxhead"><h4>Dados Cadastrais</h4><button type="submit" class="tp-save">${cur?'Salvar':'Cadastrar'}</button></div><div class="tp-grid">
+  <label class="tp-f"><b>Descrição*</b><input id="sfName" maxlength="80" value="${v('name')}" placeholder="Descrição"></label>
+  <label class="tp-f"><b>CNPJ</b><input id="sfDoc" maxlength="20" value="${v('doc')}" placeholder="CNPJ" inputmode="numeric"></label>
+  <label class="tp-f"><b>Razão Social</b><input id="sfCorp" maxlength="120" value="${v('corporateName')}" placeholder="Razão Social"></label>
+  <label class="tp-f"><b>Email</b><input id="sfEmail" maxlength="120" value="${v('email')}" placeholder="Email"></label>
+  <label class="tp-f"><b>Telefone</b><input id="sfTel" maxlength="16" value="${v('tel')}" placeholder="Telefone" inputmode="tel"></label>
+  <label class="tp-f"><b>Celular</b><input id="sfPhone" maxlength="16" value="${v('phone')}" placeholder="Celular" inputmode="tel"></label>
+  <label class="tp-f"><b>CEP</b><input id="sfCep" maxlength="9" value="${v('cep')}" placeholder="CEP" inputmode="numeric"><small class="muted" id="sfCepSt"></small></label>
+  <label class="tp-f"><b>Endereço Completo</b><input id="sfAddr" maxlength="160" value="${v('address')}" placeholder="Endereço Completo"></label>
+  <label class="tp-f"><b>Estado</b><select id="sfUf"><option value="">Estado</option>${TP_UFS.map(u=>`<option ${cur?.state===u?'selected':''}>${u}</option>`).join('')}</select></label>
+  <label class="tp-f"><b>Cidade</b><span id="sfCityBox"><select id="sfCity" disabled><option value="">${cur?.city?esc(cur.city):''}</option></select></span></label>
+  <label class="tp-f"><b>Bairro</b><input id="sfDist" maxlength="80" value="${v('district')}" placeholder="Bairro"></label>
+  <label class="tp-f"><b>Número</b><input id="sfNum" maxlength="12" value="${v('number')}" placeholder="Número"></label>
+  <label class="tp-f full"><b>Complemento</b><input id="sfComp" maxlength="80" value="${v('complement')}" placeholder="Complemento"></label>
+  <label class="tp-f full"><b>Observação</b><textarea id="sfObs" rows="3" maxlength="300" placeholder="Observação">${v('obs')}</textarea></label>
+ </div></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','tp-card');$('.tp .cmd-x').onclick=closeModal;
+ const loadCities=async(uf,sel)=>{const box=$('#sfCityBox');if(!uf){box.innerHTML='<select id="sfCity" disabled><option value=""></option></select>';return}
+  box.innerHTML='<select id="sfCity" disabled><option>Carregando…</option></select>';
+  try{let l=cliCityCache[uf];if(!l){const r=await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);if(!r.ok)throw 0;l=(await r.json()).map(m=>m.nome);cliCityCache[uf]=l}
+   if($('#sfUf')?.value!==uf)return;const has=sel&&l.some(n=>n.toLowerCase()===String(sel).toLowerCase());
+   box.innerHTML=`<select id="sfCity"><option value="">Selecione</option>${sel&&!has?`<option selected>${esc(sel)}</option>`:''}${l.map(n=>`<option ${has&&n.toLowerCase()===String(sel).toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select>`}
+  catch(e){box.innerHTML=`<input id="sfCity" placeholder="Cidade" value="${esc(sel||'')}">`}};
+ if(cur?.state)loadCities(cur.state,cur.city||'');
+ $('#sfUf').onchange=e=>loadCities(e.target.value,'');
+ ['sfTel','sfPhone'].forEach(i=>$('#'+i).oninput=e=>{e.target.value=cliMask('phone',e.target.value)});
+ $('#sfCep').oninput=async e=>{e.target.value=cliMask('cep',e.target.value);const cep=cliDigits(e.target.value);if(cep.length!==8)return;$('#sfCepSt').textContent='Buscando CEP…';
+  try{const r=await fetch(`https://viacep.com.br/ws/${cep}/json/`),j=await r.json();if(j.erro)throw 0;if(j.logradouro&&!$('#sfAddr').value.trim())$('#sfAddr').value=j.logradouro;if(j.bairro&&!$('#sfDist').value.trim())$('#sfDist').value=j.bairro;if(j.uf){$('#sfUf').value=j.uf;await loadCities(j.uf,j.localidade||'')}$('#sfCepSt').textContent='';$('#sfNum').focus()}
+  catch(_){$('#sfCepSt').textContent='CEP não encontrado. Preencha o endereço manualmente.'}};
+ setTimeout(()=>$('#sfName').focus(),40);
+ $('#tpSupForm').onsubmit=e=>{e.preventDefault();const name=$('#sfName').value.trim(),email=$('#sfEmail').value.trim();if(!name){$('#sfName').focus();return toast('Informe a descrição do fornecedor.')}
+  if(tpNameTaken(list,name,cur?.id))return toast('Já existe um fornecedor com esse nome.');if(email&&!/^\S+@\S+\.\S+$/.test(email))return toast('E-mail inválido.');
+  const d={name,doc:$('#sfDoc').value.trim(),corporateName:$('#sfCorp').value.trim(),email,tel:$('#sfTel').value.trim(),phone:$('#sfPhone').value.trim(),cep:$('#sfCep').value.trim(),address:$('#sfAddr').value.trim(),state:$('#sfUf').value,city:$('#sfCity')?.value||'',district:$('#sfDist').value.trim(),number:$('#sfNum').value.trim(),complement:$('#sfComp').value.trim(),obs:$('#sfObs').value.trim(),updatedAt:new Date().toISOString()};
+  if(cur){Object.assign(cur,d);toast('Fornecedor atualizado.')}else{list.push({id:uid(),...d,createdAt:d.updatedAt});toast('Fornecedor cadastrado.')}
+  saveAccount();closeModal();if(state.route==='categorias')renderCategories()}};
+function tpSupInfo(id){const x=stkSups().find(s=>s.id===id);if(!x)return;const t=tenant(),prods=t.products.filter(p=>p.supplierId===x.id);
+ const row=(l,v)=>v?`<tr><th>${l}</th><td>${esc(v)}</td></tr>`:'';
+ openModal(`<div class="tp"><div class="tp-head">${apIcon('info')}<b>${esc(x.name)}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div><div class="tp-body"><table class="svc-table tp-info">${row('CNPJ',x.doc)}${row('Razão Social',x.corporateName)}${row('Email',x.email)}${row('Telefone',x.tel)}${row('Celular',x.phone)}${row('Endereço',[x.address,x.number,x.complement,x.district].filter(Boolean).join(', '))}${row('Cidade',[x.city,x.state].filter(Boolean).join(' - '))}${row('CEP',x.cep)}${row('Observação',x.obs)}<tr><th>Produtos</th><td>${prods.length?prods.map(p=>esc(p.name)).join(', '):'Nenhum'}</td></tr></table>
+ ${x.phone?`<p style="margin-top:12px"><a class="tp-save" target="_blank" rel="noopener" href="${esc(apWhatsLink(x.phone))}">WhatsApp</a></p>`:''}</div></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','tp-card');$('.tp .cmd-x').onclick=closeModal}
+tpRenderFornecedores=function(){const t=tenant();
+ apListPage({key:'tpforn',title:'Fornecedores',addLabel:'Fornecedor',onAdd:()=>tpSupModal(),
+  items:()=>[...stkSups()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'pt-BR')),text:x=>`${x.name} ${x.doc||''} ${x.obs||''} ${x.phone||''}`,
+  cols:[{h:'Fornecedor',v:x=>esc(String(x.name).toUpperCase()),csv:x=>x.name},{h:'CNPJ',v:x=>esc(x.doc||''),csv:x=>x.doc},{h:'Observação',v:x=>esc(x.obs||x.contact||''),csv:x=>x.obs}],
+  actions:x=>`<button class="cl-b info" data-tpf-info="${x.id}">Info</button><button class="cl-b edit" data-tpf-ed="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-tpf-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+  bind:draw=>{$$('[data-tpf-info]').forEach(b=>b.onclick=()=>tpSupInfo(b.dataset.tpfInfo));$$('[data-tpf-ed]').forEach(b=>b.onclick=()=>tpSupModal(b.dataset.tpfEd));
+   $$('[data-tpf-del]').forEach(b=>b.onclick=()=>{const list=stkSups(),x=list.find(y=>y.id===b.dataset.tpfDel);if(!x)return;if(t.products.some(p=>p.supplierId===x.id)||(t.inventoryMovements||[]).some(m=>m.supplierId===x.id))return toast('Fornecedor com produtos ou entradas no estoque não pode ser excluído.');if(!confirm(`Excluir o fornecedor ${x.name}?`))return;list.splice(list.indexOf(x),1);saveAccount();toast('Fornecedor excluído.');draw()})}})};
+
+// Mensagens Padrão (tags + exemplo ao vivo)
+const TP_MSG_KINDS=[
+ ['lembrete','Lembrete',['cliente','servico','datahora','profissional','empresa','linkconfirmacao'],'olá, {cliente} você agendou {servico} {datahora} {profissional} na {empresa} *Podemos confirmar sua reserva? Responda CONFIRMO ou clique no link abaixo e confirme!*\n{linkconfirmacao}\n\nPara que sua experiência seja ainda melhor, pedimos que, se possível, *compareça com 5 minutos de antecedência.*\nAté breve!'],
+ ['aniversario','Aniversário',['cliente','empresa'],'{cliente} 🎉 Parabéns pelo seu aniversário! 🎂\n\nA {empresa} deseja a você um dia cheio de alegria, saúde e muitas conquistas!\nVenha celebrar seu aniversário com a gente. 💈'],
+ ['diassemvir','Dias Sem Vir',['cliente','empresa','dias'],'Olá, {cliente}! Tudo bem? 😊 Faz {dias} dias que você não vem na {empresa}. Que tal agendar seu horário? 💙'],
+ ['assinantes','Assinantes',['cliente','plano','empresa'],''],
+ ['agradecimento','Agradecimento',['cliente','empresa','profissional'],'Olá, {cliente} Tudo bem?\nEsperamos que você tenha ficado satisfeito com o nosso atendimento! Sua opinião nos ajuda a melhorar cada vez mais.\n\nAgradecemos por escolher a {empresa}! 💈']];
+const TP_MSG_SAMPLE={cliente:'João da Silva',servico:'Corte',datahora:'21/12/2026 07:57',profissional:'Pedro da Silva',linkconfirmacao:'https://barbeone.com.br/agendar',dias:'30',plano:'Clube Mensal'};
+function tpMsgGet(kind){const m=tenant().settings?.msgDefaults||{};return m[kind]??(TP_MSG_KINDS.find(k=>k[0]===kind)?.[3]||'')}
+function tpMsgFill(text,vals){const t=tenant(),v={empresa:t.name||'',...vals};return String(text||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]!=null?String(v[k]):m)}
+function tpRenderMensagens(){const t=tenant();t.settings=t.settings||{};
+ $('#content').innerHTML=`<div class="cl-page tp-msgs"><div class="cl-head"><h2>Mensagens Padrão</h2></div><p class="apl-note">Aqui você pode cadastrar padrões das mensagens automáticas que são enviadas aos seus clientes. Use o botão Tags para colocar dados que mudam (nome do cliente, serviço, data...).</p>
+ ${TP_MSG_KINDS.map(([k,l,tags])=>`<section class="tp-msg" data-msg="${k}"><header>${l}</header><div class="tp-msg-body">
+  <div><div class="tp-msg-top"><span class="tp-tags"><button type="button" class="tp-tagbtn">Tags ${apIcon('caretDown')}</button><span class="tp-tagmenu" hidden>${tags.map(g=>`<button type="button" data-tag="${g}">${g}</button>`).join('')}</span></span><b>Mensagem</b></div>
+   <textarea class="tp-msg-in" rows="7" placeholder="Esse será o seu padrão para mensagens de ${l.toLowerCase()}">${esc(tpMsgGet(k))}</textarea></div>
+  <div><b class="tp-msg-lbl">Exemplo da Mensagem</b><div class="tp-msg-prev"></div></div></div>
+  <footer><button type="button" class="tp-msg-save">${apIcon('check')}Salvar</button>${t.settings.msgDefaults?.[k]!=null?`<button type="button" class="tp-msg-del">${apIcon('x')}Remover</button>`:''}</footer></section>`).join('')}</div>`;
+ $$('.tp-msg').forEach(sec=>{const k=sec.dataset.msg,ta=sec.querySelector('.tp-msg-in'),prev=sec.querySelector('.tp-msg-prev'),menu=sec.querySelector('.tp-tagmenu');
+  const upd=()=>{prev.textContent=tpMsgFill(ta.value,TP_MSG_SAMPLE)||(k==='assinantes'?'Essa é a prévia da sua mensagem de assinantes':'')};upd();ta.oninput=upd;
+  sec.querySelector('.tp-tagbtn').onclick=()=>{menu.hidden=!menu.hidden};
+  sec.querySelectorAll('[data-tag]').forEach(b=>b.onclick=()=>{const tag=`{${b.dataset.tag}}`,s=ta.selectionStart??ta.value.length,e=ta.selectionEnd??s;ta.value=ta.value.slice(0,s)+tag+ta.value.slice(e);ta.focus();ta.selectionStart=ta.selectionEnd=s+tag.length;menu.hidden=true;upd()});
+  sec.querySelector('.tp-msg-save').onclick=()=>{t.settings.msgDefaults={...(t.settings.msgDefaults||{}),[k]:ta.value.trim()};saveAccount();toast('Mensagem salva.');tpRenderMensagens()};
+  sec.querySelector('.tp-msg-del')?.addEventListener('click',()=>{if(!confirm('Voltar esta mensagem para o padrão do sistema?'))return;const m={...(t.settings.msgDefaults||{})};delete m[k];t.settings.msgDefaults=m;saveAccount();toast('Mensagem removida. Voltou ao padrão.');tpRenderMensagens()})})}
+
+if(!window._tp2Wrapped){window._tp2Wrapped=true;
+ const views={contas:()=>tpRenderSimple('contas'),equipamentos:()=>tpRenderSimple('equipamentos'),anamnese:()=>tpRenderSimple('anamnese'),remuneracoes:()=>tpRenderSimple('remuneracoes'),deducoes:()=>tpRenderSimple('deducoes'),mensagens:tpRenderMensagens,fornecedores:()=>tpRenderFornecedores(),bandeiras:()=>tpRenderBandeiras()};
+ const baseRC=renderCategories;renderCategories=function(){if(tpCanManage()&&views[state.tiposView]){payRefresh();return views[state.tiposView]()}return baseRC.apply(this,arguments)};
+ [['tpContas','contas'],['tpEquipamentos','equipamentos'],['tpAnamnese','anamnese'],['tpRemuneracoes','remuneracoes'],['tpDeducoes','deducoes'],['tpMensagens','mensagens']].forEach(([a,v])=>{AP_MENU_ACTS[a]={can:()=>canRoute('categorias'),active:()=>state.route==='categorias'&&state.tiposView===v,run:()=>{state.tiposView=v;window._apNavUserToggled=false;routeTo('categorias')}}});
+ // mensagens padrão usadas no lembrete do agendamento e no clube de assinantes
+ if(typeof appointmentReminderMessage==='function'){const baseRem=appointmentReminderMessage;appointmentReminderMessage=function(a){const txt=tenant().settings?.msgDefaults?.lembrete;if(!txt)return baseRem.apply(this,arguments);
+  const c=appointmentClient(a),p=appointmentProfessional(a),sv=appointmentService(a),slug=tenant().settings?.bookingSlug;
+  return tpMsgFill(txt,{cliente:c?.name||a.clientName||'cliente',servico:sv?.name||'seu atendimento',datahora:`${fmtDate(a.date)} às ${a.time}`,profissional:p?.nickname||p?.name||'',linkconfirmacao:slug?`${location.origin}/agendar.html?b=${encodeURIComponent(slug)}`:''})}}
+ if(typeof clubMessageText==='function'){const baseClub=clubMessageText;clubMessageText=function(kind,clientId,subId){const txt=tenant().settings?.msgDefaults?.assinantes;if(!txt||kind==='low'||kind==='renewal')return baseClub.apply(this,arguments);
+  const t=tenant(),c=t.clients.find(x=>String(x.id)===String(clientId)),sub=(t.clientSubscriptions||[]).find(x=>String(x.id)===String(subId))||clubCurrentSubscription(clientId,{includeInactive:true}),p=clubSubscriptionPlan(sub);
+  return tpMsgFill(txt,{cliente:c?.name||'cliente',plano:p?.name||''})}}
 }
