@@ -50,10 +50,10 @@
  function navPaint(){
   const n=$('#boMobNav');if(!n||!state.account)return;const r=state.route||'',a=actor();
   const photo=(tenant().professionals||[]).find(p=>p.id===myPro())?.photo;
-  const tab=(k,label,svg,show)=>show?`<button type="button" data-mob-tab="${k}" class="${r==='mob-'+k||r===k||(k==='comissoes'&&r==='mob-comissoes')?'on':''}">${svg}<span>${label}</span></button>`:'';
+  const tab=(k,label,svg,show)=>show?`<button type="button" data-mob-tab="${k}" class="${r==='mob-'+k||r===k||(k==='comissoes'&&r==='mob-comissoes')?'on':''}">${svg}<span>${label}</span></button>`:'<span class="mob-gap"></span>';
   n.innerHTML=tab('comissoes','Comissões',SVG.pct,canCom())+tab('comandas','Comandas',SVG.doc,canRoute('comandas'))
    +`<button type="button" data-mob-tab="agenda" class="mid ${r==='agenda'?'on':''}"><i>${SVG.cal}</i><span>Agenda</span></button>`
-   +tab('clientes','Clientes',SVG.users,canRoute('clientes'))
+   +(canRoute('clientes')?tab('clientes','Clientes',SVG.users,true):canRoute('analitico')?tab('analitico','Resultados',SVG.chart,true):'<span class="mob-gap"></span>')
    +`<button type="button" data-mob-tab="menu" class="${r==='mob-menu'||r==='mob-sub'?'on':''}"><em class="av">${photo?`<img src="${esc(photo)}" alt="">`:initials(a.name)}</em><span>Menu</span></button>`;
   $$('[data-mob-tab]').forEach(b=>b.onclick=()=>mobGo(b.dataset.mobTab));
  }
@@ -61,7 +61,7 @@
   if(!$('#boMobHead'))shell();if(!$('#boMobHead'))return;
   $('#boMobTitle').textContent=title;$('#boMobBack').style.visibility=back?'visible':'hidden';$('#boMobAct').innerHTML=act;
  }
- const MOB_TABS=['agenda','comandas','clientes'];
+ const MOB_TABS=['agenda','comandas','clientes','analitico'];
  function mobGo(k){
   closeModal?.();
   if(k==='comissoes')return pseudo('comissoes','Comissões',renderMobCom);
@@ -94,19 +94,22 @@
   let off='';if(pro&&typeof proIsWorking==='function'){let s=null;for(let m=open;m<=close;m+=15){const w=m<close&&proIsWorking(pro,date,m,m+15);if(!w&&s===null)s=m;if((w||m===close)&&s!==null){off+=`<div class="mag-off" style="top:${y(s)}px;height:${(m-s)*PX}px"></div>`;s=null}}}
   const svc=id=>(t.services||[]).find(s=>s.id===id),cli=a=>(t.clients||[]).find(c=>c.id===a.clientId)?.name||a.clientName||'Cliente';
   const stCls=a=>a.status==='done'?'done':a.status==='noshow'?'noshow':(typeof appointmentConfirmationStatus==='function'&&appointmentConfirmationStatus(a)==='confirmed')?'conf':'sched';
-  const cards=appts.map(a=>{const s=timeToMin(a.time),e=s+serviceDuration(a.serviceId);return `<button type="button" class="mag-appt ${stCls(a)}" data-mag-appt="${a.id}" style="top:${y(s)}px;height:${Math.max(28,(e-s)*PX-2)}px"><small>${a.time} - ${minToTime(e)}</small><b>${esc(String(svc(a.serviceId)?.name||'Serviço').toUpperCase())} - ${esc(String(cli(a)).toUpperCase())}</b></button>`}).join('');
+  const cards=appts.map(a=>{const s=timeToMin(a.time),e=s+serviceDuration(a.serviceId);return `<button type="button" class="mag-appt ${stCls(a)}" data-mag-appt="${a.id}" style="top:${y(s)}px;height:${Math.max(28,(e-s)*PX-2)}px"><small>${a.time} - ${minToTime(e)}</small><b>${esc(String(svc(a.serviceId)?.name||'Serviço').toUpperCase())} - ${esc(String(cli(a)).toUpperCase())}</b>${(o=>o&&!['cancelled'].includes(orderState(o))?`<em class="mag-tag ${isOrderOpen(o)?'op':'ok'}">${isOrderOpen(o)?'Comanda aberta':esc(orderStateLabel(o))}</em>`:'')(appointmentOrderFor(a.id))}</button>`}).join('');
+  const loose=(t.orders||[]).filter(o=>o.professionalId===state.mobPro&&!o.appointmentId&&(o.date||'')===date&&orderState(o)!=='cancelled');
+  const cmdCards=loose.map(o=>{const d=new Date(o.createdAt||date+'T12:00:00'),m0=isNaN(d)?open:d.getHours()*60+d.getMinutes();const dur=Math.max(30,(o.items||[]).filter(i=>i.serviceId).reduce((n,i)=>n+serviceDuration(i.serviceId)*Number(i.qty||1),0));const s0=Math.min(Math.max(open,m0),close-30);return `<button type="button" class="mag-appt cmd" data-mag-cmd="${o.id}" style="top:${y(s0)}px;height:${Math.max(28,Math.min(dur,close-s0)*PX-2)}px"><small>${minToTime(m0)} · Comanda nº ${esc(String(o.number||''))}</small><b>${esc(String(clientNameFor(o)).toUpperCase())}</b><em class="mag-tag ${isOrderOpen(o)?'op':'ok'}">${isOrderOpen(o)?'Comanda aberta · '+fmtBRL(orderTotal(o)):esc(orderStateLabel(o))}</em></button>`}).join('');
   const blk=blocks.map(b=>{const s=timeToMin(b.start),e=timeToMin(b.end);return `<div class="mag-block" style="top:${y(s)}px;height:${(e-s)*PX}px"><small>${b.start} - ${b.end}</small><b>BLOQUEADO${b.reason?' · '+esc(b.reason):''}</b></div>`}).join('');
   const now=apNowMin?apNowMin():0,showNow=date===todayISO()&&now>=open&&now<=close;
   $('#content').innerHTML=`<div class="mag">
    <div class="mag-top"><div class="mag-month"><button type="button" data-mag-week="-7" aria-label="Semana anterior">${SVG.back}</button><b>${MONTHS[base.getMonth()]} ${base.getFullYear()}</b><button type="button" data-mag-week="7" aria-label="Próxima semana" class="fw">${SVG.back}</button></div>
    <div class="mag-week">${days.map(d=>{const x=new Date(d+'T12:00:00');return `<button type="button" data-mag-day="${d}" class="${d===date?'sel':''} ${d===todayISO()?'today':''}"><span>${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][x.getDay()]}</span><b>${x.getDate()}</b></button>`}).join('')}</div>
    ${pros.length>1?`<div class="mag-pros">${pros.map(p=>`<button type="button" data-mag-pro="${p.id}" class="${p.id===state.mobPro?'on':''}">${esc(p.name)}</button>`).join('')}</div>`:''}</div>
-   ${pro?`<div class="mag-grid" id="magGrid" style="height:${H+20}px">${lines}<div class="mag-col">${off}${blk}${cards}</div>${showNow?`<div class="mag-now" style="top:${y(now)}px"><em>${minToTime(now)}</em></div>`:''}</div>`:'<div class="empty"><strong>Nenhum profissional ativo</strong></div>'}
+   ${pro?`<div class="mag-grid" id="magGrid" style="height:${H+20}px">${lines}<div class="mag-col">${off}${blk}${cards}${cmdCards}</div>${showNow?`<div class="mag-now" style="top:${y(now)}px"><em>${minToTime(now)}</em></div>`:''}</div>`:'<div class="empty"><strong>Nenhum profissional ativo</strong></div>'}
    ${canCreateAppointment()||canManageAgendaBlocks()?`<button type="button" class="mob-fab" id="magAdd" aria-label="Novo agendamento">${SVG.plus}</button>`:''}</div>`;
   $$('[data-mag-week]').forEach(b=>b.onclick=()=>{state.agendaDate=addD(date,Number(b.dataset.magWeek));renderAgenda()});
   $$('[data-mag-day]').forEach(b=>b.onclick=()=>{state.agendaDate=b.dataset.magDay;renderAgenda()});
   $$('[data-mag-pro]').forEach(b=>b.onclick=()=>{state.mobPro=b.dataset.magPro;renderAgenda()});
-  $$('[data-mag-appt]').forEach(b=>b.onclick=e=>{e.stopPropagation();appointmentModal(b.dataset.magAppt)});
+  $$('[data-mag-appt]').forEach(b=>b.onclick=e=>{e.stopPropagation();mobApptSheet(b.dataset.magAppt)});
+  $$('[data-mag-cmd]').forEach(b=>b.onclick=e=>{e.stopPropagation();mobCmdView(b.dataset.magCmd)});
   $('#magAdd')?.addEventListener('click',()=>agdNewModal({professionalId:state.mobPro,date}));
   const g=$('#magGrid'),tpH=$('.mag-top')?.offsetHeight||150;if(g){
    g.style.marginTop=(tpH+6)+'px';
@@ -256,6 +259,26 @@
   mobPage('cmd-item',prod?'Inserir Produto':'Inserir Serviço',draw,()=>mobCmdView(id));
  }
 
+ // ---------- tocar no horário da agenda: abrir/ver a comanda daquele atendimento ----------
+ function mobApptSheet(id){
+  const t=tenant(),a=(t.appointments||[]).find(x=>x.id===id);if(!a)return;
+  const o=appointmentOrderFor(a.id),svc=(t.services||[]).find(s=>s.id===a.serviceId),cli=(t.clients||[]).find(c=>c.id===a.clientId)?.name||a.clientName||'Cliente';
+  const mine=!isBarber()||a.professionalId===myPro(),canOpen=mine&&!o&&!['cancelled','noshow'].includes(a.status)&&(isBarber()||canRoute('comandas'));
+  openModal(`<div class="mpk mas"><h3>${esc(cli)}</h3><p class="mas-sub">${BR(a.date)} · ${esc(a.time)} · ${esc(svc?.name||'Serviço')}</p>
+   ${o?`<button type="button" class="mob-btn dark" id="masView">Ver comanda nº ${esc(String(o.number||''))}${isOrderOpen(o)?'':' · '+esc(orderStateLabel(o))}</button>`:''}
+   ${canOpen?`<button type="button" class="mob-btn green" id="masOpen">Abrir comanda</button>`:''}
+   ${mine?`<button type="button" class="mas-link" id="masEdit">Editar agendamento</button>`:''}</div>`);
+  $('#modal .modal-card')?.classList.add('mpk-card');
+  $('#masView')?.addEventListener('click',()=>{closeModal();mobCmdView(o.id)});
+  $('#masEdit')?.addEventListener('click',()=>{closeModal();appointmentModal(a.id)});
+  $('#masOpen')?.addEventListener('click',async()=>{const btn=$('#masOpen');btn.disabled=true;btn.textContent='Abrindo...';
+   let ord=createQuickOrderFromAppointment(a.id);
+   if(!ord){ord={id:uid(),number:nextOrderNumber(),clientId:a.clientId||'',clientName:a.clientName||'',clientPhone:a.clientPhone||'',professionalId:a.professionalId,date:a.date||todayISO(),notes:a.notes||'',items:[],status:'open',appointmentId:a.id,createdAt:new Date().toISOString(),createdBy:actor().name,createdByRole:actorRole(),updatedBy:actor().name,updatedAt:new Date().toISOString()};t.orders.push(ord)}
+   if(!ord.orderType)ord.orderType='client';
+   if(!await cmdSync()){t.orders=t.orders.filter(x=>x.id!==ord.id);btn.disabled=false;btn.textContent='Abrir comanda';return}
+   closeModal();toast(`Comanda nº ${ord.number} aberta. O caixa já vê na agenda.`);mobCmdView(ord.id)});
+ }
+
  // ---------- COMISSÕES (não pagas) ----------
  function renderMobCom(){
   const t=tenant(),st=state.mobCom||(state.mobCom={pro:isBarber()?myPro():(myPro()||proList()[0]?.id||''),start:todayISO(),end:todayISO(),type:'sint',show:'nao',ran:false});
@@ -349,6 +372,22 @@
  document.documentElement.classList.toggle('bo-standalone',standalone());
  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(err=>console.warn('BarbeOne app offline:',err)));
 
+ // ---------- login do app (celular): tela do profissional, como no AppBarber ----------
+ if(typeof selectAuthTab==='function'){const baseTab=selectAuthTab;
+  selectAuthTab=function(tab='login'){
+   const phone=MQ.matches,owner=sessionStorage.getItem('boOwnerLogin')==='1';
+   if(phone&&tab==='login'&&!owner)tab='barber';
+   const r=baseTab.call(this,tab);
+   document.body.classList.toggle('bo-auth-pro',phone&&tab==='barber');
+   proLoginDecor();return r}}
+ function proLoginDecor(){
+  const f=$('#barberLoginForm');if(!f||f.dataset.boPro)return;f.dataset.boPro='1';
+  f.insertAdjacentHTML('afterbegin',`<div class="bap-brand"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b><span>Área do Profissional</span></div>`);
+  f.insertAdjacentHTML('beforeend',`<button type="button" class="bap-owner" id="bapOwner">Sou proprietário, gerente ou caixa</button>`);
+  $('#bapOwner').onclick=()=>{sessionStorage.setItem('boOwnerLogin','1');selectAuthTab('login')};
+  const lf=$('#loginForm');if(lf&&!$('#bapBarber')){lf.insertAdjacentHTML('beforeend',`<button type="button" class="bap-owner bap-only-phone" id="bapBarber">Sou barbeiro</button>`);$('#bapBarber').onclick=()=>{sessionStorage.removeItem('boOwnerLogin');selectAuthTab('barber')}}
+ }
+
  // ---------- tela de entrada no celular (antes do login) ----------
  const SLIDES=[['Sua barbearia no bolso','Agenda, comandas, caixa e comissões no celular, em tempo real.'],['Agenda sem conflito','Seus clientes agendam pelo link e você vê tudo na hora.'],['Comissão sem conta de cabeça','Cada barbeiro vê o quanto tem a receber, sem planilha.'],['Caixa sempre fechado certo','Entradas, saídas e vales conferidos no fim do dia.']];
  function intro(){
@@ -362,9 +401,10 @@
   d.querySelectorAll('[data-bi]').forEach(x=>x.onclick=()=>{i=Number(x.dataset.bi);paint()});
   let sx=null;d.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){i=(i+(dx<0?1:SLIDES.length-1))%SLIDES.length;paint()}},{passive:true});
   const close=()=>{clearInterval(timer);sessionStorage.setItem('boIntro','1');d.remove()};
-  $('#biLogin').onclick=()=>{close();if(typeof showAuth==='function')showAuth('login')};
+  $('#biLogin').onclick=()=>{close();sessionStorage.removeItem('boOwnerLogin');if(typeof showAuth==='function')showAuth('barber')};
   $('#biSignup').onclick=()=>{close();if(typeof showAuth==='function')showAuth('signup')};
  }
  if(typeof showAuth==='function'){const baseAuth=showAuth;showAuth=function(){const r=baseAuth.apply(this,arguments);if(!state.account)intro();return r}}
  if(!state.account&&$('#authView')&&!$('#authView').classList.contains('hidden'))intro();
+ if(!state.account&&$('#authView')&&!$('#authView').classList.contains('hidden')&&typeof selectAuthTab==='function')selectAuthTab($('.auth-tab.active')?.dataset.authTab||'login');
 })();
