@@ -977,3 +977,97 @@ if(!window._cmdSimpleWrapped){window._cmdSimpleWrapped=true;
   const oid=$('#modalContent')?.dataset.orderId,o=oid&&(tenant().orders||[]).find(x=>x.id===oid);
   if(o&&!(o.items||[]).length){e.preventDefault();e.stopImmediatePropagation();toast('Adicione pelo menos um serviço ou produto antes de finalizar.')}},true);
 }
+
+/* ===== Listas no padrão AppBarber (Profissionais e Serviços) ===== */
+function apCsv(name,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`${name}-${todayISO()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function apPrintTable(title,rows){const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir.');w.document.write(`<html><head><title>${esc(title)}</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body><h2>${esc(title)} · ${esc(cmdShop().name)}</h2><table><thead><tr>${rows[0].map(h=>`<th>${esc(String(h))}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(String(v??''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);w.document.close();w.focus();w.print()}
+/* cfg: key,title,addLabel,onAdd,tabs[{key,label}],items(tab),text(item),cols[{h,v,csv}],actions(item),bind(),empty */
+function apListPage(cfg){
+ const st=state['apl_'+cfg.key]||(state['apl_'+cfg.key]={tab:cfg.tabs?.[0]?.key||'',q:'',per:25,page:1});
+ $('#content').innerHTML=`<div class="cl-page"><div class="cl-head"><h2>${esc(cfg.title)}</h2><span class="cl-count" id="aplCount"></span></div>
+ ${cfg.tabs?`<div class="apl-tabs">${cfg.tabs.map(x=>`<button data-apl-tab="${x.key}" class="${st.tab===x.key?'on':''}">${esc(x.label)}</button>`).join('')}</div>`:''}
+ <div class="cl-bar"><div class="apl-left">${cfg.addLabel?`<button class="cl-btn green" id="aplAdd">${apIcon('plus')}${esc(typeof cfg.addLabel==='function'?cfg.addLabel(st.tab):cfg.addLabel)}</button>`:''}${cfg.extraButtons||''}</div><button class="cl-btn teal" id="aplRefresh">${apIcon('refresh')}Atualizar</button></div>
+ ${cfg.banner||''}
+ <div class="cl-tools"><div class="cl-exp"><button id="aplCsv">Excel</button><button id="aplPdf">PDF</button></div>
+  <label class="cl-per"><select id="aplPer">${[10,25,50,100].map(n=>`<option ${st.per===n?'selected':''}>${n}</option>`).join('')}</select> resultados por página</label>
+  <label class="cl-search">Pesquisar<input id="aplSearch" value="${esc(st.q)}" placeholder="Pesquisar"></label></div>
+ <div id="aplTable"></div><div class="cl-pager" id="aplPager"></div></div>`;
+ const cols=()=>typeof cfg.cols==='function'?cfg.cols(st.tab):cfg.cols;
+ const filtered=()=>{const q=st.q.toLowerCase().trim();let list=cfg.items(st.tab);if(q)list=list.filter(x=>cfg.text(x).toLowerCase().includes(q));return list};
+ const draw=()=>{const list=filtered(),pages=Math.max(1,Math.ceil(list.length/st.per));st.page=Math.min(Math.max(1,st.page),pages);const rows=list.slice((st.page-1)*st.per,st.page*st.per),cs=cols();
+  $('#aplCount').textContent=`${list.length} registro(s)`;
+  $('#aplTable').innerHTML=rows.length?`<div class="cl-table"><table><thead><tr>${cs.map(c=>`<th>${c.h}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(x=>`<tr>${cs.map(c=>`<td>${c.v(x)}</td>`).join('')}<td class="cl-act">${cfg.actions(x,st.tab)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><strong>Nenhum registro encontrado</strong>${cfg.empty?cfg.empty(st.tab):''}</div>`;
+  const from=list.length?(st.page-1)*st.per+1:0,to=Math.min(list.length,st.page*st.per),nums=[];for(let i=Math.max(1,st.page-2);i<=Math.min(pages,st.page+2);i++)nums.push(i);
+  $('#aplPager').innerHTML=`<span>Mostrando de ${from} até ${to} de ${list.length} registros</span><div><button data-pg="${st.page-1}" ${st.page<=1?'disabled':''}>Anterior</button>${nums.map(i=>`<button data-pg="${i}" class="${i===st.page?'on':''}">${i}</button>`).join('')}<button data-pg="${st.page+1}" ${st.page>=pages?'disabled':''}>Próximo</button></div>`;
+  $$('#aplPager [data-pg]').forEach(b=>b.onclick=()=>{st.page=Number(b.dataset.pg);draw()});
+  cfg.bind(draw,st.tab)};
+ let tm;$('#aplSearch').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{st.q=e.target.value;st.page=1;draw()},160)};
+ $('#aplPer').onchange=e=>{st.per=Number(e.target.value);st.page=1;draw()};
+ $$('[data-apl-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.aplTab;st.page=1;apListPage(cfg)});
+ $('#aplAdd')?.addEventListener('click',()=>cfg.onAdd(st.tab));
+ $('#aplRefresh').onclick=()=>{apBootShow(true);setTimeout(()=>{apListPage(cfg);apBootHide()},350)};
+ const exportRows=()=>{const cs=cols();return [cs.map(c=>c.h)].concat(filtered().map(x=>cs.map(c=>c.csv?c.csv(x):String(c.v(x)).replace(/<[^>]*>/g,''))))};
+ $('#aplCsv').onclick=()=>apCsv(cfg.key,exportRows());$('#aplPdf').onclick=()=>apPrintTable(cfg.title,exportRows());
+ cfg.extraBind?.();
+ draw()}
+function apToggle(on,attr,id,title){return `<button type="button" class="apl-sw ${on?'on':''}" ${attr}="${id}" title="${esc(title||'')}" aria-pressed="${on}"><i></i></button>`}
+
+if(typeof renderServices==='function'&&!window._aplServicesWrapped){window._aplServicesWrapped=true;
+ renderServices=function(){
+  if(!['owner','manager'].includes(actorRole()))return routeTo('dashboard');
+  const t=tenant(),catName=id=>(t.serviceCategories||[]).find(c=>c.id===id)?.name||'Sem categoria';
+  apListPage({key:'servicos',title:'Cadastro de Serviços',tabs:[{key:'servicos',label:'Serviços'},{key:'combos',label:'Combos'}],
+   addLabel:tab=>tab==='combos'?'Combo':'Serviço',onAdd:tab=>tab==='combos'?packageModal():serviceModal(),
+   items:tab=>[...(tab==='combos'?(t.packages||[]):t.services)].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{numeric:true})),
+   text:x=>`${x.name||''} ${catName(x.categoryId)}`,
+   cols:tab=>tab==='combos'?[
+    {h:'Descrição',v:x=>`<b>${esc(x.name||'')}</b>`,csv:x=>x.name},
+    {h:'Serviços',v:x=>esc((x.serviceIds||[]).map(id=>t.services.find(s=>s.id===id)?.name).filter(Boolean).join(', ')||'-')},
+    {h:'Valor',v:x=>fmtBRL(x.price),csv:x=>Number(x.price||0).toFixed(2).replace('.',',')},
+    {h:'Validade',v:x=>`${x.validityDays||30} dias`},
+    {h:'Disponível',v:x=>apToggle(x.active!==false,'data-pkg-toggle',x.id,'Ativar/desativar combo'),csv:x=>x.active!==false?'Sim':'Não'}]:[
+    {h:'Descrição',v:x=>`<b>${esc(x.name||'')}</b>`,csv:x=>x.name},
+    {h:'Valor',v:x=>fmtBRL(x.price),csv:x=>Number(x.price||0).toFixed(2).replace('.',',')},
+    {h:'Tempo',v:x=>`${Number(x.duration||0)} min`,csv:x=>x.duration},
+    {h:'Categoria',v:x=>esc(catName(x.categoryId)).toUpperCase(),csv:x=>catName(x.categoryId)},
+    {h:'Disponível',v:x=>apToggle(x.active!==false,'data-svc-toggle',x.id,'Ativar/desativar serviço'),csv:x=>x.active!==false?'Sim':'Não'}],
+   actions:(x,tab)=>tab==='combos'?`<button class="cl-b edit" data-package="${x.id}">Editar ${apIcon('pen')}</button>`:`<button class="cl-b edit" data-service="${x.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-svc-del="${x.id}">Excluir ${apIcon('trash')}</button>`,
+   empty:tab=>tab==='combos'?'Crie combos de serviços com valor próprio.':'Cadastre corte, barba e os outros serviços da sua loja.',
+   bind:draw=>{
+    $$('[data-service]').forEach(b=>b.onclick=()=>serviceModal(b.dataset.service));
+    $$('[data-package]').forEach(b=>b.onclick=()=>packageModal(b.dataset.package));
+    $$('[data-svc-toggle]').forEach(b=>b.onclick=()=>{const s=t.services.find(x=>x.id===b.dataset.svcToggle);if(!s)return;s.active=s.active===false;saveAccount();toast(s.active?'Serviço disponível.':'Serviço indisponível.');draw()});
+    $$('[data-pkg-toggle]').forEach(b=>b.onclick=()=>{const s=(t.packages||[]).find(x=>x.id===b.dataset.pkgToggle);if(!s)return;s.active=s.active===false;saveAccount();draw()});
+    $$('[data-svc-del]').forEach(b=>b.onclick=()=>{const s=t.services.find(x=>x.id===b.dataset.svcDel);if(!s)return;
+     if(t.appointments.some(a=>a.serviceId===s.id)||(t.orders||[]).some(o=>(o.items||[]).some(i=>i.serviceId===s.id)))return toast('Este serviço tem histórico. Desligue em "Disponível" em vez de excluir.');
+     if(!confirm(`Excluir o serviço ${s.name}?`))return;t.services=t.services.filter(x=>x.id!==s.id);saveAccount();toast('Serviço excluído.');draw()})}})};
+}
+if(typeof renderProfessionals==='function'&&!window._aplProsWrapped){window._aplProsWrapped=true;
+ renderProfessionals=function(){
+  if(!['owner','manager'].includes(actorRole()))return routeTo('dashboard');
+  const t=tenant(),plan=typeof effectivePlanForLimits==='function'?effectivePlanForLimits():'',limit=typeof professionalLimitForPlan==='function'?professionalLimitForPlan(plan):Infinity;
+  apListPage({key:'profissionais',title:'Cadastro de Profissionais',tabs:[{key:'ativos',label:'Ativos'},{key:'inativos',label:'Inativos'}],
+   addLabel:'Profissional',onAdd:()=>proModal(),
+   banner:`<p class="apl-note">Plano atual: <b>${esc(plan||'-')}</b> · limite de profissionais ativos: <b>${limit===Infinity?'ilimitado':limit}</b>. Somente o proprietário cria ou troca e-mail e senha de acesso.</p>`,
+   items:tab=>[...t.professionals.filter(p=>tab==='inativos'?p.active===false:p.active!==false)].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{numeric:true})),
+   text:p=>`${p.name||''} ${p.accessEmail||''} ${p.phone||''} ${p.role||''}`,
+   cols:[
+    {h:'Gestor',v:p=>p.accessEnabled===true&&['manager','owner'].includes(inferAccessRole(p))?'Sim':'Não'},
+    {h:'Nome Completo',v:p=>`<b>${esc(p.name||'')}</b>`,csv:p=>p.name},
+    {h:'E-mail',v:p=>esc(p.accessEmail||p.email||''),csv:p=>p.accessEmail||p.email||''},
+    {h:'Celular',v:p=>esc(p.phone||'-'),csv:p=>p.phone},
+    {h:'Função',v:p=>esc(p.role||'Profissional'),csv:p=>p.role||'Profissional'},
+    {h:'Comissão',v:p=>`${Number(p.serviceCommission||0)}% serv. · ${Number(p.productCommission||0)}% prod.`},
+    {h:'Acesso',v:p=>p.accessEnabled===true?`<span class="cl-tag g">${esc(accessRoleLabel(inferAccessRole(p)))}</span>`:'<span class="apl-muted">Sem login</span>',csv:p=>p.accessEnabled===true?accessRoleLabel(inferAccessRole(p)):'Sem login'},
+    {h:'Disp',v:p=>apToggle(p.active!==false,'data-pro-toggle',p.id,'Ativar/desativar profissional'),csv:p=>p.active!==false?'Sim':'Não'}],
+   actions:p=>`${isOwner()&&p.accessEnabled===true?`<button class="cl-b info" data-pro-password="${p.id}" title="Trocar senha">${apIcon('lock')}Senha</button>`:''}<button class="cl-b edit" data-pro="${p.id}">Editar ${apIcon('pen')}</button>`,
+   empty:tab=>tab==='inativos'?'Nenhum profissional inativo.':'Cadastre os profissionais da sua loja.',
+   bind:draw=>{
+    $$('[data-pro]').forEach(b=>b.onclick=()=>proModal(b.dataset.pro));
+    $$('[data-pro-password]').forEach(b=>b.onclick=()=>changeProfessionalPassword(b.dataset.proPassword));
+    $$('[data-pro-toggle]').forEach(b=>b.onclick=()=>{const p=t.professionals.find(x=>x.id===b.dataset.proToggle);if(!p)return;
+     if(p.active===false){const act=t.professionals.filter(x=>x.active!==false).length;if(act>=limit)return toast(`Seu plano permite até ${limit} profissional(is) ativo(s).`)}
+     else if(!confirm(`Desativar ${p.name}? Ele sai da agenda e não recebe novos agendamentos.`))return;
+     p.active=p.active===false;saveAccount();toast(p.active?'Profissional ativado.':'Profissional desativado.');renderProfessionals()})}})};
+}
+if(typeof renderPackages==='function'&&!window._aplPkgWrapped){window._aplPkgWrapped=true;const origPkg=renderPackages;renderPackages=function(){if(state.route==='servicos')return renderServices();return origPkg.apply(this,arguments)}}
