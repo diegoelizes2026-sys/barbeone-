@@ -1,16 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
 <title id="t">BarbeOne</title>
-<desc id="d">Símbolo azul do BarbeOne com a letra B</desc>
 <defs>
-  <linearGradient id="g" x1="8" y1="5" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#1473ff"/>
-    <stop offset="1" stop-color="#0d5ed7"/>
+  <linearGradient id="bg" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#2b86ff"/>
+    <stop offset="1" stop-color="#0a49d1"/>
   </linearGradient>
-  <filter id="s" x="-20%" y="-20%" width="140%" height="140%">
-    <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1473ff" flood-opacity=".24"/>
-  </filter>
+  <pattern id="st" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-38)">
+    <rect width="9" height="9" fill="#fff"/>
+    <rect y="0" width="9" height="3" fill="#ff4b2b"/>
+    <rect y="4.5" width="9" height="3" fill="#1463ff"/>
+  </pattern>
+  <clipPath id="pc"><rect x="18.6" y="18" width="9.8" height="28" rx="1.6"/></clipPath>
 </defs>
-<rect x="6" y="6" width="52" height="52" rx="15" fill="url(#g)" filter="url(#s)"/>
-<path d="M23 18h13.2c8.2 0 12.8 3.8 12.8 9.8 0 3.6-1.8 6.4-5.2 8 4 1.4 6.2 4.4 6.2 8.5C50 51 45 55 36.2 55H23V18Zm12.2 14.8c4 0 6-1.4 6-4.2 0-2.7-2-4.1-6-4.1H31v8.3h4.2Zm.7 15.7c4.3 0 6.4-1.6 6.4-4.7s-2.1-4.6-6.4-4.6H31v9.3h4.9Z" fill="#fff"/>
-<path d="M16 43 48 21" stroke="#8ec2ff" stroke-width="2.4" stroke-linecap="round" opacity=".45"/>
+<rect x="4" y="4" width="56" height="56" rx="15" fill="url(#bg)"/>
+<path fill="#fff" fill-rule="evenodd" d="M27 13.5H40.2C46.7 13.5 50.3 16.8 50.3 22C50.3 25.3 48.6 27.8 45.6 29.1C49.5 30.3 51.8 33.4 51.8 37.6C51.8 44.4 47.2 50.5 39.4 50.5H27ZM34.6 19.6H39.4C42.5 19.6 43.9 20.9 43.9 23.2C43.9 25.5 42.5 26.8 39.4 26.8H34.6ZM34.6 32.4H40C43.6 32.4 45.3 34 45.3 37C45.3 40.6 43.5 44.3 40 44.3H34.6Z"/>
+<rect x="16.6" y="11.8" width="13.8" height="4.6" rx="2.3" fill="#fff"/>
+<rect x="16.6" y="47.6" width="13.8" height="4.6" rx="2.3" fill="#fff"/>
+<rect x="17.2" y="15.6" width="12.6" height="32.8" rx="2.2" fill="#fff"/>
+<rect x="18.6" y="18" width="9.8" height="28" fill="url(#st)" clip-path="url(#pc)"/>
 </svg>
