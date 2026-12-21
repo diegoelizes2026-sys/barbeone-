@@ -1078,3 +1078,133 @@ if(typeof renderProfessionals==='function'&&!window._aplProsWrapped){window._apl
      p.active=p.active===false;saveAccount();toast(p.active?'Profissional ativado.':'Profissional desativado.');renderProfessionals()})}})};
 }
 if(typeof renderPackages==='function'&&!window._aplPkgWrapped){window._aplPkgWrapped=true;const origPkg=renderPackages;renderPackages=function(){if(state.route==='servicos')return renderServices();return origPkg.apply(this,arguments)}}
+
+/* ===== Comanda: pagamento e associar cliente no padrão AppBarber ===== */
+const CMD_PAY_METHODS=['Dinheiro','Pix','Débito','Crédito','Transferência'];
+const CMD_BRANDS=['Visa','Mastercard','Elo','Hipercard','American Express','Outra'];
+function cmdMoney(v){return Number(v||0).toFixed(2)}
+function cmdClientSearch(t,s){s=String(s||'').trim().toLowerCase();const d=s.replace(/\D/g,'');if(!s)return [];
+ const name=s.replace(/[\d()\s.-]/g,'');
+ const phs=c=>[c.phone,c.phoneNormalized,c.tel].map(x=>String(x||'').replace(/\D/g,'')).filter(Boolean),ends=c=>d&&phs(c).some(x=>x.endsWith(d));
+ return t.clients.filter(c=>{if(d.length>=3&&!name)return phs(c).some(x=>x.includes(d));
+  return String(c.name||'').toLowerCase().includes(s)||(d.length>=3&&phs(c).some(x=>x.includes(d)))})
+ .sort((a,b)=>(ends(a)?0:1)-(ends(b)?0:1)||String(a.name).localeCompare(String(b.name),'pt-BR')).slice(0,10)}
+function cmdAssocDialog(o,onPick){
+ const t=tenant();$('#cmdAssocDlg')?.remove();
+ const cur=t.clients.find(c=>c.id===o.clientId);
+ document.body.insertAdjacentHTML('beforeend',`<div class="cmd-dlg-back" id="cmdAssocDlg"><div class="cmd-dlg"><button type="button" class="cmd-dlg-x" aria-label="Fechar">${apIcon('x')}</button>
+  <label class="cmd-dlg-l">Cliente</label>
+  <div class="cmd-combo"><input id="cmdAssocQ" autocomplete="off" placeholder="Sem Cadastro — digite os 4 últimos números do celular ou o nome" value="${cur?esc(cur.name+(cur.phone?' · '+cur.phone:'')):''}"><div class="cmd-combo-list" id="cmdAssocList" hidden></div></div>
+  <button type="button" class="cmd-dlg-new" id="cmdAssocNew">${apIcon('plus')}Novo cliente</button>
+  <div class="cmd-dlg-foot"><button type="button" class="cmd-dlg-close">Fechar</button><button type="button" class="cmd-dlg-save" id="cmdAssocSave">Salvar</button></div></div></div>`);
+ const dlg=$('#cmdAssocDlg'),q=$('#cmdAssocQ'),list=$('#cmdAssocList');let chosen=cur||null;
+ const close=()=>dlg.remove();
+ dlg.querySelector('.cmd-dlg-x').onclick=close;dlg.querySelector('.cmd-dlg-close').onclick=close;
+ const draw=()=>{const s=q.value.trim();chosen=null;if(!s){list.hidden=true;return}
+  const found=cmdClientSearch(t,s);
+  list.innerHTML=found.length?found.map(c=>`<button type="button" data-cid="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.phone||'')}</span></button>`).join(''):`<div class="cmd-combo-empty">Nenhum cliente encontrado. Use <b>+ Novo cliente</b>.</div>`;list.hidden=false;
+  list.querySelectorAll('[data-cid]').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();chosen=t.clients.find(c=>c.id===b.dataset.cid);q.value=`${chosen.name}${chosen.phone?' · '+chosen.phone:''}`;list.hidden=true})};
+ let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(draw,100)};q.onfocus=()=>{if(!chosen&&q.value)draw()};
+ q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const f=list.querySelector('[data-cid]');if(!list.hidden&&f)f.dispatchEvent(new MouseEvent('mousedown'));else $('#cmdAssocSave').click()}};
+ $('#cmdAssocSave').onclick=()=>{if(!chosen&&q.value.trim())return toast('Escolha o cliente na lista.');close();onPick(chosen)};
+ $('#cmdAssocNew').onclick=()=>{close();window._cliFlow={onDone:c=>{if(c){o.clientId=c.id;o.clientName='';o.clientPhone='';saveAccount()}closeOrderModal(o.id)},onCancel:()=>closeOrderModal(o.id)};clientModal()};
+ setTimeout(()=>{q.focus();q.select()},30);
+}
+function cmdPayRowHtml(i,r){return `<div class="cmd-prow" data-row="${i}">
+ <select class="cmd-pm" aria-label="Tipo de pagamento"><option value="">Pagamento</option>${CMD_PAY_METHODS.map(m=>`<option ${r.method===m?'selected':''}>${m}</option>`).join('')}</select>
+ <select class="cmd-pb" aria-label="Bandeira" ${['Débito','Crédito'].includes(r.method)?'':'disabled'}><option value="">Bandeira</option>${CMD_BRANDS.map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
+ <input class="cmd-pv" type="number" min="0" step="0.01" inputmode="decimal" value="${r.amount===''?'':cmdMoney(r.amount)}" placeholder="0.00" aria-label="Valor pago">
+ <button type="button" class="cmd-pfill" title="Preencher com o valor que falta">${apIcon('tag')}</button>
+ ${i>0?`<button type="button" class="cmd-pdel" title="Remover forma de pagamento">${apIcon('trash')}</button>`:'<span></span>'}</div>`}
+function cmdPayCheckout(id){
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===id),wrap=$('.cmd-co'),form=$('#closeOrderForm');if(!o||!wrap||!form||wrap.dataset.pay)return;wrap.dataset.pay='1';
+ const boxes=wrap.querySelectorAll('.cmd-box');if(boxes.length<3)return;
+ const payBody=boxes[0].querySelector('.cmd-box-body');
+ // guarda os campos originais escondidos (outras rotinas ainda leem #coMethod etc.)
+ const stash=document.createElement('div');stash.hidden=true;stash.className='cmd-stash';[...payBody.childNodes].forEach(n=>stash.appendChild(n));
+ const cliStash=$('#cmdAssocBox');if(cliStash)cliStash.style.display='none';
+ const payable=()=>cmdParseBRL($('#clubAmountDue')?.textContent);
+ let rows=[{method:'',brand:'',amount:payable()}];
+ payBody.innerHTML=`<div class="cmd-phead"><span>Tipo de Pagamento</span><span>Bandeira</span><span>Valor Pago ${apIcon('help')}</span><span></span><span></span></div><div id="cmdPRows"></div><button type="button" class="cmd-padd" id="cmdPAdd">${apIcon('plus')}Forma de Pagamento</button>`;
+ payBody.appendChild(stash);
+ const summary=boxes[1].querySelector('.cmd-box-body');
+ summary.insertAdjacentHTML('beforeend',`<p class="big"><span>Valor Pagamento:</span><b id="cmdPaidSum">0,00</b></p><p class="cmd-pmiss" id="cmdPMiss"></p>
+  <label class="cmd-chkline"><span>Inserir no Caixa? <i title="Desmarque se o valor não deve entrar no caixa de hoje (ex.: recebido em outra data).">${apIcon('help')}</i></span><input type="checkbox" id="cmdInCash" checked></label>
+  <label class="cmd-chkline"><span>Parcelado?</span><input type="checkbox" id="cmdParc"></label>
+  <label class="cmd-chkline cmd-parc hidden" id="cmdParcBox"><span>Parcelas</span><select id="cmdParcN">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<option value="${n}">${n}x</option>`).join('')}</select></label>`);
+ const read=()=>{rows=$$('#cmdPRows .cmd-prow').map(el=>({method:el.querySelector('.cmd-pm').value,brand:el.querySelector('.cmd-pb').value,amount:el.querySelector('.cmd-pv').value===''?'':Number(el.querySelector('.cmd-pv').value)}))};
+ const sum=()=>rows.reduce((n,r)=>n+(Number(r.amount)||0),0);
+ const update=()=>{read();const paid=sum(),due=payable(),miss=cmdRound(due-paid);
+  $('#cmdPaidSum').textContent=fmtBRL(paid).replace('R$','').trim();
+  const m=$('#cmdPMiss');m.textContent=miss>0.009?`Falta receber ${fmtBRL(miss)}`:miss<-0.009?`Valor pago passa ${fmtBRL(-miss)} do total`:'';m.className='cmd-pmiss'+(miss>0.009?' r':miss<-0.009?' y':'');
+  $('#cmdParcBox').classList.toggle('hidden',!$('#cmdParc').checked);
+  const rec=Number($('#cmdReceived')?.value||0),cash=rows.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+(Number(r.amount)||0),0),base=cash>0?cash:due;
+  if($('#cmdChange')){$('#cmdChange').value=rec>0?fmtBRL(Math.max(0,rec-base)):'';$('#cmdChange').classList.toggle('short',rec>0&&rec<base)}};
+ const draw=()=>{$('#cmdPRows').innerHTML=rows.map((r,i)=>cmdPayRowHtml(i,r)).join('');
+  $$('#cmdPRows .cmd-prow').forEach((el,i)=>{
+   el.querySelector('.cmd-pm').onchange=e=>{const card=['Débito','Crédito'].includes(e.target.value),b=el.querySelector('.cmd-pb');b.disabled=!card;if(!card)b.value='';update()};
+   el.querySelector('.cmd-pb').onchange=update;el.querySelector('.cmd-pv').oninput=update;
+   el.querySelector('.cmd-pv').onfocus=e=>e.target.select();
+   el.querySelector('.cmd-pfill').onclick=()=>{read();const others=rows.reduce((n,r,j)=>j===i?n:n+(Number(r.amount)||0),0);el.querySelector('.cmd-pv').value=cmdMoney(Math.max(0,payable()-others));update()};
+   el.querySelector('.cmd-pdel')?.addEventListener('click',()=>{read();rows.splice(i,1);draw()})});update()};
+ $('#cmdPAdd').onclick=()=>{read();const rest=Math.max(0,cmdRound(payable()-sum()));rows.push({method:'',brand:'',amount:rest>0?rest:''});draw();$$('#cmdPRows .cmd-pm').pop()?.focus()};
+ $('#cmdParc').onchange=update;
+ ['input','change'].forEach(ev=>$('#cmdReceived')?.addEventListener(ev,()=>setTimeout(update,0)));
+ // total muda (desconto, gorjeta, clube) → atualiza a 1ª linha se ainda for a única
+ const due=$('#clubAmountDue');if(due)new MutationObserver(()=>{read();if(rows.length===1){rows[0].amount=payable();draw()}else update()}).observe(due,{childList:true,characterData:true,subtree:true});
+ draw();
+ // Associar
+ const setClient=c=>{o.clientId=c?c.id:'';if(c){o.clientName='';o.clientPhone=''}o.updatedAt=new Date().toISOString();saveAccount();
+  const sel=$('#coClient');if(sel){sel.value=o.clientId;sel.dispatchEvent(new Event('change'))}
+  const lbl=wrap.querySelector('.cmd-client>b');if(lbl)lbl.textContent=`Cliente: ${c?c.name:'Sem Cadastro'}`;
+  toast(c?`Cliente ${c.name} associado à comanda.`:'Comanda sem cadastro de cliente.')};
+ const btn=$('#cmdAssoc');if(btn){const nb=btn.cloneNode(true);btn.replaceWith(nb);nb.onclick=()=>cmdAssocDialog(o,setClient)}
+ const lbl=wrap.querySelector('.cmd-client>b');if(lbl&&!o.clientId&&!o.clientName)lbl.textContent='Cliente: Sem Cadastro';
+ form.dataset.apPay='1';
+}
+async function cmdPaySubmit(form){
+ const t=tenant(),oid=$('#modalContent')?.dataset.orderId,o=oid&&(t.orders||[]).find(x=>x.id===oid);if(!o)return;
+ if(!requireOpenCash()){closeModal();return}
+ const p=t.professionals.find(x=>x.id===o.professionalId),b=orderBreakdown(o),serviceRate=Number(p?.serviceCommission||0),productRate=Number(p?.productCommission||0),estimatedCommission=b.service*(serviceRate/100)+b.product*(productRate/100);
+ const clientId=o.clientId||'';
+ const coverage=clubOrderCoverage(o,clientId),payable=cmdRound(coverage.payable||0);
+ let parts=$$('#cmdPRows .cmd-prow').map(el=>({method:el.querySelector('.cmd-pm').value,brand:el.querySelector('.cmd-pb').value,amount:cmdRound(el.querySelector('.cmd-pv').value)})).filter(r=>r.amount>0||r.method);
+ const inCash=$('#cmdInCash')?.checked!==false,parc=$('#cmdParc')?.checked?Number($('#cmdParcN')?.value||1):1;
+ let changeGiven=0;
+ if(payable>0){
+  if(!parts.length)return toast('Escolha a forma de pagamento e o valor pago.');
+  if(parts.some(r=>!r.method))return toast('Escolha o tipo de pagamento em todas as linhas.');
+  if(parts.some(r=>!(r.amount>0)))return toast('Informe o valor pago em todas as formas de pagamento.');
+  const paid=cmdRound(parts.reduce((n,r)=>n+r.amount,0));
+  if(paid<payable-0.009)return toast(`Faltam ${fmtBRL(payable-paid)} para fechar a comanda. Adicione outra forma de pagamento.`);
+  if(paid>payable+0.009){const extra=cmdRound(paid-payable),cash=parts.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+r.amount,0);
+   if(cash<extra)return toast(`O valor pago passa ${fmtBRL(extra)} do total. Só pagamento em dinheiro pode ter troco.`);
+   let left=extra;parts.filter(r=>r.method==='Dinheiro').reverse().forEach(r=>{const cut=Math.min(r.amount,left);r.amount=cmdRound(r.amount-cut);left=cmdRound(left-cut)});changeGiven=extra;parts=parts.filter(r=>r.amount>0)}
+  if(parc>1&&!parts.some(r=>r.method==='Crédito'))return toast('Parcelamento só vale para pagamento no Crédito.');
+ }else parts=[];
+ const stockCheck=applyOrderProductStock(o);if(stockCheck!==true)return toast(stockCheck);
+ clubApplyOrderUsage(coverage,o);
+ const label=r=>`${r.method}${r.brand?' '+r.brand:''}${r.method==='Crédito'&&parc>1?` ${parc}x`:''}`;
+ let method=payable<=0?'Clube de Assinatura':[...new Set(parts.map(r=>r.method))].join(' + ');
+ const now=new Date().toISOString();
+ Object.assign(o,{clientId,paymentMethod:method,paymentParts:parts.map(r=>({method:r.method,amount:r.amount,brand:r.brand||'',installments:r.method==='Crédito'?parc:1})),paymentInCash:inCash,changeGiven,cashierNotes:$('#coNotes')?.value.trim()||'',status:'closed',closedAt:now,closedDate:todayISO(),closedBy:actor().name,closedByRole:actorRole(),closedByProfessionalId:actor().professionalId||'',serviceCommissionRate:serviceRate,productCommissionRate:productRate,commissionAmount:estimatedCommission,clubSubscriptionId:coverage.sub?.id||'',clubCoveredAmount:coverage.coveredAmount,chargedAmount:coverage.payable});
+ t.cash=t.cash.filter(c=>c.orderId!==o.id);
+ const desc=`Comanda #${String(o.number).padStart(4,'0')} · ${clientNameFor(o)}`;
+ if(inCash){
+  if(parts.length)parts.forEach((r,idx)=>t.cash.push({id:uid(),orderId:o.id,type:'entry',description:`${desc}${parts.length>1?` · Parte ${idx+1}/${parts.length}`:''}${coverage.coveredAmount>0?' · Clube de Assinatura':''}`,amount:r.amount,date:o.closedDate,category:'Comanda',method:label(r),createdBy:actor().name,createdByRole:actorRole(),createdAt:now}));
+  else t.cash.push({id:uid(),orderId:o.id,type:'entry',description:`${desc} · Clube de Assinatura`,amount:0,date:o.closedDate,category:'Comanda',method:'Clube de Assinatura',createdBy:actor().name,createdByRole:actorRole(),createdAt:now});
+ }
+ if(o.appointmentId){const a=t.appointments.find(x=>x.id===o.appointmentId);if(a)a.status='done'}
+ const c=t.clients.find(x=>x.id===clientId);if(c)c.lastVisit=o.closedDate;
+ const submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent='Finalizando...'}
+ try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();closeModal();
+  toast(`Comanda #${String(o.number).padStart(4,'0')} finalizada${method?' em '+method:''}.${changeGiven>0?` Troco: ${fmtBRL(changeGiven)}.`:''}${inCash?'':' (fora do caixa)'}`);
+  routeTo(state.route==='caixa'?'caixa':state.route==='agenda'?'agenda':'comandas')}
+ catch(err){console.error('BarbeOne fechar comanda:',err);toast(err?.message||'Não foi possível fechar a comanda.');if(submit){submit.disabled=false;submit.innerHTML=`${apIcon('checkMark')}Finalizar Comanda`}}
+}
+Object.assign(AP_ICONS,{tag:'<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/>'});
+if(!window._cmdPayWrapped){window._cmdPayWrapped=true;
+ const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdPayCheckout(id)}catch(err){console.error('Comanda pagamento:',err)}return r};
+ document.addEventListener('submit',e=>{const f=e.target;if(!f||f.id!=='closeOrderForm'||f.dataset.apPay!=='1')return;e.preventDefault();e.stopImmediatePropagation();cmdPaySubmit(f)},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#cmdAssocDlg')){e.stopPropagation();$('#cmdAssocDlg').remove()}},true);
+}
