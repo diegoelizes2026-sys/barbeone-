@@ -580,3 +580,21 @@ body.cxd-open #apCashTab{display:none!important}
 .cmd-card .cmd-box .cmd-col select,.cmd-card .cmd-box .cmd-col input,.cmd-card .cmd-box .cmd-col textarea{width:100%!important;max-width:none!important}
 .cmd-staff-note b{display:inline}
 .cli-l{display:flex;align-items:center;gap:4px}
+.cmd-items7 .cmd-items-head,.cmd-items7 .cmd-items-row{grid-template-columns:110px 120px 120px 60px minmax(0,2fr) minmax(0,1.2fr) 70px 80px}
+.cmd-row-act{display:flex;gap:6px;justify-content:flex-end}
+.cmd-ico-btn{width:32px;height:32px;border:1px solid #d6dbe1;border-radius:6px;background:#fff;color:#1463ff;display:grid;place-items:center;cursor:pointer}
+.cmd-ico-btn .ap-ico{width:17px;height:17px}
+.cmd-ico-btn.red{color:#d92d20}.cmd-ico-btn:hover{background:#f3f5f8}
+.cmd-ask{position:fixed;inset:0;z-index:4000;background:rgba(15,20,28,.45);display:grid;place-items:start center;padding-top:12vh}
+.cmd-ask-box{width:min(520px,calc(100vw - 24px));background:#fff;border-radius:8px;box-shadow:0 20px 60px rgba(0,0,0,.35);padding:18px 22px;font:500 16px Inter,system-ui,sans-serif;color:#222}
+.cmd-ask-box.center{text-align:center}
+.cmd-ask-box h3{margin:6px 0 10px;font:600 28px Inter,system-ui,sans-serif;color:#333}
+.cmd-ask-box p{margin:8px 0}
+.cmd-ask-box input{width:100%;min-height:44px;border:1px solid #c9ced5;border-radius:6px;padding:0 12px;font:500 16px Inter,system-ui,sans-serif;margin-top:8px;box-sizing:border-box}
+.cmd-ask-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e6e9ee;padding-bottom:10px;margin-bottom:8px}
+.cmd-ask-head b{font:700 18px Inter,system-ui,sans-serif}
+.cmd-ask-x{border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#666}
+.cmd-ask-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.cmd-ask-foot.center{justify-content:center}
+.cmd-ask-btn{min-width:84px;height:42px;border:0;border-radius:6px;color:#fff;font:700 16px Inter,system-ui,sans-serif;padding:0 16px;cursor:pointer}
+.cmd-ask-btn.green{background:#1f9d55}.cmd-ask-btn.red{background:#e0483e}.cmd-ask-btn.blue{background:#2f80ed}.cmd-ask-btn.gray{background:#c4c8ce}
