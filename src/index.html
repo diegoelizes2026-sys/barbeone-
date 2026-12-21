@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml"/>
-  <link rel="stylesheet" href="landing-v5.css?v=5.0.0"/>
+  <link rel="stylesheet" href="landing-v5.css?v=5.1.0"/>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BarbeOne","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://www.barbeone.com.br/","description":"Sistema de gestão para barbearias com agenda, comandas, caixa, comissões e recepcionista IA no WhatsApp."}</script>
 </head>
 <body data-page="index">
@@ -43,38 +43,55 @@
   <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.3 13 3.5 3.5 0 0 0 6.5 19z"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M17 6l3 3M15 8l2 2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="10" y="11" width="4" height="10" rx="1"/><rect x="17" y="8" width="4" height="13" rx="1"/><path d="m3 10 6-5 4 3 7-6M16 2h4v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2.5"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/><circle cx="17" cy="15" r="1.5"/></symbol>
+  <symbol id="i-dollar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M15 8.5c-.6-.9-1.7-1.5-3-1.5-1.9 0-3 1-3 2.4 0 3.2 6 1.8 6 5 0 1.5-1.3 2.6-3 2.6-1.4 0-2.6-.6-3.2-1.6M12 5.5v13"/></symbol>
  </defs>
 </svg>
 
 <header class="top">
  <div class="wrap">
   <a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>Barbe<span>One</span></b></a>
-  <nav class="nav"><a href="#funcionalidades">Funcionalidades</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
-  <div class="top-act"><a class="btn btn-ghost btn-sm" href="auth.html?mode=login"><svg><use href="#i-user"/></svg>Entrar</a><a class="btn btn-go btn-sm" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar grátis</a></div>
+  <nav class="nav"><a href="#funcionalidades">Funcionalidades</a><a href="#beneficios">Benefícios</a><a href="#planos">Planos</a><a href="#contato">Contato</a></nav>
+  <div class="top-act"><a class="btn btn-line btn-sm" href="auth.html?mode=login"><svg><use href="#i-user"/></svg>Entrar no Sistema</a></div>
  </div>
 </header>
 
 <main>
  <section class="hero" id="inicio">
+  <div class="pole" aria-hidden="true"><i></i></div>
   <div class="wrap">
-   <div class="rv">
-    <span class="pill"><i></i>Sistema para barbearias · 100% online</span>
-    <h1>Sua barbearia organizada em <span class="hl">um só lugar.</span></h1>
-    <p class="sub">Agenda, comandas, caixa, comissões e uma recepcionista com IA no WhatsApp que agenda sozinha enquanto você corta.</p>
-    <a class="btn btn-go btn-lg" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar 7 dias grátis</a>
-    <small>Sem cartão de crédito · Cancele quando quiser</small>
+   <div class="hero-txt rv">
+    <h1>O sistema completo para sua <span class="hl">Barbearia</span> ou <span class="hl">Salão.</span></h1>
+    <p class="sub">Agendamento, comandas, caixa, financeiro e controle da sua equipe em um só lugar.</p>
+    <div class="gains">
+     <div><svg><use href="#i-cal"/></svg><b>Mais<br>organização</b></div>
+     <div><svg><use href="#i-trend"/></svg><b>Mais<br>vendas</b></div>
+     <div><svg><use href="#i-clock"/></svg><b>Mais<br>tempo</b></div>
+    </div>
+    <a class="btn btn-go btn-lg" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Começar Agora</a>
+    <small>Teste grátis por 7 dias <i>•</i> Sem cartão de crédito</small>
    </div>
    <div class="mock rv" aria-hidden="true">
     <div class="lap">
      <div class="scr">
-      <div class="scr-top"><img src="barbeone-logo.svg" alt="">BarbeOne<em><i></i><i></i><i></i></em></div>
+      <div class="scr-top"><span class="brand"><img src="barbeone-logo.svg" alt="">Barbe<em>One</em></span><span class="burger">☰</span><span class="prof">Profissionais: <u>6 profissionais selecionados ▾</u></span></div>
       <div class="scr-body">
-       <div class="scr-side"><b></b><span>Agenda</span><span>Comandas</span><span>Financeiro</span><span class="on">Dashboard</span><span>Relatórios</span><span>Configurações</span></div>
+       <div class="scr-side"><b class="shop"><small>ELIZES</small>BARBERSHOP<small>PRIME</small></b><span class="on">▦ Agenda</span><span>▤ Comandas</span><span>$ Financeiro</span><span>▥ Relatórios</span><span>⚙ Configurações</span></div>
        <div class="scr-main">
-        <div class="kpis"><div class="kpi"><s>Faturamento</s><b>R$ 16.585,06</b><u>↑ 12%</u></div><div class="kpi" style="--c:#f59e0b"><s>Agendamentos</s><b>282</b><u>↑ 12%</u></div><div class="kpi" style="--c:#8b5cf6"><s>Serviços</s><b>252</b><u>↑ 12%</u></div></div>
-        <div class="chart"><s>Agendamentos por dia da semana</s>
-         <div class="bars"><i data-v="32" style="height:58%;background:#ef4444"></i><i data-v="38" style="height:69%;background:#1a8cff"></i><i data-v="41" style="height:75%;background:#f59e0b"></i><i data-v="45" style="height:82%;background:#8b5cf6"></i><i data-v="52" style="height:95%;background:#22c55e"></i><i data-v="48" style="height:87%;background:#2563eb"></i><i data-v="26" style="height:47%;background:#ec4899"></i></div>
-         <div class="days"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+        <div class="ag-bar"><span class="back">←</span><span class="today">Hoje</span><b>Domingo, 20/Dez/2026</b></div>
+        <div class="mg">
+         <div class="mg-h t">Horário</div><div class="mg-h"><em>01</em><span>ISAQUE<small>BARBEIRO</small></span></div><div class="mg-h"><em>02</em><span>DANILO<small>BARBEIRO</small></span></div><div class="mg-h"><em>03</em><span>GABRIEL<small>BARBEIRO</small></span></div>
+         <div class="t">09:00</div><div class="ap g r2">João Silva<small>Corte Masculino ✓</small></div><div></div><div></div>
+         <div class="t">09:15</div><div></div><div></div>
+         <div class="t">09:30</div><div></div><div></div><div></div>
+         <div class="t">09:45</div><div></div><div class="ap b r2">Carlos Mendes<small>Barba</small></div><div></div>
+         <div class="t">10:00</div><div></div><div></div>
+         <div class="t">10:15</div><div class="ap r r2">Rafael Dias<small>Corte + Barba</small></div><div></div><div></div>
+         <div class="t">10:30</div><div></div><div></div>
+         <div class="t">10:45</div><div class="ap g r2">Pedro Souza<small>Corte Masculino ✓</small></div><div></div><div></div>
+         <div class="t">11:00</div><div></div><div></div>
         </div>
        </div>
       </div>
@@ -83,21 +100,46 @@
     <div class="lap-base"></div>
     <div class="phone">
      <div class="ph-scr">
-      <div class="ph-head"><i></i><div><b>Iara</b><small>IA da sua barbearia</small></div></div>
-      <div class="chat"><p class="in">Oi! Tem horário amanhã?</p><p class="out">Oi! Aqui é a Iara 👋 Com qual profissional e serviço?</p><p class="in">Corte com o Danilo, à tarde</p><p class="out">Tenho 15h com o Danilo. Posso confirmar?</p><p class="out ok">Prontinho! Agendado amanhã às 15h ✅</p></div>
+      <img src="barbeone-logo.svg" alt="">
+      <b>Barbe<em>One</em></b>
+      <p>Sua barbearia<br>na palma da mão!</p>
+      <svg class="swoosh" viewBox="0 0 120 30"><path d="M4 26C40 8 80 4 116 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
      </div>
     </div>
    </div>
   </div>
+  <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80V40C240 0 480 0 720 22S1200 70 1440 20V80Z" fill="#fff"/></svg>
  </section>
 
- <div class="band">
+ <section class="how">
   <div class="wrap">
-   <div class="it"><svg><use href="#i-cal"/></svg><div><b>Mais agendamentos</b><span>sem atender o telefone</span></div></div>
-   <div class="it"><svg><use href="#i-coins"/></svg><div><b>Comissão</b><span>calculada sozinha</span></div></div>
-   <div class="it"><svg><use href="#i-reg"/></svg><div><b>Caixa fechado</b><span>em 1 clique</span></div></div>
+   <h2>Como funciona? <span class="hl">É simples!</span></h2>
+   <div class="flow rv">
+    <div class="fs"><em>1</em><svg><use href="#i-cal"/></svg><b>Agende<br>o atendimento</b></div>
+    <svg class="arrow"><use href="#i-right"/></svg>
+    <div class="fs"><em>2</em><svg><use href="#i-card"/></svg><b>Lance a venda<br>(comanda e caixa)</b></div>
+    <svg class="arrow"><use href="#i-right"/></svg>
+    <div class="fs"><em>3</em><svg><use href="#i-trend"/></svg><b>Acompanhe<br>os resultados<br>da sua barbearia</b></div>
+   </div>
+   <div class="tiles">
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-cal"/></svg><b>Agenda<br>Inteligente</b></a>
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-reg"/></svg><b>Comandas<br>e Caixa</b></a>
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-dollar"/></svg><b>Financeiro<br>Completo</b></a>
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-team"/></svg><b>Equipe<br>e Metas</b></a>
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-bars"/></svg><b>Relatórios<br>e Dashboard</b></a>
+    <a class="tile rv" href="#funcionalidades"><svg><use href="#i-phone"/></svg><b>App do<br>Cliente</b></a>
+   </div>
   </div>
- </div>
+ </section>
+
+ <section class="grow">
+  <svg class="wave top" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V20C1200 60 960 60 720 34S240 0 0 30Z" fill="#fff"/></svg>
+  <div class="wrap">
+   <h2>Organize, controle e faça sua barbearia crescer com o <span class="hl">BarbeOne.</span></h2>
+   <ul><li><svg><use href="#i-check"/></svg>Mais controle</li><li><svg><use href="#i-check"/></svg>Mais clientes</li><li><svg><use href="#i-check"/></svg>Mais lucro</li></ul>
+   <a class="btn btn-go btn-lg" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Começar Agora</a>
+  </div>
+ </section>
 
  <section class="sec">
   <div class="wrap">
@@ -106,19 +148,6 @@
     <div class="pain rv"><div class="ic"><svg><use href="#i-chat"/></svg></div><div><h3>Cliente mandando mensagem e você ocupado?</h3><p><svg><use href="#i-check"/></svg>A Iara responde e agenda no WhatsApp, 24h.</p></div></div>
     <div class="pain rv"><div class="ic"><svg><use href="#i-team"/></svg></div><div><h3>Comissão no caderno e briga no fim do mês?</h3><p><svg><use href="#i-check"/></svg>Comissão automática, com recibo para assinar.</p></div></div>
     <div class="pain rv"><div class="ic"><svg><use href="#i-bars"/></svg></div><div><h3>Não sabe quanto lucrou no mês?</h3><p><svg><use href="#i-check"/></svg>Fluxo de caixa e painel em tempo real.</p></div></div>
-   </div>
-  </div>
- </section>
-
- <section class="sec alt">
-  <div class="wrap">
-   <h2>Como funciona em <span class="hl">3 passos</span></h2>
-   <div class="steps rv">
-    <div class="step"><em>1</em><svg class="big wa"><use href="#i-wa"/></svg><b>Cliente agenda pelo<br>WhatsApp ou link</b></div>
-    <svg class="arrow"><use href="#i-right"/></svg>
-    <div class="step"><em>2</em><svg class="big"><use href="#i-scissors"/></svg><b>Barbeiro atende e<br>lança na comanda</b></div>
-    <svg class="arrow"><use href="#i-right"/></svg>
-    <div class="step"><em>3</em><svg class="big"><use href="#i-reg"/></svg><b>Caixa fecha e a comissão<br>já está pronta</b></div>
    </div>
   </div>
  </section>
@@ -156,7 +185,7 @@
   </div>
  </section>
 
- <section class="sec alt">
+ <section class="sec alt" id="beneficios">
   <div class="wrap">
    <h2>Por que funciona no <span class="hl">dia a dia</span></h2>
    <div class="why">
@@ -205,7 +234,7 @@
  </section>
 </main>
 
-<footer>
+<footer id="contato">
  <div class="wrap">
   <a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>Barbe<span>One</span></b></a>
   <nav><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a><a href="tratamento-dados.html">Tratamento de dados</a><a href="auth.html?mode=login">Entrar</a></nav>
