@@ -1252,3 +1252,17 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 .db-foot{text-align:center;margin:0}
 @media (max-width:1280px){.db-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.db-panel,.db-panel[data-db-w]{grid-column:span 6!important}}
 @media (max-width:760px){.db-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.db-panel,.db-panel[data-db-w]{grid-column:span 12!important}.db-btn.green{margin-left:0}.db-donut-wrap{flex-direction:column}.db-sel,.db-sel select{width:100%;min-width:0;max-width:100%}.db-wrap,.db-cards,.db-grid{min-width:0;max-width:100%}.db-card{padding:10px 8px 8px 10px}.db-card-top{gap:6px}.db-ico{flex:0 0 30px!important;height:30px!important;width:30px}.db-card-top{padding-right:22px}.db-card-top b{font-size:16px}.db-card-top span{font-size:11.5px}.db-card-foot svg,.db-spark{display:none}.db-card em{font-size:10.5px;white-space:nowrap}.db-card-foot small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:10px}.db-card-foot{min-width:0}}
+/* Conta Digital / Transações / Mensagens */
+.fd-accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.fd-acc{border:1px solid #e5e7eb;border-radius:10px;padding:12px 14px;background:#fff;border-top:4px solid #1a8cff}.fd-acc.none{border-top-color:#94a3b8}
+.fd-acc header{display:flex;align-items:center;gap:8px;font-size:14px}.fd-acc header svg{width:18px;height:18px;color:#1a8cff}
+.fd-tag{margin-left:auto;font-size:10.5px;background:#e0f2fe;color:#0369a1;border-radius:20px;padding:2px 8px;font-weight:700}
+.fd-acc p{margin:8px 0 0;display:flex;flex-direction:column}.fd-acc small{color:#64748b;font-size:11.5px}.fd-bal b{font-size:22px}.fd-rec b{font-size:15px;color:#ea8a00}.fd-rec em{font-size:11px;color:#64748b;font-style:normal}
+.fd-last{font-size:11.5px;color:#64748b}.fd-acc footer{display:flex;gap:8px;margin-top:10px}.fd-h{font-size:15px;margin:16px 0 8px}
+.fd-filter{flex-wrap:wrap}.fd-tot{flex-wrap:wrap}.fin-muted{color:#64748b}.fd-chk{display:flex!important;flex-direction:row!important;align-items:center;gap:6px}
+.cmd-cliacc{display:block;font-size:12.5px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:6px 10px;margin:6px 0}.cmd-cliacc svg{width:15px;height:15px;vertical-align:-3px;margin-right:4px}.cmd-cliacc b{display:inline}
+.msg-tabs{margin:12px 16px 0}.msg-prev{margin-top:12px;font-size:13px}.msg-prev summary{cursor:pointer;color:#1a8cff;font-weight:700}.msg-prev pre{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:10px;font:13px inherit;font-family:inherit}
+.msg-offer{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;background:#0f172a;color:#fff;border-radius:12px;padding:10px 12px 10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13.5px;max-width:calc(100vw - 24px)}
+.msg-offer>svg{width:18px;height:18px;color:#22c55e;flex:0 0 18px}.msg-offer-x{background:none;border:0;color:#cbd5e1;cursor:pointer;padding:2px}.msg-offer-x svg{width:16px;height:16px}
+.fd-tag{display:inline-block}.fin-box>.fin-filter select{max-width:280px}
+.fd-b{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap}.fd-b.in{background:#dcfce7;color:#15803d}.fd-b.out{background:#fee2e2;color:#b91c1c}.fd-b.rec{background:#ffedd5;color:#c2410c}.fd-b.ok{background:#e0f2fe;color:#0369a1}

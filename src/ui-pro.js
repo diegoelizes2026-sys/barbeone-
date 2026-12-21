@@ -2830,3 +2830,133 @@ function dbRender(){const st=dbState(),w=dbWidgets(),cards=DB_CARDS.filter(c=>w.
  $$('[data-db-go]').forEach(b=>b.onclick=()=>routeTo(b.dataset.dbGo));
  $('#dbReset').onclick=()=>{if(!confirm('Voltar o painel para os cards e gráficos padrão?'))return;dbSaveWidgets([...DB_DEFAULT]);dbRender()}}
 if(!window._dbWrapped){window._dbWrapped=true;const baseDash=renderDashboard;renderDashboard=function(){if(['owner','manager'].includes(actorRole())&&!isBarber())return dbRender();return baseDash.apply(this,arguments)}}
+
+/* ================= Conta Digital / Transações / Conta do Cliente na comanda / Envio de mensagens ================= */
+// caixa (recepção) também acessa o Financeiro; somente gerente/proprietário exclui ou estorna
+function finCanDel(){return ['owner','manager'].includes(actorRole())}
+finCan=function(){return ['owner','manager','cashier'].includes(actorRole())};
+if(!window._finDelGuard){window._finDelGuard=true;
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-fin-del],[data-fca-del],[data-fcx-del],[data-fl-del],[data-ft-del]');if(!b||finCanDel())return;e.preventDefault();e.stopImmediatePropagation();toast('Somente gerente ou proprietário pode excluir ou estornar lançamentos.')},true)}
+
+// todas as transações com conta, taxa e data de recebimento
+function finTx(start,end){const t=tenant(),out=[],cashAcc=finCashAcc(),S=start||'0000-01-01',E=end||'9999-12-31',r2=v=>Math.round(v*100)/100;
+ (t.cash||[]).forEach(c=>{const amt=Number(c.amount||0);if(!(amt>0)||c.method==='Pagamento Comanda Barbeiro'||!dateInRange(c.date,S,E))return;
+  if(c.type==='entry'){const ci=finCardInfo(c.method,c.date),fee=r2(amt*ci.fee/100);out.push({id:c.id,src:'cash',kind:'in',date:c.date,desc:c.description||c.category||'Entrada no caixa',cat:c.category||'Caixa',method:c.method||'-',gross:amt,fee,net:r2(amt-fee),acc:ci.brand?.accountId||cashAcc,recv:ci.recv||c.date,at:c.createdAt||''})}
+  else out.push({id:c.id,src:'cash',kind:'out',date:c.date,desc:c.description||c.category||'Saída do caixa',cat:c.category||'Caixa',method:c.method||'-',gross:amt,fee:0,net:amt,acc:cashAcc,recv:c.date,at:c.createdAt||''})});
+ finArr('finMoves').forEach(m=>{const amt=Number(m.amount||0);if(!m.paidDate||!(amt>0)||!dateInRange(m.paidDate,S,E))return;
+  if(m.kind==='in'){const ci=m.transferId?{fee:0,recv:m.paidDate,brand:null}:finCardInfo(m.method,m.paidDate),fee=r2(amt*ci.fee/100);out.push({id:m.id,src:'move',kind:'in',transfer:!!m.transferId,date:m.paidDate,desc:m.description||'Receita',cat:finTypeName(m)||'Receita',method:m.method||(m.transferId?'Transferência':'-'),gross:amt,fee,net:r2(amt-fee),acc:m.accountId||ci.brand?.accountId||(m.transferId?'':cashAcc),recv:ci.recv||m.paidDate,at:m.createdAt||''})}
+  else out.push({id:m.id,src:'move',kind:'out',transfer:!!m.transferId,date:m.paidDate,desc:m.description||'Despesa',cat:finTypeName(m)||'Despesa',method:m.method||(m.transferId?'Transferência':'-'),gross:amt,fee:0,net:amt,acc:m.accountId||(m.transferId?'':cashAcc),recv:m.paidDate,at:m.createdAt||''})});
+ (t.expenses||[]).filter(x=>x.status==='paid').forEach(x=>{const d=x.paymentDate||x.date,amt=Number(x.amount||0);if(!(amt>0)||!dateInRange(d,S,E))return;out.push({id:x.id,src:'exp',kind:'out',date:d,desc:x.description||'Despesa',cat:typeof expenseCategoryMeta==='function'?expenseCategoryMeta(x.category)[2]:'Despesa',method:'-',gross:amt,fee:0,net:amt,acc:cashAcc,recv:d,at:x.createdAt||''})});
+ return out.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at).localeCompare(String(a.at)))}
+function finTxStatus(x,today=todayISO()){return x.kind==='in'&&x.recv>today?'rec':'ok'}
+
+// ---------- Conta Digital ----------
+function finRenderDigital(){setTimeout(()=>{const tt=$('#pageTitle');if(state.finView==='digital'){if(tt)tt.textContent='Conta Digital';const tb=$('.ap-top-title');if(tb)tb.textContent='Conta Digital'}});const today=todayISO(),all=finTx(),accs=tenant().finAccounts||[],sum=(l,k='net')=>l.reduce((n,x)=>n+Number(x[k]||0),0);
+ const per=id=>{const l=all.filter(x=>(x.acc||'')===id),ins=l.filter(x=>x.kind==='in'),av=ins.filter(x=>x.recv<=today),rec=ins.filter(x=>x.recv>today),outs=l.filter(x=>x.kind==='out'&&x.date<=today);return {saldo:sum(av)-sum(outs),rec:sum(rec),recN:rec.length,last:l[0]}};
+ const list=[...accs.map(a=>({id:a.id,name:a.name,def:!!a.cashDefault})),...(all.some(x=>!x.acc)?[{id:'',name:'Sem conta definida',none:true}]:[])].map(a=>({...a,...per(a.id)}));
+ const tot=list.reduce((n,a)=>n+a.saldo,0),totRec=list.reduce((n,a)=>n+a.rec,0),m0=today.slice(0,8)+'01',month=all.filter(x=>x.date>=m0&&x.date<=today&&!x.transfer),mIn=sum(month.filter(x=>x.kind==='in'),'gross'),mFee=sum(month.filter(x=>x.kind==='in'),'fee'),mOut=sum(month.filter(x=>x.kind==='out'),'gross');
+ const fut={};all.filter(x=>x.kind==='in'&&x.recv>today).forEach(x=>{const g=fut[x.recv]||(fut[x.recv]={n:0,b:0,f:0,l:0});g.n++;g.b+=x.gross;g.f+=x.fee;g.l+=x.net});
+ const card=(cls,big,l1,l2,icon)=>`<div class="fin-card ${cls}"><div class="fin-card-b"><b>${big}</b>${l1?`<span>${l1}</span>`:''}<em>${l2}</em><i>${apIcon(icon)}</i></div></div>`;
+ $('#content').innerHTML=`<div class="cl-page fin">${finHeader('Conta Digital','Saldo de cada conta da barbearia: o que já está disponível e o que ainda vai cair (cartões).','Taxas e prazos vêm de Tipos > Bandeiras. A conta de cada bandeira define onde o cartão cai; o resto vai para a conta padrão do caixa.')}
+ <div class="fin-box"><div class="fin-cards">${card('green',fmtBRL(tot),'','Saldo Disponível','wallet')}${card('orange',fmtBRL(totRec),'','A Receber (cartões)','box')}${card('cyan',fmtBRL(mIn),`Taxas: ${fmtBRL(mFee)}`,'Entradas no mês','plus')}${card('red',fmtBRL(mOut),'','Saídas no mês','minus')}</div>
+  ${accs.length?'':`<p class="fin-note">Nenhuma conta cadastrada. Cadastre em <a href="#" id="fdGoAcc">Cadastros &gt; Tipos &gt; Contas</a> e marque uma como conta padrão do caixa.</p>`}
+  <div class="fd-accs">${list.map(a=>`<div class="fd-acc ${a.none?'none':''}"><header>${apIcon('wallet')}<b>${esc(a.name)}</b>${a.def?'<span class="fd-tag">Padrão do caixa</span>':''}</header><p class="fd-bal"><small>Saldo disponível</small>${finMoney(a.saldo)}</p><p class="fd-rec"><small>A receber</small><b>${fmtBRL(a.rec)}</b>${a.recN?` <em>(${a.recN} lançamento${a.recN>1?'s':''})</em>`:''}</p><p class="fd-last">${a.last?`Último movimento: ${fmtDate(a.last.date)}`:'Sem movimentos'}</p><footer><button class="cl-btn blue" data-fd-ext="${a.id}">${apIcon('list')}Extrato</button>${!a.none&&accs.length>1&&finCan()?`<button class="cl-btn light" data-fd-tr>${apIcon('refresh')}Transferir</button>`:''}</footer></div>`).join('')||'<p class="fin-empty">Nenhuma movimentação ainda.</p>'}</div>
+  <h3 class="fd-h">Próximos recebimentos</h3>
+  <div class="cl-table fin-table"><table><thead><tr><th>Data prevista</th><th>Lançamentos</th><th>Valor bruto</th><th>Taxas</th><th>Valor líquido</th></tr></thead><tbody>${Object.entries(fut).sort((a,b)=>a[0].localeCompare(b[0])).map(([d,g])=>`<tr><td>${fmtDate(d)}</td><td>${g.n}</td><td>${fmtBRL(g.b)}</td><td>${fmtBRL(g.f)}</td><td><b>${fmtBRL(g.l)}</b></td></tr>`).join('')||'<tr><td colspan="5" class="fin-empty">Nada a receber. Tudo já está disponível.</td></tr>'}</tbody></table></div></div></div>`;
+ $('#fdGoAcc')?.addEventListener('click',e=>{e.preventDefault();if(typeof tpOpen==='function')tpOpen('contas');else if(AP_MENU_ACTS.tpContas)AP_MENU_ACTS.tpContas.run();else routeTo('categorias')});
+ $$('[data-fd-ext]').forEach(b=>b.onclick=()=>{const s=state.finTx||(state.finTx={start:addDaysISO(today,-30),end:today,kind:'',method:'',acc:'',status:''});s.acc=b.dataset.fdExt||'_none';finGo('trans');renderNav()});
+ $$('[data-fd-tr]').forEach(b=>b.onclick=()=>{finTransferModal();const iv=setInterval(()=>{if(!$('#tp_from')){clearInterval(iv);if(state.finView==='digital')finRenderDigital()}},400)})}
+
+// ---------- Transações ----------
+function finRenderTrans(){setTimeout(()=>{const tt=$('#pageTitle');if(state.finView==='trans'){if(tt)tt.textContent='Transações';const tb=$('.ap-top-title');if(tb)tb.textContent='Transações'}});const today=todayISO(),st=state.finTx||(state.finTx={start:addDaysISO(today,-30),end:today,kind:'',method:'',acc:'',status:''});
+ const base=finTx(st.start,st.end),methods=[...new Set(base.map(x=>finMethodBase(x.method)))].filter(m=>m&&m!=='-').sort();
+ const rows=base.filter(x=>(!st.kind||x.kind===st.kind)&&(!st.method||finMethodBase(x.method)===st.method)&&(!st.acc||(st.acc==='_none'?!x.acc:x.acc===st.acc))&&(!st.status||finTxStatus(x,today)===st.status));
+ const ins=rows.filter(x=>x.kind==='in'),outs=rows.filter(x=>x.kind==='out'),sum=(l,k)=>l.reduce((n,x)=>n+Number(x[k]||0),0),inB=sum(ins,'gross'),fee=sum(ins,'fee'),inL=sum(ins,'net'),outT=sum(outs,'gross');
+ const sel=(id,cur,opts)=>`<select id="${id}">${opts.map(o=>`<option value="${esc(o[0])}" ${cur===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+ const accName=id=>id?finAccName(id):'Sem conta';
+ $('#content').innerHTML=`<div class="cl-page fin">${finHeader('Transações','Todas as entradas e saídas com forma de pagamento, taxa, conta e data de recebimento.')}<div class="fin-box">
+  <div class="fin-filter fd-filter"><label>Data Início<input type="date" id="ftxS" value="${st.start}"></label><label>Data Fim<input type="date" id="ftxE" value="${st.end}"></label>
+   <label>Tipo${sel('ftxK',st.kind,[['','Todas'],['in','Entradas'],['out','Saídas']])}</label><label>Pagamento${sel('ftxM',st.method,[['','Todos'],...methods.map(m=>[m,m])])}</label>
+   <label>Conta${sel('ftxA',st.acc,[['','Todas'],...(tenant().finAccounts||[]).map(a=>[a.id,a.name]),['_none','Sem conta']])}</label><label>Status${sel('ftxT',st.status,[['','Todos'],['ok','Recebido / Pago'],['rec','A receber']])}</label>
+   <button class="cl-btn blue fin-go" id="ftxGo">${apIcon('search')}Pesquisar</button></div>
+  <div class="fin-tot fin-tot-sm fd-tot"><p>Entradas: <b class="fin-pos">${fmtBRL(inB)}</b></p><p>Taxas: <b class="fin-neg">${fmtBRL(fee)}</b></p><p>Entradas líquidas: <b class="fin-pos">${fmtBRL(inL)}</b></p><p>Saídas: <b class="fin-neg">${fmtBRL(outT)}</b></p><p>Saldo: <b class="fin-blue">${fmtBRL(inL-outT)}</b></p></div>
+  <div class="cl-tools"><div class="cl-exp"><button id="ftxCsv">Excel</button><button id="ftxPrint">Imprimir</button></div></div>
+  <div class="cl-table fin-table"><table><thead><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Pagamento</th><th>Conta</th><th>Valor</th><th>Taxa</th><th>Líquido</th><th>Recebimento</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${fmtDate(x.date)}</td><td>${esc(x.desc)}<br><small class="fin-muted">${esc(x.cat)}</small></td><td>${x.kind==='in'?'<span class="fd-b in">Entrada</span>':'<span class="fd-b out">Saída</span>'}</td><td>${esc(x.method)}</td><td>${esc(accName(x.acc))}</td><td>${x.kind==='in'?'':'-'}${fmtBRL(x.gross)}</td><td>${x.fee?fmtBRL(x.fee):'-'}</td><td>${finMoney((x.kind==='in'?1:-1)*x.net)}</td><td>${fmtDate(x.recv)}</td><td>${finTxStatus(x,today)==='rec'?'<span class="fd-b rec">A receber</span>':`<span class="fd-b ok">${x.kind==='in'?'Recebido':'Pago'}</span>`}</td></tr>`).join('')||'<tr><td colspan="10" class="fin-empty">Nenhuma transação no período</td></tr>'}</tbody></table></div><p class="fin-count">Mostrando ${rows.length} registro(s)</p></div></div>`;
+ $('#ftxGo').onclick=()=>{const a=$('#ftxS').value,b=$('#ftxE').value;if(!a||!b||a>b)return toast('Confira as datas.');Object.assign(st,{start:a,end:b,kind:$('#ftxK').value,method:$('#ftxM').value,acc:$('#ftxA').value,status:$('#ftxT').value});finRenderTrans()};
+ const head=['Data','Descrição','Categoria','Tipo','Pagamento','Conta','Valor','Taxa','Líquido','Recebimento','Status'],n=v=>Number(v||0).toFixed(2).replace('.',','),line=x=>[fmtDate(x.date),x.desc,x.cat,x.kind==='in'?'Entrada':'Saída',x.method,accName(x.acc),n(x.gross),n(x.fee),n((x.kind==='in'?1:-1)*x.net),fmtDate(x.recv),finTxStatus(x,today)==='rec'?'A receber':x.kind==='in'?'Recebido':'Pago'];
+ $('#ftxCsv').onclick=()=>finCSV(head,rows.map(line),`transacoes-${st.start}-${st.end}.csv`);
+ $('#ftxPrint').onclick=()=>finPrint(`Transações · ${fmtDate(st.start)} a ${fmtDate(st.end)}`,`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(x=>`<tr>${line(x).map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table><h2>Entradas ${fmtBRL(inB)} · Taxas ${fmtBRL(fee)} · Saídas ${fmtBRL(outT)} · Saldo ${fmtBRL(inL-outT)}</h2>`)}
+
+if(!window._finDigWrapped){window._finDigWrapped=true;
+ const baseExp=renderExpenses;renderExpenses=function(){const v=state.finView;if(v==='digital'||v==='trans'){if(!finCan())return routeTo('dashboard');(v==='digital'?finRenderDigital:finRenderTrans)();const tt=$('#pageTitle');if(tt)tt.textContent=v==='digital'?'Conta Digital':'Transações';return}return baseExp.apply(this,arguments)};
+ [['finDigital','digital'],['finTrans','trans']].forEach(([a,v])=>{AP_MENU_ACTS[a]={can:()=>canRoute('despesas'),active:()=>state.route==='despesas'&&state.finView===v,run:()=>{finGo(v);renderNav()}}});
+ const fm=AP_MENU.find(g=>g.label==='Financeiro');if(fm&&!fm.routes.some(x=>x.act==='finDigital'))fm.routes.push({act:'finDigital',l:'Conta Digital'},{act:'finTrans',l:'Transações'});
+ if(typeof ROLE_ROUTES!=='undefined'&&ROLE_ROUTES.cashier)['despesas','comissoes','estoque'].forEach(r=>{if(!ROLE_ROUTES.cashier.includes(r))ROLE_ROUTES.cashier.push(r)});
+}
+
+// ---------- Conta do Cliente como forma de pagamento da comanda ----------
+const CMD_CLIENT_ACC='Conta do Cliente';
+function cliAccBalance(clientId){return finBal(finArr('clientAccount').filter(x=>x.clientId===clientId))}
+if(!window._cmdCliAcc){window._cmdCliAcc=true;
+ // adiciona a opção em cada linha de pagamento da comanda
+ new MutationObserver(ms=>{if(ms.every(m=>m.target.closest?.('#cmdCliAccHint')||m.target.id==='cmdCliAccHint'))return;$$('#cmdPRows .cmd-pm').forEach(s=>{if(s.querySelector(`option[value="${CMD_CLIENT_ACC}"]`))return;const o=document.createElement('option');o.value=CMD_CLIENT_ACC;o.textContent=CMD_CLIENT_ACC;s.appendChild(o);const r=s.closest('.cmd-prow');if(r?.dataset.cliAcc==='1')s.value=CMD_CLIENT_ACC;
+   s.addEventListener('change',()=>{r&&(r.dataset.cliAcc=s.value===CMD_CLIENT_ACC?'1':'');cmdCliAccHint()})});cmdCliAccHint()}).observe(document.body,{childList:true,subtree:true});
+ const baseSubmit=cmdPaySubmit;cmdPaySubmit=async function(form){const t=tenant(),oid=$('#modalContent')?.dataset.orderId,o=oid&&(t.orders||[]).find(x=>x.id===oid);
+  const accParts=$$('#cmdPRows .cmd-prow').map(el=>({method:el.querySelector('.cmd-pm').value,amount:cmdRound(el.querySelector('.cmd-pv').value)})).filter(r=>r.method===CMD_CLIENT_ACC&&r.amount>0);
+  if(accParts.length&&!o?.clientId)return toast('Associe um cliente à comanda para usar "Conta do Cliente".');
+  const r=await baseSubmit.apply(this,arguments);
+  if(o&&o.status==='closed'){const now=new Date().toISOString(),desc=`Comanda #${String(o.number).padStart(4,'0')}`;
+   t.clientAccount=finArr('clientAccount').filter(x=>x.orderId!==o.id);
+   const n0=t.cash.length;t.cash=t.cash.filter(c=>!(c.orderId===o.id&&String(c.method||'').startsWith(CMD_CLIENT_ACC)));
+   if(accParts.length&&o.clientId){const amount=cmdRound(accParts.reduce((n,x)=>n+x.amount,0));t.clientAccount.push({id:uid(),type:'debit',amount,description:`${desc} paga na conta do cliente`,date:o.closedDate||todayISO(),method:CMD_CLIENT_ACC,orderId:o.id,clientId:o.clientId,createdBy:actor().name,createdAt:now});
+    const c=t.clients.find(x=>x.id===o.clientId);saveAccount();toast(`${fmtBRL(amount)} lançado na conta de ${c?.name||'cliente'}. Saldo: ${fmtBRL(cliAccBalance(o.clientId))}.`)}
+   else if(t.cash.length!==n0)saveAccount();
+   if(o.clientId&&!o._thanksOffered){o._thanksOffered=true;setTimeout(()=>msgThanksOffer(o.id),600)}}
+  return r}
+}
+function cmdCliAccHint(){const rows=$$('#cmdPRows .cmd-prow'),on=rows.some(r=>r.querySelector('.cmd-pm')?.value===CMD_CLIENT_ACC);let h=$('#cmdCliAccHint');
+ if(!on){h?.remove();return}const oid=$('#modalContent')?.dataset.orderId,o=oid&&(tenant().orders||[]).find(x=>x.id===oid);
+ if(!h){h=document.createElement('p');h.id='cmdCliAccHint';h.className='cmd-cliacc';$('#cmdPRows')?.after(h)}
+ const html=o?.clientId?`${apIcon('wallet')} Conta do cliente · saldo atual: ${finMoney(cliAccBalance(o.clientId))}. O valor fica como débito (fiado) e não entra no caixa agora.`:`${apIcon('wallet')} Associe um cliente para lançar na conta dele.`;if(h.dataset.html!==html){h.dataset.html=html;h.innerHTML=html}}
+
+// ---------- Envio de mensagens: Aniversário, Dias sem vir, Agradecimento ----------
+function msgPhone(c){return typeof whatsappNumber==='function'?whatsappNumber(c?.phone||''):String(c?.phone||'').replace(/\D/g,'')}
+function msgSend(kind,c,vals,mark){const n=msgPhone(c);if(!n)return toast('Cliente sem telefone de WhatsApp.');const txt=tpMsgFill(tpMsgGet(kind),{cliente:String(c.name||'').split(' ')[0]||c.name,...vals});
+ if(!txt.trim())return toast('Cadastre a mensagem em Cadastros > Tipos > Mensagens Padrão.');window.open(`https://wa.me/${n}?text=${encodeURIComponent(txt)}`,'_blank','noopener');if(mark){mark();saveAccount()}}
+function msgLastVisits(){const t=tenant(),m={};const up=(id,d)=>{if(id&&d&&(!m[id]||d>m[id]))m[id]=d};
+ (t.orders||[]).filter(o=>o.status==='closed').forEach(o=>up(o.clientId,o.closedDate||o.date));(t.appointments||[]).filter(a=>a.status==='done').forEach(a=>up(a.clientId,a.date));(t.clients||[]).forEach(c=>up(c.id,c.lastVisit));return m}
+function msgBirthMD(c){const b=String(c.birth||c.birthDate||'');let m=b.match(/^\d{4}-(\d{2})-(\d{2})/);if(m)return m[1]+'-'+m[2];m=b.match(/^(\d{2})\/(\d{2})/);return m?m[2]+'-'+m[1]:''}
+function msgThanksOffer(orderId){const t=tenant(),o=(t.orders||[]).find(x=>x.id===orderId),c=o&&t.clients.find(x=>x.id===o.clientId);if(!o||!c||!msgPhone(c)||o.thanksSentAt||t.settings?.thanksPrompt===false)return;
+ $('#msgOffer')?.remove();const d=document.createElement('div');d.id='msgOffer';d.className='msg-offer';d.innerHTML=`${apIcon('mail')}<span>Enviar agradecimento para <b>${esc(c.name)}</b> no WhatsApp?</span><button class="cl-btn green" id="moSend">Enviar</button><button class="msg-offer-x" id="moX" aria-label="Fechar">${apIcon('x')}</button>`;document.body.appendChild(d);
+ const p=t.professionals.find(x=>x.id===o.professionalId);$('#moSend').onclick=()=>{msgSend('agradecimento',c,{profissional:p?.name||''},()=>{o.thanksSentAt=new Date().toISOString()});d.remove()};$('#moX').onclick=()=>d.remove();setTimeout(()=>d.remove(),15000)}
+function msgRender(){const t=tenant(),today=todayISO(),st=state.msgSt||(state.msgSt={tab:'aniversario',bday:'hoje',days:Number(t.settings?.daysAwayDefault||30),thanks:'7'});
+ if(st.tab==='modelos'){baseRenderMessagesRef();$('#content').insertAdjacentHTML('afterbegin',msgTabs(st));msgBindTabs(st);return}
+ const sent=(c,k)=>(c.msgLog||{})[k],mark=(c,k,v)=>()=>{c.msgLog={...(c.msgLog||{}),[k]:v}};let body='',rows=[];
+ if(st.tab==='aniversario'){const md=d=>d.slice(5),days=st.bday==='hoje'?[md(today)]:st.bday==='semana'?Array.from({length:7},(_,i)=>md(addDaysISO(today,i))):null,mon=today.slice(5,7),yr=today.slice(0,4);
+  rows=t.clients.map(c=>({c,md:msgBirthMD(c)})).filter(x=>x.md&&(days?days.includes(x.md):x.md.slice(0,2)===mon)).sort((a,b)=>a.md.localeCompare(b.md));
+  body=`<div class="fin-filter"><label>Aniversariantes<select id="msB">${[['hoje','Hoje'],['semana','Próximos 7 dias'],['mes','Este mês']].map(o=>`<option value="${o[0]}" ${st.bday===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+   <div class="cl-table fin-table"><table><thead><tr><th>Cliente</th><th>Telefone</th><th>Aniversário</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.phone||'-')}</td><td>${x.md.slice(3)}/${x.md.slice(0,2)}${x.md===today.slice(5)?' <span class="fd-tag">Hoje</span>':''}</td><td>${sent(x.c,'aniversario')===yr?'<span class="cl-b info">Enviada</span>':'<span class="fin-muted">Não enviada</span>'}</td><td class="fin-acts"><button class="cl-btn green" data-ms="${i}" ${msgPhone(x.c)?'':'disabled'}>${apIcon('mail')}WhatsApp</button></td></tr>`).join('')||'<tr><td colspan="5" class="fin-empty">Nenhum aniversariante no período</td></tr>'}</tbody></table></div>`;
+  rows.forEach(x=>{x.send=()=>msgSend('aniversario',x.c,{},mark(x.c,'aniversario',yr))})}
+ else if(st.tab==='diassemvir'){const lv=msgLastVisits(),fut=new Set((t.appointments||[]).filter(a=>a.status==='scheduled'&&a.date>=today).map(a=>a.clientId)),lim=addDaysISO(today,-st.days);
+  rows=t.clients.filter(c=>lv[c.id]&&lv[c.id]<=lim&&!fut.has(c.id)).map(c=>({c,last:lv[c.id],dias:Math.round((new Date(today+'T12:00:00')-new Date(lv[c.id]+'T12:00:00'))/864e5)})).sort((a,b)=>b.dias-a.dias);
+  body=`<div class="fin-filter"><label>Clientes sem vir há pelo menos<input type="number" id="msD" min="1" value="${st.days}" style="width:90px"></label><span class="fin-muted">dias (sem horário marcado)</span><button class="cl-btn blue fin-go" id="msDGo">${apIcon('search')}Buscar</button></div>
+   <div class="cl-table fin-table"><table><thead><tr><th>Cliente</th><th>Telefone</th><th>Última visita</th><th>Dias sem vir</th><th>Último envio</th><th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td><b>${esc(x.c.name)}</b></td><td>${esc(x.c.phone||'-')}</td><td>${fmtDate(x.last)}</td><td><b>${x.dias}</b></td><td>${sent(x.c,'diassemvir')?fmtDate(sent(x.c,'diassemvir')):'<span class="fin-muted">-</span>'}</td><td class="fin-acts"><button class="cl-btn green" data-ms="${i}" ${msgPhone(x.c)?'':'disabled'}>${apIcon('mail')}WhatsApp</button></td></tr>`).join('')||'<tr><td colspan="6" class="fin-empty">Nenhum cliente nessa situação</td></tr>'}</tbody></table></div>`;
+  rows.forEach(x=>{x.send=()=>msgSend('diassemvir',x.c,{dias:x.dias},mark(x.c,'diassemvir',today))})}
+ else{const from=addDaysISO(today,-(Number(st.thanks)-1));
+  rows=(t.orders||[]).filter(o=>o.status==='closed'&&o.clientId&&dateInRange(o.closedDate||o.date,from,today)).map(o=>({o,c:t.clients.find(x=>x.id===o.clientId),p:t.professionals.find(x=>x.id===o.professionalId)})).filter(x=>x.c).sort((a,b)=>String(b.o.closedAt||'').localeCompare(String(a.o.closedAt||'')));
+  body=`<div class="fin-filter"><label>Atendimentos de<select id="msT">${[['1','Hoje'],['3','Últimos 3 dias'],['7','Últimos 7 dias'],['30','Últimos 30 dias']].map(o=>`<option value="${o[0]}" ${st.thanks===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><label class="fd-chk"><input type="checkbox" id="msAsk" ${t.settings?.thanksPrompt===false?'':'checked'} ${['owner','manager'].includes(actorRole())?'':'disabled'}> Perguntar ao finalizar a comanda</label></div>
+   <div class="cl-table fin-table"><table><thead><tr><th>Comanda</th><th>Cliente</th><th>Profissional</th><th>Data</th><th>Status</th><th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>#${String(x.o.number).padStart(4,'0')}</td><td><b>${esc(x.c.name)}</b></td><td>${esc(x.p?.name||'-')}</td><td>${fmtDate(x.o.closedDate||x.o.date)}</td><td>${x.o.thanksSentAt?'<span class="cl-b info">Enviada</span>':'<span class="fin-muted">Não enviada</span>'}</td><td class="fin-acts"><button class="cl-btn green" data-ms="${i}" ${msgPhone(x.c)?'':'disabled'}>${apIcon('mail')}WhatsApp</button></td></tr>`).join('')||'<tr><td colspan="6" class="fin-empty">Nenhum atendimento no período</td></tr>'}</tbody></table></div>`;
+  rows.forEach(x=>{x.send=()=>msgSend('agradecimento',x.c,{profissional:x.p?.name||''},()=>{x.o.thanksSentAt=new Date().toISOString()})})}
+ const kind=TP_MSG_KINDS.find(k=>k[0]===st.tab);
+ $('#content').innerHTML=`${msgTabs(st)}<div class="cl-page fin">${finHeader('Envio de Mensagens','Clique em WhatsApp para abrir a conversa com a mensagem pronta. O envio fica marcado.')}<div class="fin-box">${body}<details class="msg-prev"><summary>Mensagem usada (${esc(kind?.[1]||'')})</summary><pre>${esc(tpMsgFill(tpMsgGet(st.tab),{cliente:'{cliente}',dias:'{dias}',profissional:'{profissional}'}))}</pre><button class="cl-btn light" id="msEdit">Editar em Mensagens Padrão</button></details><p class="fin-count">Mostrando ${rows.length} registro(s)</p></div></div>`;
+ msgBindTabs(st);
+ $$('[data-ms]').forEach(b=>b.onclick=()=>{rows[Number(b.dataset.ms)].send();msgRender()});
+ $('#msB')?.addEventListener('change',e=>{st.bday=e.target.value;msgRender()});
+ $('#msT')?.addEventListener('change',e=>{st.thanks=e.target.value;msgRender()});
+ $('#msAsk')?.addEventListener('change',e=>{t.settings.thanksPrompt=e.target.checked;saveAccount();toast(e.target.checked?'Vai perguntar ao finalizar a comanda.':'Não vai mais perguntar ao finalizar a comanda.')});
+ $('#msDGo')?.addEventListener('click',()=>{const n=Math.max(1,Number($('#msD').value||30));st.days=n;if(['owner','manager'].includes(actorRole())){t.settings.daysAwayDefault=n;saveAccount()}msgRender()});
+ $('#msEdit')?.addEventListener('click',()=>{if(AP_MENU_ACTS.tpMensagens)AP_MENU_ACTS.tpMensagens.run();else if(typeof tpRenderMensagens==='function')tpRenderMensagens()})}
+function msgTabs(st){return `<div class="apl-tabs msg-tabs">${[['aniversario','Aniversário'],['diassemvir','Dias Sem Vir'],['agradecimento','Agradecimento'],['modelos','Mensagens p/ Usuários']].map(([k,l])=>`<button data-ms-tab="${k}" class="${st.tab===k?'on':''}">${l}</button>`).join('')}</div>`}
+function msgBindTabs(st){$$('[data-ms-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.msTab;msgRender()})}
+let baseRenderMessagesRef=()=>{};
+if(!window._msgWrapped&&typeof renderMessages==='function'){window._msgWrapped=true;baseRenderMessagesRef=renderMessages;renderMessages=function(){msgRender();const tt=$('#pageTitle');if(tt)tt.textContent='Mensagens'}}

@@ -100,7 +100,7 @@
   const writableByRole = {
     owner: collectionKeys,
     manager: collectionKeys.filter(k => !['payrollPeriods','payrollAdjustments'].includes(k)),
-    cashier: ['appointments','clients','orders','cash','cashClosings','products','inventoryMovements','reminders','waitingList','clientSubscriptions','supportTickets','packageSales','clientAccount','tipsBox'],
+    cashier: ['appointments','clients','orders','cash','cashClosings','products','inventoryMovements','reminders','waitingList','clientSubscriptions','supportTickets','packageSales','clientAccount','tipsBox','expenses','finMoves','proAccount','commissionPayments'],
     barber: ['clients','orders','supportTickets']
   };
 
