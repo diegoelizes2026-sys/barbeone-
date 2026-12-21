@@ -42,10 +42,10 @@
   const app=$('#appView');if(!app)return;
   document.body.classList.toggle('bo-mob',on());
   document.body.classList.toggle('bo-mob-full',MQ.matches&&webAdmin()&&!!state.account&&isBarber());
-  if(!$('#boMobHead')){const h=document.createElement('header');h.id='boMobHead';h.innerHTML=`<button type="button" id="boMobBack" aria-label="Voltar">${SVG.back}</button><b id="boMobTitle"></b><span id="boMobAct"></span>`;app.appendChild(h);$('#boMobBack').onclick=()=>mobGo('menu')}
+  if(!$('#boMobHead')){const h=document.createElement('header');h.id='boMobHead';h.innerHTML=`<button type="button" id="boMobBack" aria-label="Voltar">${SVG.back}</button><b id="boMobTitle"></b><span id="boMobAct"></span>`;app.appendChild(h);$('#boMobBack').onclick=()=>{const f=state.mobBack;if(typeof f==='function')f();else mobGo('menu')}}
   if(!$('#boMobNav')){const n=document.createElement('nav');n.id='boMobNav';app.appendChild(n)}
   if(!$('#boMobFull')){const f=document.createElement('button');f.id='boMobFull';f.type='button';f.textContent='📱 Modo app';f.onclick=()=>{localStorage.removeItem('boWebAdmin');shell();mobGo('agenda')};app.appendChild(f)}
-  navPaint();
+  navPaint();themeColor?.();
  }
  function navPaint(){
   const n=$('#boMobNav');if(!n||!state.account)return;const r=state.route||'',a=actor();
@@ -69,15 +69,15 @@
   routeTo(k);
  }
  function pseudo(k,title,fn){
-  state.route='mob-'+k;$('#content')?.setAttribute('data-route','mob-'+k);$('#appView')?.setAttribute('data-route','mob-'+k);
+  state.mobBack=null;state.route='mob-'+k;$('#content')?.setAttribute('data-route','mob-'+k);$('#appView')?.setAttribute('data-route','mob-'+k);
   $('#pageTitle').textContent=title;fn();navPaint();window.scrollTo(0,0);
  }
  // depois de cada troca de tela: título e botão voltar
  const baseRoute=routeTo;
- routeTo=function(r){let out=baseRoute.apply(this,arguments);if(on()&&r!=='dashboard'&&state.route==='dashboard')out=baseRoute.call(this,'agenda');if(on()){const rt=state.route;head($('#pageTitle')?.textContent||'',{back:!MOB_TABS.includes(rt)});navPaint()}return out};
+ routeTo=function(r){state.mobBack=null;let out=baseRoute.apply(this,arguments);if(on()&&r!=='dashboard'&&state.route==='dashboard')out=baseRoute.call(this,'agenda');if(on()){const rt=state.route;head($('#pageTitle')?.textContent||'',{back:!MOB_TABS.includes(rt)});navPaint()}return out};
 
  // ---------- AGENDA ----------
- const PX=2; // pixels por minuto
+ const PX=1.6; // pixels por minuto
  const baseAgenda=renderAgenda;
  renderAgenda=function(){if(!on())return baseAgenda.apply(this,arguments);return renderMobAgenda()};
  function renderMobAgenda(){
@@ -139,8 +139,121 @@
    ${canRoute('comandas')?`<button type="button" class="mob-fab" id="mcoAdd" aria-label="Nova comanda">${SVG.plus}</button>`:''}</div>`;
   $('#mcoGo').onclick=()=>{const s=$('#mcoStart').value,e=$('#mcoEnd').value;if(!s||!e||e<s)return toast('Confira o período.');st.start=s;st.end=e;renderOrders()};
   $('#mcoQ').oninput=e=>{st.q=e.target.value.replace(/\D/g,'');const pos=e.target.selectionStart;renderOrders();const q=$('#mcoQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(_){}};
-  $$('[data-mco]').forEach(b=>b.onclick=()=>{const o=t.orders.find(x=>x.id===b.dataset.mco);if(!o)return;if(isOrderOpen(o))orderModal(o.id);else viewOrderModal(o.id)});
-  $('#mcoAdd')?.addEventListener('click',()=>orderModal());
+  $$('[data-mco]').forEach(b=>b.onclick=()=>{const o=t.orders.find(x=>x.id===b.dataset.mco);if(!o)return;mobCmdView(o.id)});
+  $('#mcoAdd')?.addEventListener('click',mobCmdNew);
+ }
+
+ // ---------- COMANDA NO CELULAR: + → Nova Comanda → itens → Inserir Produto/Serviço ----------
+ const CART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2"/><circle cx="9" cy="19" r="1.6"/><circle cx="17" cy="19" r="1.6"/></svg>';
+ const USER='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8.5" r="4.5"/><path d="M3 21c1-4.5 4.6-7 9-7s8 2.5 9 7z"/></svg>';
+ const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+ const money=v=>Number(String(v??'').replace(/\./g,'').replace(',','.'))||0;
+ const moneyTxt=v=>Number(v||0).toFixed(2).replace('.',',');
+ async function cmdSync(){try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();return true}catch(err){console.error('BarbeOne comanda:',err);toast(err?.message||'Não foi possível salvar. Verifique a internet e tente de novo.');return false}}
+ function mobPage(k,title,fn,back){state.route='mob-'+k;$('#pageTitle').textContent=title;fn();head(title,{back:true});state.mobBack=back;navPaint();window.scrollTo(0,0)}
+ function mobOrderOf(id){return (tenant().orders||[]).find(o=>o.id===id)}
+ function mobCanEdit(o){return !!o&&isOrderOpen(o)&&(!isBarber()||o.professionalId===myPro())}
+
+ // lista para escolher (cliente, produto ou serviço)
+ function mobPicker(title,placeholder,items,onPick,{free=false,freeLabel='Sem cadastro'}={}){
+  openModal(`<div class="mpk"><h3>${esc(title)}</h3><label class="mpk-q">${SVG.search}<input id="mpkQ" placeholder="${esc(placeholder)}" autocomplete="off"></label><div class="mpk-list" id="mpkList"></div></div>`);
+  $('#modal .modal-card')?.classList.add('mpk-card');
+  const draw=()=>{const q=($('#mpkQ').value||'').trim(),ql=q.toLowerCase(),qd=q.replace(/\D/g,'');
+   const list=items.filter(x=>!q||String(x.name).toLowerCase().includes(ql)||(qd.length>=3&&String(x.phone||'').replace(/\D/g,'').includes(qd))).slice(0,60);
+   let html='';
+   if(free)html+=`<button type="button" class="mpk-it" data-free="">${'<i class="mpk-ic u">'+USER+'</i>'}<b>${esc(freeLabel)}</b></button>`;
+   if(free&&q&&!qd.length&&!list.some(x=>String(x.name).toLowerCase()===ql))html+=`<button type="button" class="mpk-it" data-free="${esc(q)}"><i class="mpk-ic u">${USER}</i><b>Usar “${esc(q)}” sem cadastro</b></button>`;
+   html+=list.map(x=>`<button type="button" class="mpk-it" data-pk="${esc(x.id)}"><i class="mpk-ic">${x.photo?`<img src="${esc(x.photo)}" alt="">`:x.icon||''}</i><b>${esc(String(x.name).toUpperCase())}${x.sub?`<small>${esc(x.sub)}</small>`:''}</b></button>`).join('');
+   $('#mpkList').innerHTML=html||'<p class="mob-empty">Nada encontrado.</p>';
+   $$('#mpkList [data-pk]').forEach(b=>b.onclick=()=>{const x=items.find(i=>String(i.id)===b.dataset.pk);closeModal();onPick(x)});
+   $$('#mpkList [data-free]').forEach(b=>b.onclick=()=>{closeModal();onPick({id:'',name:b.dataset.free})});
+  };
+  $('#mpkQ').oninput=draw;draw();
+ }
+ const clientItems=()=>(tenant().clients||[]).filter(c=>c.active!==false).map(c=>({id:c.id,name:c.name||'Cliente',phone:c.phone||'',sub:c.phone||'',icon:USER})).sort((a,b)=>a.name.localeCompare(b.name));
+ const pickClient=cb=>mobPicker('Escolha o cliente','Nome ou 4 últimos números do telefone',clientItems(),cb,{free:true});
+
+ // 1) Nova comanda
+ function mobCmdNew(){
+  if(isBarber()&&!myPro())return toast('Seu login não está vinculado a um profissional.');
+  const st={type:'client',clientId:'',clientName:'',date:nowLocal(),notes:'',card:''};
+  const read=()=>{st.date=$('#mcnDate')?.value||st.date;st.notes=$('#mcnNotes')?.value||'';st.card=$('#mcnCard')?.value||''};
+  const draw=()=>{const cn=st.clientId?(tenant().clients.find(c=>c.id===st.clientId)?.name||''):st.clientName;
+   const me=(tenant().professionals||[]).find(p=>p.id===myPro())?.name||actor().name||'';
+   $('#content').innerHTML=`<div class="mcn"><p class="mcn-lbl">Abrir comanda para:</p>
+    <div class="mob-seg"><button type="button" data-mcn-t="client" class="${st.type==='client'?'on':''}">Cliente</button><button type="button" data-mcn-t="staff" class="${st.type==='staff'?'on':''}">Profissional</button></div>
+    <label class="mob-field"><span>Data</span><input type="datetime-local" id="mcnDate" value="${st.date}"></label>
+    ${st.type==='client'?`<button type="button" class="mob-pick ${cn?'':'ph'}" id="mcnCli">${cn?esc(cn)+(st.clientId?'':' <small>(sem cadastro)</small>'):'Escolha o cliente (opcional)'}</button>`:`<div class="mob-pick">${esc(me)} <small>(consumo do profissional)</small></div>`}
+    <label class="mob-field np"><input id="mcnNotes" placeholder="Observação" value="${esc(st.notes)}"></label>
+    <label class="mob-field np"><input id="mcnCard" placeholder="Nº Card (opcional)" value="${esc(st.card)}"></label>
+    <div class="mob-bottom"><button type="button" class="mob-btn dark" id="mcnSave">Salvar</button></div></div>`;
+   $$('[data-mcn-t]').forEach(b=>b.onclick=()=>{read();st.type=b.dataset.mcnT;draw()});
+   $('#mcnCli')?.addEventListener('click',()=>{read();pickClient(x=>{st.clientId=x.id||'';st.clientName=x.id?'':(x.name||'');draw()})});
+   $('#mcnSave').onclick=async()=>{read();const btn=$('#mcnSave');btn.disabled=true;btn.textContent='Salvando...';
+    const t=tenant(),pro=(t.professionals||[]).find(p=>p.id===myPro()),staff=st.type==='staff',d=st.date?new Date(st.date):new Date(),now=new Date().toISOString();
+    const o={id:uid(),number:nextOrderNumber(),clientId:staff?'':st.clientId,clientName:staff?`Consumo · ${pro?.name||'Profissional'}`:(st.clientId?'':st.clientName.trim()),clientPhone:'',professionalId:myPro(),date:(st.date||todayISO()).slice(0,10),notes:st.notes.trim(),cardNumber:st.card.trim(),items:[],status:'open',orderType:staff?'staff':'client',appointmentId:'',createdAt:isNaN(d)?now:d.toISOString(),createdBy:actor().name,createdByRole:actorRole(),updatedBy:actor().name,updatedAt:now};
+    t.orders=t.orders||[];t.orders.push(o);
+    if(!await cmdSync()){t.orders=t.orders.filter(x=>x.id!==o.id);btn.disabled=false;btn.textContent='Salvar';return}
+    toast(`Comanda nº ${o.number} aberta.`);mobCmdView(o.id)};
+  };
+  mobPage('cmd-new','Nova Comanda',draw,()=>mobGo('comandas'));
+ }
+
+ // 2) Comanda aberta: cliente, itens e botões + produto / + serviço
+ function mobCmdView(id){
+  const draw=()=>{const o=mobOrderOf(id);if(!o)return mobGo('comandas');const ed=mobCanEdit(o),staff=o.orderType==='staff';
+   const cName=staff?(o.clientName||'Consumo do profissional'):(o.clientId?clientNameFor(o):(o.clientName||'Sem cadastro'));
+   const it=o.items||[];
+   const items=it.length?it.map(i=>`<div class="mcv-it"><div><b>${esc(i.name||'Item')}</b><span>${Number(i.qty||1)} x ${fmtBRL(i.unitPrice||0)}${i.forUse?' · para uso':''}${i.courtesy?' · cortesia':''}</span></div><b>${fmtBRL(orderItemTotal(i))}</b>${ed?`<button type="button" class="mcv-del" data-mcv-del="${esc(i.id)}" aria-label="Remover item">×</button>`:''}</div>`).join(''):`<div class="mcv-empty"><i>${CART}</i><b>Nenhum item cadastrado</b><span>${ed?'Toque nos botões abaixo para inserir itens na comanda':'Esta comanda não tem itens.'}</span></div>`;
+   $('#content').innerHTML=`<div class="mcv"><div class="mob-sec">CLIENTE</div>
+    <button type="button" class="mcv-cli" id="mcvCli" ${ed&&!staff?'':'disabled'}><i>${USER}</i><b>${esc(cName)}</b>${ed&&!staff?`<em>${SVG.chev}</em>`:''}</button>
+    <div class="mob-sec">ITENS</div><div class="mcv-items">${items}</div>
+    <div class="mcv-foot">${ed?`<div class="mcv-chips"><button type="button" class="p" data-mcv-add="product">+ produto</button><button type="button" class="s" data-mcv-add="service">+ serviço</button></div>`:''}
+     <div class="mcv-tot"><span>Valor total</span><b>${fmtBRL(orderTotal(o))}</b></div>
+     ${ed?`<button type="button" class="mob-btn dark" id="mcvSend">${isBarber()?'Enviar ao caixa':'Salvar comanda'}</button><p class="mcv-note">${isBarber()?'O caixa recebe o pagamento e fecha a comanda.':''}</p>`:`<p class="mcv-note">${esc(orderStateLabel(o))}</p>`}</div></div>`;
+   $('#mcvCli')?.addEventListener('click',()=>{if(!ed||staff)return;pickClient(async x=>{const prev={clientId:o.clientId,clientName:o.clientName};o.clientId=x.id||'';o.clientName=x.id?'':(x.name||'');o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;if(!await cmdSync())Object.assign(o,prev);draw()})});
+   $$('[data-mcv-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Remover este item da comanda?'))return;const prev=[...(o.items||[])];o.items=prev.filter(i=>i.id!==b.dataset.mcvDel);o.updatedAt=new Date().toISOString();if(!await cmdSync())o.items=prev;draw()});
+   $$('[data-mcv-add]').forEach(b=>b.onclick=()=>mobCmdItem(id,b.dataset.mcvAdd));
+   $('#mcvSend')?.addEventListener('click',async()=>{const btn=$('#mcvSend');btn.disabled=true;o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;if(await cmdSync()){toast(isBarber()?`Comanda nº ${o.number} enviada ao caixa.`:'Comanda salva.');mobGo('comandas')}else btn.disabled=false});
+  };
+  const o=mobOrderOf(id);mobPage('cmd','Comanda nº '+(o?.number||''),draw,()=>mobGo('comandas'));
+ }
+
+ // 3) Inserir produto / serviço
+ function mobCmdItem(id,kind){
+  const prod=kind==='product',t=tenant(),st={x:null,price:0,qty:1,use:false,court:false};
+  const opts=prod?(t.products||[]).filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name,photo:p.photo||'',price:Number(p.price||0),stock:Number(p.stock||0),use:p.useOnly===true,sub:`Estoque: ${Number(p.stock||0)}${p.useOnly?' · uso':''}`,icon:CART})):(t.services||[]).filter(s=>s.active!==false).map(s=>({id:s.id,name:s.name,price:Number(s.price||0),sub:fmtBRL(s.price||0),icon:SVG.cal}));
+  const total=()=>st.use||st.court?0:st.price*st.qty;
+  const paint=()=>{const v=$('#mciVal');if(v){v.disabled=st.use||st.court}$('#mciQty').textContent=st.qty;$('#mciTot').textContent=fmtBRL(total())};
+  const draw=()=>{
+   $('#content').innerHTML=`<div class="mci"><div class="mob-sec">ADICIONAR ITEM</div>
+    <button type="button" class="mob-pick ${st.x?'':'ph'}" id="mciPick">${st.x?esc(String(st.x.name).toUpperCase()):prod?'Produto':'Serviço'}</button>
+    <label class="mob-field"><span>Valor</span><input id="mciVal" inputmode="decimal" value="${moneyTxt(st.price)}"></label>
+    <p class="mci-lbl">Quantidade</p><div class="mci-qty"><button type="button" id="mciMinus" aria-label="Diminuir">−</button><b id="mciQty">${st.qty}</b><button type="button" id="mciPlus" aria-label="Aumentar">+</button></div>
+    ${prod?`<label class="mci-tg"><div><b>Para uso</b><small>*O produto marcado como para uso NÃO SERÁ contabilizado na comanda.</small></div><input type="checkbox" id="mciUse" ${st.use?'checked':''}><i></i></label>`:''}
+    <label class="mci-tg"><div><b>Cortesia</b></div><input type="checkbox" id="mciCourt" ${st.court?'checked':''}><i></i></label>
+    <div class="mci-tot"><b>TOTAL</b><em id="mciTot">${fmtBRL(total())}</em></div>
+    <div class="mob-bottom"><button type="button" class="mob-btn dark" id="mciSave">Salvar</button></div></div>`;
+   $('#mciPick').onclick=()=>mobPicker(prod?'Escolha o produto':'Escolha o serviço',prod?'Digite o nome do produto':'Digite o nome do serviço',opts,x=>{st.x=x;st.price=x.price;if(prod&&x.use)st.use=true;draw()});
+   $('#mciVal').oninput=e=>{st.price=Math.max(0,money(e.target.value));paint()};
+   $('#mciMinus').onclick=()=>{st.qty=Math.max(1,st.qty-1);paint()};
+   $('#mciPlus').onclick=()=>{st.qty+=1;paint()};
+   $('#mciUse')?.addEventListener('change',e=>{st.use=e.target.checked;paint()});
+   $('#mciCourt').onchange=e=>{st.court=e.target.checked;paint()};
+   paint();
+   $('#mciSave').onclick=async()=>{const o=mobOrderOf(id);if(!mobCanEdit(o))return toast('Esta comanda não pode mais ser alterada.');
+    if(!st.x)return toast(prod?'Escolha o produto.':'Escolha o serviço.');
+    if(prod){const inOrder=(o.items||[]).filter(i=>i.productId===st.x.id).reduce((n,i)=>n+Number(i.qty||0),0);if(inOrder+st.qty>st.x.stock)return toast(`Estoque insuficiente de ${st.x.name}. Disponível: ${st.x.stock}.`)}
+    const prev=[...(o.items||[])],free=st.use||st.court;
+    const item={id:uid(),type:prod?'product':'service',name:st.x.name,qty:st.qty,unitPrice:free?0:st.price,listPrice:st.x.price,forUse:st.use,courtesy:st.court,professionalId:o.professionalId,addedBy:actor().name,addedAt:new Date().toISOString()};
+    if(prod)item.productId=st.x.id;else item.serviceId=st.x.id;
+    (o.items=o.items||[]).push(item);if(!prod&&typeof svcAddUseProducts==='function')svcAddUseProducts(o,st.x.id,st.qty);
+    o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;
+    const btn=$('#mciSave');btn.disabled=true;btn.textContent='Salvando...';
+    if(!await cmdSync()){o.items=prev;btn.disabled=false;btn.textContent='Salvar';return}
+    toast('Item adicionado.');mobCmdView(id)};
+  };
+  mobPage('cmd-item',prod?'Inserir Produto':'Inserir Serviço',draw,()=>mobCmdView(id));
  }
 
  // ---------- COMISSÕES (não pagas) ----------
@@ -188,6 +301,7 @@
    ${isBarber()&&canRoute('analitico')?item('analitico','#0ea5e9',SVG.chart,'Meus resultados','Atendimentos, faturamento e comissão do mês'):''}
    ${slug?item('link','#16a34a',SVG.link,'Link de Agendamento','Compartilhe o link para seus clientes agendarem'):''}
    ${canRoute('cupons')?item('cupons','#14b8a6',SVG.tag,'Cupom','Compartilhe um cupom de desconto com seus clientes'):''}
+   ${canInstall()?item('instalar','#1e7fd9',SVG.plus,'Instalar aplicativo',isIOS?'Coloque o BarbeOne na tela inicial do iPhone':'Coloque o BarbeOne na tela inicial do celular'):''}
    ${item('webadmin','#0b2240',SVG.ext,'Web Admin','Acesse a versão completa com todas as funcionalidades')}
    ${canRoute('suporte')?item('ajuda','#a3a21b',SVG.help,'Ajuda','Central de ajuda e suporte'):''}
    <button type="button" class="mmn-out" id="mmnOut">Sair</button></div>`;
@@ -197,6 +311,7 @@
    if(k==='analitico')return routeTo('analitico');
    if(k==='cupons')return routeTo('cupons');
    if(k==='ajuda')return routeTo('suporte');
+   if(k==='instalar')return doInstall();
    if(k==='webadmin'){localStorage.setItem('boWebAdmin','1');shell();return routeTo(canRoute('dashboard')?'dashboard':'agenda')}
    if(k==='link'){const url=`${location.origin}/agendar.html?b=${encodeURIComponent(slug)}`;if(navigator.share)navigator.share({title:t.name||'Agendamento',text:'Agende seu horário:',url}).catch(()=>{});else navigator.clipboard?.writeText(url).then(()=>toast('Link copiado.'),()=>prompt('Copie o link:',url))}
   });
@@ -217,6 +332,22 @@
  showApp=function(){$('#boIntro')?.remove();const r=baseShow.apply(this,arguments);['#appView','#content'].forEach(q=>{const e=$(q);if(e&&e.onclick)e.onclick=null});shell();if(on()&&state._mobStarted!==myPro()){state._mobStarted=myPro();routeTo('agenda')}return r};
  MQ.addEventListener?.('change',()=>{if(!state.account)return;shell();if(on()&&['agenda','comandas'].includes(state.route))routeTo(state.route)});
  if(state.account&&!$('#appView')?.classList.contains('hidden')){shell();if(on()){state._mobStarted=true;routeTo('agenda')}}
+
+ // ---------- PWA: instalar na tela inicial (Android e iPhone) ----------
+ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ let installEvt=null;
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(state.route==='mob-menu')renderMobMenu()});
+ window.addEventListener('appinstalled',()=>{installEvt=null;toast('App instalado na tela inicial.')});
+ const canInstall=()=>!standalone()&&(!!installEvt||isIOS);
+ async function doInstall(){
+  if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(_){}installEvt=null;if(state.route==='mob-menu')renderMobMenu();return}
+  openModal(`<div class="mpk"><h3>Instalar no iPhone</h3><ol class="pwa-ios"><li>Toque no botão <b>Compartilhar</b> <span class="pwa-share">⬆︎</span> na barra do Safari.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>. O ícone do BarbeOne aparece na sua tela.</li></ol><button type="button" class="mob-btn dark" id="pwaOk">Entendi</button></div>`);
+  $('#modal .modal-card')?.classList.add('mpk-card');$('#pwaOk').onclick=closeModal;
+ }
+ function themeColor(){let m=document.querySelector('meta[name="theme-color"]');if(!m)return;if(!m.dataset.orig)m.dataset.orig=m.content;m.content=document.body.classList.contains('bo-mob')?'#ffffff':m.dataset.orig}
+ document.documentElement.classList.toggle('bo-standalone',standalone());
+ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(err=>console.warn('BarbeOne app offline:',err)));
 
  // ---------- tela de entrada no celular (antes do login) ----------
  const SLIDES=[['Sua barbearia no bolso','Agenda, comandas, caixa e comissões no celular, em tempo real.'],['Agenda sem conflito','Seus clientes agendam pelo link e você vê tudo na hora.'],['Comissão sem conta de cabeça','Cada barbeiro vê o quanto tem a receber, sem planilha.'],['Caixa sempre fechado certo','Entradas, saídas e vales conferidos no fim do dia.']];
