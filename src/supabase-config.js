@@ -8,11 +8,11 @@ window.BARBEONE_SUPABASE = {
   if (document.body?.dataset.page !== 'auth') return;
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'ui-pro.css?v=4.9.1';
+  css.href = 'ui-pro.css?v=4.9.2';
   document.head.appendChild(css);
   document.addEventListener('DOMContentLoaded', () => {
     if (!window.BarbeCloud) return;
-    ['signup.js?v=4.8.47', 'ui-pro.js?v=4.9.1'].forEach(src => {
+    ['signup.js?v=4.8.47', 'ui-pro.js?v=4.9.2'].forEach(src => {
       const s = document.createElement('script');
       s.src = src;
       s.async = false;

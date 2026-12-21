@@ -309,7 +309,7 @@ function cxCalendar(viewDate){
  return `<div class="ap-cal"><div class="ap-cal-head"><button data-cx-month="-1" aria-label="Mês anterior">«</button><b>${apCap(base.toLocaleDateString('pt-BR',{month:'long'}))} ${base.getFullYear()}</b><button data-cx-month="1" aria-label="Próximo mês">»</button></div><div class="ap-cal-week">${['Do','Se','Te','Qu','Qu','Se','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="ap-cal-days">${cells.map(c=>c.inMonth?`<button class="${c.iso===viewDate?'sel':''} ${c.iso===today?'today':''} ${days.has(c.iso)?'cx-has':''}" data-cx-date="${c.iso}">${c.day}</button>`:'<span></span>').join('')}</div><button class="ap-cal-today" id="cashToday">Hoje</button></div>`;
 }
 function cxGo(date){state.cashDate=date||todayISO();renderCash()}
-function renderCash(){
+function renderCashPage(){
  if(!canManageCash())return routeTo('dashboard');
  const t=tenant(),ses=activeCashSession(),viewDate=state.cashDate||todayISO(),day=cashDayTotals(viewDate),openOrders=(t.orders||[]).filter(isOrderOpen).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
  const canOperate=!!ses&&viewDate===ses.openDate;
@@ -377,4 +377,83 @@ function renderCash(){
  $$('[data-cash-close-order]').forEach(b=>b.onclick=()=>closeOrderModal(b.dataset.cashCloseOrder));$$('[data-cash-appt-receive]').forEach(b=>b.onclick=()=>receiveAppointmentAtCash(b.dataset.cashApptReceive));bindCashDeleteButtons();
  apRenderTop();
 }
-try{if(state.route==='caixa'&&state.account?.tenant&&$('#content'))renderCash()}catch(err){console.error('Caixa novo:',err)}
+
+
+/* ================= CAIXA EM PAINEL LATERAL (sobre a agenda) ================= */
+function renderCash(){
+ if(state.route==='caixa')return renderCashPage();
+ if(apCashDrawerIsOpen()){apCashDrawerRender();if(state.route==='agenda'&&$('#apBoard'))renderAgenda()}
+}
+function apCashDrawerIsOpen(){return !!$('#apCashDrawer')?.classList.contains('open')}
+function apCashDrawerDate(){const ses=activeCashSession();return ses?.openDate||todayISO()}
+function apCashDrawerToggle(force){
+ if(!canManageCash())return routeTo('caixa');
+ let d=$('#apCashDrawer');
+ if(!d){d=document.createElement('div');d.id='apCashDrawer';d.innerHTML='<div class="cxd-shade" data-cxd-close></div><div class="cxd-panel" role="dialog" aria-label="Caixa"><div class="cxd-body" id="cxdBody"></div></div>';$('#appView').appendChild(d);d.querySelector('[data-cxd-close]').onclick=()=>apCashDrawerToggle(false)}
+ const open=typeof force==='boolean'?force:!d.classList.contains('open');
+ d.classList.toggle('open',open);document.body.classList.toggle('cxd-open',open);
+ if(open)apCashDrawerRender();
+}
+function apCashDrawerRender(){
+ const body=$('#cxdBody');if(!body)return;
+ const ses=activeCashSession(),date=apCashDrawerDate(),day=cashDayTotals(date),canOperate=!!ses&&date===ses.openDate&&date===todayISO();
+ const sort=state.cxdSort||{key:'createdAt',dir:-1},q=(state.cxdSearch||'').toLowerCase();
+ let rows=[...day.transactions].filter(c=>!q||[c.description,c.category,c.method,c.createdBy].some(v=>String(v||'').toLowerCase().includes(q)));
+ rows.sort((a,b)=>{const k=sort.key;const va=k==='amount'?Number(a.type==='entry'?a.amount:-a.amount):String(a[k]||a.date||'').toLowerCase(),vb=k==='amount'?Number(b.type==='entry'?b.amount:-b.amount):String(b[k]||b.date||'').toLowerCase();return (va>vb?1:va<vb?-1:0)*sort.dir});
+ const pay=cashPaymentBreakdown(day.transactions);
+ const th=(k,l)=>`<button class="cxd-th ${sort.key===k?'on':''}" data-cxd-sort="${k}">${l}<span>${sort.key===k?(sort.dir>0?'▲':'▼'):'⇅'}</span></button>`;
+ const del=c=>c.orderId?'<span class="cxd-badge">Comanda</span>':(c.category==='Vale'&&!isOwner())?'':canDeleteCash()?`<button class="cxd-del" data-cash-del="${c.id}" title="Excluir lançamento" aria-label="Excluir lançamento">${apIcon('x')}</button>`:'';
+ body.innerHTML=`
+ <button class="cxd-tab" id="cxdTab" type="button" title="Fechar caixa lateral">${apIcon('register')}<span>Caixa</span></button>
+ <div class="cxd-head ${ses?'':'closed'}">
+  <div class="cxd-info">${ses?`<div>Usuário: <b>${esc(String(ses.openedBy||actor().name||'').toUpperCase())}</b></div><div>Data início: <b>${fmtDate(ses.openDate)}</b></div><div>Valor inicial: <b>${fmtBRL(ses.openingAmount)}</b><button class="cxd-pen" id="cxdEditOpening" title="Alterar valor inicial" aria-label="Alterar valor inicial">${apIcon('pen')}</button></div>`:`<div><b>Caixa fechado</b></div><div>Data: <b>${fmtDate(todayISO())}</b></div><div>Responsável: <b>${esc(actor().name||'')}</b></div>`}</div>
+  <div class="cxd-tools">${ses?`<button class="cxd-close-btn" id="closeCash">${apIcon('checkMark')}Encerrar Caixa</button>`:`<button class="cxd-open-btn" id="openCash">${apIcon('register')}Abrir Caixa</button>`}<button class="cxd-ico" id="cxdPrint" title="Imprimir caixa do dia" aria-label="Imprimir">${apIcon('printer')}</button><button class="cxd-ico" id="cxdHelp" title="Ajuda" aria-label="Ajuda">${apIcon('help')}</button><button class="cxd-ico" id="cxdReload" title="Atualizar" aria-label="Atualizar">${apIcon('refresh')}</button><button class="cxd-day-btn" id="cxdViewDay">${apIcon('calendar')}Ver Dia</button></div>
+ </div>
+ ${ses&&ses.openDate!==todayISO()?`<div class="cx-alert">${apIcon('info')}<span>Este caixa é do dia <b>${fmtDate(ses.openDate)}</b>. Encerre-o para lançar movimentos de hoje.</span></div>`:''}
+ <div class="cxd-search"><label>${apIcon('search')}<input id="cxdSearch" placeholder="Pesquisar..." value="${esc(state.cxdSearch||'')}"></label><button class="cxd-reload" id="cxdReload2" title="Atualizar" aria-label="Atualizar">${apIcon('refresh')}</button></div>
+ <div class="cxd-table"><div class="cxd-thead">${th('description','Descrição')}${th('amount','Valor')}${th('method','Pagamento')}<span></span></div>
+  <div class="cxd-tbody">${rows.length?rows.map(c=>`<div class="cxd-tr"><div><b>${esc(c.description||'-')}</b><small>${esc(c.category||'')}${c.createdBy?' · '+esc(c.createdBy):''}</small></div><div class="${c.type==='entry'?'in':'out'}">${c.type==='entry'?'+':'−'} ${fmtBRL(c.amount)}</div><div>${esc(c.method||'-')}</div><div>${del(c)}</div></div>`).join(''):`<div class="cxd-none">${apIcon('report')}<span>Nenhum registro encontrado</span></div>`}</div>
+ </div>
+ <div class="cxd-foot">
+  <div class="cxd-acts">
+   <button class="cxd-act entry" id="newEntry" ${canOperate?'':'disabled'}>${apIcon('up')}Entrada</button>
+   <button class="cxd-act expense" id="newExpense" ${canOperate?'':'disabled'}>${apIcon('down')}Saída</button>
+   <button class="cxd-act order" id="cxdNewOrder" ${canOperate?'':'disabled'}>${apIcon('plus')}Comanda</button>
+   ${canIssueVale()?`<button class="cxd-act vale" id="newVale" ${canOperate?'':'disabled'}>${apIcon('ticket')}Vale</button>`:''}
+  </div>
+  <div class="cxd-sum">
+   <div class="cxd-cols"><div class="cxd-col in"><h4>Entradas</h4><p><span>Valor inicial:</span><b>${fmtBRL(day.opening)}</b></p><p><span>Total de Entradas:</span><b class="g">${fmtBRL(day.entries)}</b></p><p class="cxd-pays"><i>Pix ${fmtBRL(pay.Pix)}</i><i>Débito ${fmtBRL(pay['Débito'])}</i><i>Crédito ${fmtBRL(pay['Crédito'])}</i><i>Dinheiro ${fmtBRL(pay.Dinheiro)}</i></p></div><div class="cxd-col out"><h4>Saídas</h4><p><span>Total de Saídas:</span><b class="r">${fmtBRL(day.expenses)}</b></p></div></div>
+   <div class="cxd-saldo">Saldo: <b>${fmtBRL(day.balance)}</b></div>
+   <button class="cxd-details" id="cxdDetails">${apIcon('info')}Detalhes</button>
+  </div>
+ </div>`;
+ $('#cxdTab').onclick=()=>apCashDrawerToggle(false);
+ $('#openCash')?.addEventListener('click',openCashModal);$('#closeCash')?.addEventListener('click',()=>closeCashModal());
+ $('#cxdEditOpening')?.addEventListener('click',apCashEditOpening);
+ $('#cxdPrint').onclick=()=>printCashReport(cashReportData(date,date));
+ $('#cxdHelp').onclick=()=>toast('Abra o caixa no início do dia, lance entradas, saídas e vales aqui e encerre no fim do expediente. "Ver Dia" abre o caixa completo.');
+ const reload=()=>{apCashDrawerRender();toast('Caixa atualizado.')};$('#cxdReload').onclick=reload;$('#cxdReload2').onclick=reload;
+ $('#cxdViewDay').onclick=()=>{apCashDrawerToggle(false);state.cashDate=date;routeTo('caixa')};
+ $('#cxdDetails').onclick=()=>openCashReportModal(date,date);
+ $('#newEntry').onclick=()=>cashModal('entry');$('#newExpense').onclick=()=>cashModal('expense');$('#newVale')?.addEventListener('click',cashValeModal);
+ $('#cxdNewOrder').onclick=()=>orderModal();
+ const s=$('#cxdSearch');s.oninput=()=>{state.cxdSearch=s.value;const pos=s.selectionStart;apCashDrawerRender();const n=$('#cxdSearch');n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}};
+ $$('[data-cxd-sort]').forEach(b=>b.onclick=()=>{const k=b.dataset.cxdSort,cur=state.cxdSort||{key:'createdAt',dir:-1};state.cxdSort={key:k,dir:cur.key===k?-cur.dir:1};apCashDrawerRender()});
+ bindCashDeleteButtons();
+}
+function apCashEditOpening(){
+ const ses=activeCashSession();if(!ses||!canManageCash())return;
+ openModal(`<h2>Valor inicial do caixa</h2><form id="cxdOpenForm" class="modal-form"><label class="field full">Valor inicial<input id="cxdOpening" type="number" min="0" step="0.01" value="${Number(ses.openingAmount||0)}" required></label><div class="full"><button class="btn btn-primary btn-block">Salvar</button></div></form>`);
+ $('#cxdOpenForm').onsubmit=e=>{e.preventDefault();const v=Number($('#cxdOpening').value||0);if(!(v>=0))return;tenant().cashSession.openingAmount=v;saveAccount();closeModal();toast('Valor inicial atualizado.');renderCash()};
+}
+Object.assign(AP_ICONS,{
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ checkMark:'<path d="M20 6 9 17l-5-5"/>',
+ up:'<path d="M12 19V5M5 12l7-7 7 7"/>',
+ down:'<path d="M12 5v14M19 12l-7 7-7-7"/>'
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&apCashDrawerIsOpen()&&$('#modal')?.classList.contains('hidden'))apCashDrawerToggle(false)});
+if(typeof routeTo==='function'&&!window._cxdRouteWrapped){const original=routeTo;window._cxdRouteWrapped=true;routeTo=function(){if(apCashDrawerIsOpen())apCashDrawerToggle(false);return original.apply(this,arguments)}}
+function apFloatingCash(){const b=$('#apCashTab');if(b&&!b._cxd){b._cxd=true;b.title='Abrir o caixa';b.onclick=()=>apCashDrawerToggle(true)}}
+const _apFloatingOrig=apFloating;apFloating=function(){_apFloatingOrig();apFloatingCash()};
+try{apFloatingCash();if(state.route==='caixa'&&state.account?.tenant&&$('#content'))renderCashPage()}catch(err){console.error('Caixa novo:',err)}
