@@ -1,5 +1,5 @@
 /**
- * BarbeOne — visual profissional (agenda em colunas por profissional, ícones do menu e marca).
+ * BarbeOne — visual profissional: barra azul, menu com submenus e agenda em colunas por profissional.
  * Carregado depois dos módulos js/*.js: as funções declaradas aqui substituem as da agenda antiga.
  */
 const AP_ICONS={
@@ -50,38 +50,121 @@ const AP_ICONS={
 };
 function apIcon(name,cls=''){return `<svg class="ap-ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AP_ICONS[name]||AP_ICONS.info}</svg>`}
 
-/* ---------- menu e marca ---------- */
-const AP_NAV_ICONS={agenda:'calendar',clientes:'users',comandas:'receipt',caixa:'cash',dashboard:'chart',profissionais:'users',servicos:'scissors',produtos:'bottle',estoque:'box',despesas:'trendDown',comissoes:'percent',metas:'target',relatorios:'report','ia-recepcionista':'bot',lembretes:'bell',pacotes:'gift',categorias:'tag',clube:'star',cupons:'ticket',assinaturas:'repeat',mensagens:'mail',promocoes:'megaphone',satisfacao:'smile',analitico:'pie',crescimento:'trendUp',folha:'wallet',planos:'card',suporte:'headset',configuracoes:'settings'};
-if(typeof NAV!=='undefined')NAV.forEach(item=>{if(AP_NAV_ICONS[item[0]])item[1]=apIcon(AP_NAV_ICONS[item[0]])});
-function apBrandWordmark(){document.querySelectorAll('.brand > span, .barbeone-fixed-row strong, .logo > span').forEach(el=>{if(el.textContent.trim()==='BarbeOne'&&!el.querySelector('.bo-one'))el.innerHTML='Barbe<span class="bo-one">One</span>'})}
+Object.assign(AP_ICONS,{
+ menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+ barcode:'<path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14"/>',
+ dollar:'<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+ clipboard:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 11h8M8 15h6"/>',
+ userPlus:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+ search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ printer:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+ chat:'<path d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3 21l1.4-5.1A8.5 8.5 0 1 1 21 12Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/>',
+ gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+ help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+ book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+ register:'<rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V4h10v6M7 14h2M11 14h2M15 14h2M7 17h10"/>',
+ caretDown:'<path d="m6 9 6 6 6-6"/>',
+ logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'
+});
 
-/* ---------- agenda ---------- */
-const AP_ROW=32,AP_STEP=15;
+/* ================= MENU LATERAL ================= */
+const AP_MENU=[
+ {route:'agenda',icon:'calendar',label:'Agenda'},
+ {label:'Cadastros',icon:'users',routes:['clientes','profissionais','servicos','produtos','estoque','categorias','pacotes']},
+ {label:'Comandas',icon:'receipt',routes:['comandas','caixa']},
+ {label:'Financeiro',icon:'dollar',routes:['despesas','comissoes','folha','assinaturas']},
+ {route:'dashboard',icon:'gauge',label:'Dashboard',badge:'NOVO'},
+ {label:'Relatórios',icon:'chart',routes:['relatorios','analitico','crescimento','metas','satisfacao']},
+ {label:'Configurações',icon:'settings',routes:['configuracoes','ia-recepcionista','lembretes','mensagens','promocoes','cupons','clube','planos']},
+ {route:'suporte',icon:'help',label:'Ajuda'}
+];
+window._apOpenGroups=window._apOpenGroups||new Set();
+function apNavLabel(r){return (NAV.find(n=>n[0]===r)||[])[2]||r}
+function renderNav(){
+ const menu=$('#navMenu');if(!menu)return;
+ const listed=new Set(AP_MENU.flatMap(g=>g.routes||[g.route]));
+ const extra=NAV.map(n=>n[0]).filter(r=>!listed.has(r)&&canRoute(r));
+ const html=AP_MENU.map((g,gi)=>{
+  if(g.route){if(!canRoute(g.route))return '';return `<button class="ap-nav-item ${state.route===g.route?'active':''}" data-route="${g.route}">${apIcon(g.icon)}<span>${g.label}</span>${g.badge?`<em class="ap-new">${g.badge}</em>`:''}${state.route===g.route?apIcon('right','ap-nav-chev'):''}</button>`}
+  const routes=[...g.routes,...(g.label==='Configurações'?extra:[])].filter(r=>canRoute(r));if(!routes.length)return '';
+  const hasActive=routes.includes(state.route);if(hasActive)window._apOpenGroups.add(gi);const open=window._apOpenGroups.has(gi);
+  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${routes.map(r=>`<button class="ap-nav-subitem ${state.route===r?'active':''}" data-route="${r}">${apNavLabel(r)}</button>`).join('')}</div></div>`;
+ }).join('');
+ menu.innerHTML=html;
+ $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
+ $$('#navMenu [data-ap-group]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.apGroup);window._apOpenGroups.has(i)?window._apOpenGroups.delete(i):window._apOpenGroups.add(i);renderNav()});
+ apSidebarBrand();
+}
+function apSidebarBrand(){
+ const head=$('#sidebar .sidebar-head');if(!head||!state.account?.tenant)return;
+ let box=$('#apShopBrand');if(!box){box=document.createElement('div');box.id='apShopBrand';head.after(box)}
+ const t=tenant();let b={};try{b=normalizeBranding()}catch(_){}
+ const label=(b.displayName||'').trim()||t.name||'Minha barbearia',src=b.enabled&&typeof brandLogoSrc==='function'?brandLogoSrc(b):'';
+ box.innerHTML=`<div class="ap-shop-logo">${src?`<img src="${esc(src)}" alt="Logo ${esc(label)}">`:`<span class="ap-shop-initials">${esc(typeof brandInitials==='function'?brandInitials(label):apInitials(label))}</span>`}</div><button class="ap-shop-name" type="button" ${isOwner()?'data-ap-shop-settings':''} title="${isOwner()?'Personalizar logo e nome':esc(label)}"><span>${esc(label)}</span>${apIcon('caretDown')}</button>${!src&&isOwner()?'<button class="ap-shop-add" type="button" data-ap-shop-settings>Adicionar a logo da barbearia</button>':''}`;
+ $$('[data-ap-shop-settings]').forEach(x=>x.onclick=()=>routeTo('configuracoes'));
+}
+
+/* ================= BARRA SUPERIOR ================= */
+function apRenderTop(){
+ const bar=$('#appView .topbar');if(!bar||!state.account?.tenant)return;
+ let top=$('#apTop');if(!top){top=document.createElement('div');top.id='apTop';bar.prepend(top)}
+ const t=tenant(),a=actor(),onAgenda=state.route==='agenda',barber=isBarber();
+ const pros=(t.professionals||[]).filter(p=>p.active!==false),sel=state.agendaProfessionalFilter||'';
+ const today=(t.appointments||[]).filter(x=>x.date===todayISO()&&x.status==='scheduled'&&(!barber||x.professionalId===a.professionalId)).length;
+ const waiting=(t.waitingList||[]).filter(w=>w.status!=='scheduled').length;
+ const icon=(route,name,title,badge,id)=>(!route||canRoute(route))?`<button class="ap-top-ico" ${id?`id="${id}"`:`data-ap-top="${route}"`} title="${title}" aria-label="${title}">${apIcon(name)}${badge?`<em>${badge>99?'99+':badge}</em>`:''}</button>`:'';
+ top.innerHTML=`<div class="ap-top-brand"><img src="barbeone-logo.svg" alt=""><b>Barbe<span>One</span></b></div>
+  <button class="ap-top-ico ap-top-menu" id="apMenuBtn" title="Mostrar/ocultar menu" aria-label="Menu">${apIcon('menu')}</button>
+  ${canRoute('clube')?`<button class="ap-top-ico" data-ap-top="clube" title="Fidelidade" aria-label="Fidelidade">${apIcon('star')}</button>`:''}
+  ${onAgenda&&!barber?`<label class="ap-top-pros"><span>Profissionais:</span><select id="apTopPros">${`<option value="">${pros.length} profissiona${pros.length===1?'l selecionado':'is selecionados'}</option>`}${pros.map(p=>`<option value="${p.id}" ${sel===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:`<b class="ap-top-title">${esc($('#pageTitle')?.textContent||'')}</b>`}
+  <div class="ap-top-right">
+   ${icon(null,'search','Buscar cliente',0,'apTopSearch')}
+   ${icon('estoque','barcode','Estoque')}
+   <span class="ap-top-sep"></span>
+   ${icon('caixa','dollar','Caixa')}
+   ${icon('comandas','clipboard','Comandas')}
+   ${icon('agenda','calendar','Agendamentos de hoje a confirmar',today)}
+   ${icon('mensagens','mail','Mensagens')}
+   ${icon('clientes','userPlus','Clientes',waiting?0:0)}
+   <span class="ap-top-sep"></span>
+   <div class="ap-top-user"><button id="apUserBtn" type="button" aria-label="Menu do usuário"><span class="ap-top-avatar">${esc(apInitials(a.name||'BO'))}</span>${apIcon('caretDown')}</button>
+    <div class="ap-user-menu hidden" id="apUserMenu"><div class="ap-user-head"><b>${esc(a.name||'Usuário')}</b><span>${esc(typeof accessRoleLabel==='function'?accessRoleLabel(a.role):'')}</span></div>${canRoute('configuracoes')?'<button data-ap-top="configuracoes">'+apIcon('settings')+'Configurações</button>':''}${canRoute('planos')?'<button data-ap-top="planos">'+apIcon('card')+'Planos</button>':''}<button id="apLogout">${apIcon('logout')}Sair</button></div>
+   </div>
+  </div>`;
+ $$('#apTop [data-ap-top]').forEach(b=>b.onclick=()=>{$('#apUserMenu')?.classList.add('hidden');routeTo(b.dataset.apTop)});
+ $('#apTopSearch')?.addEventListener('click',()=>{if(typeof quickClientSearchModal==='function')quickClientSearchModal();else $('#globalClientSearch')?.click()});
+ $('#apMenuBtn').onclick=()=>{if(window.innerWidth<=900)$('#sidebar')?.classList.toggle('open');else document.body.classList.toggle('ap-collapsed')};
+ $('#apUserBtn').onclick=e=>{e.stopPropagation();$('#apUserMenu').classList.toggle('hidden')};
+ $('#apLogout').onclick=()=>$('#logoutBtn')?.click();
+ $('#apTopPros')?.addEventListener('change',e=>{state.agendaProfessionalFilter=e.target.value;renderAgenda()});
+ apFloating();
+}
+document.addEventListener('click',()=>$('#apUserMenu')?.classList.add('hidden'));
+function apFloating(){
+ const app=$('#appView');if(!app)return;
+ if(!$('#apCashTab')&&canRoute('caixa')){const b=document.createElement('button');b.id='apCashTab';b.type='button';b.title='Abrir o caixa';b.innerHTML=`${apIcon('register')}<span>Caixa</span>`;b.onclick=()=>{state.cashDate=state.agendaDate||todayISO();routeTo('caixa')};app.appendChild(b)}
+ if(!$('#apChatBtn')&&canRoute('suporte')){const b=document.createElement('button');b.id='apChatBtn';b.type='button';b.title='Ajuda e suporte';b.setAttribute('aria-label','Ajuda e suporte');b.innerHTML=apIcon('chat');b.onclick=()=>routeTo('suporte');app.appendChild(b)}
+}
+
+/* ================= AGENDA ================= */
+const AP_ROW=26,AP_STEP=15;
+const AP_MONTHS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 function apCap(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
+function apTitleDate(iso){const d=new Date(iso+'T12:00:00');return `${apCap(d.toLocaleDateString('pt-BR',{weekday:'long'}))}, ${String(d.getDate()).padStart(2,'0')}/${AP_MONTHS[d.getMonth()]}/${d.getFullYear()}`}
 function apLongDate(iso){return apCap(new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}
 function apNowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()}
 function apInitials(name){return String(name||'?').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?'}
-function apHue(s){let h=0;for(const ch of String(s||''))h=(h*31+ch.charCodeAt(0))%360;return h}
 function apStatus(a){
- if(a.status==='cancelled')return {key:'cancelled',label:'Cancelado',icon:'x'};
- if(a.status==='noshow')return {key:'noshow',label:'Não compareceu',icon:'x'};
- if(a.status==='done')return {key:'done',label:'Concluído',icon:'check'};
+ if(a.status==='cancelled')return {key:'cancelled',label:'Cancelado'};
+ if(a.status==='noshow')return {key:'noshow',label:'Não compareceu'};
  const order=(tenant().orders||[]).find(o=>o.appointmentId===a.id);
- if(order&&orderState(order)==='closed')return {key:'done',label:'Concluído',icon:'check'};
- if(a.type==='walkin')return {key:'walkin',label:'Encaixe',icon:'bolt'};
- if(appointmentConfirmationStatus(a)==='confirmed')return {key:'confirmed',label:'Confirmado',icon:'calendarCheck'};
- return {key:'pending',label:'Pendente',icon:'calendar'};
+ if(a.status==='done'||(order&&orderState(order)==='closed'))return {key:'done',label:'Concluído'};
+ if(a.type==='walkin')return {key:'walkin',label:'Encaixe'};
+ if(appointmentConfirmationStatus(a)==='confirmed')return {key:'confirmed',label:'Confirmado'};
+ return {key:'pending',label:'Aguardando confirmação'};
 }
 function apWhatsLink(phone){const n=typeof normalizePhone==='function'?normalizePhone(phone):String(phone||'').replace(/\D/g,'');if(n.length<10)return '';return `https://wa.me/${n.length<=11?'55'+n:n}`}
-function apProStatus(p,list,date,open,close){
- const t=tenant();
- if(date!==todayISO()){const n=list.filter(a=>a.professionalId===p.id&&a.status!=='cancelled').length;return {cls:'muted',label:`${n} agendamento${n===1?'':'s'}`}}
- const now=apNowMin();
- if(now<open||now>=close)return {cls:'muted',label:'Fora do expediente'};
- if((t.blockedSlots||[]).some(b=>b.professionalId===p.id&&b.date===date&&now>=timeToMin(b.start)&&now<timeToMin(b.end)))return {cls:'muted',label:'Bloqueado'};
- if(list.some(a=>a.professionalId===p.id&&!['cancelled','noshow','done'].includes(a.status)&&now>=timeToMin(a.time)&&now<timeToMin(a.time)+serviceDuration(a.serviceId)))return {cls:'busy',label:'Em atendimento'};
- return {cls:'ok',label:'Disponível'};
-}
+function apGo(date){state.agendaDate=date||todayISO();const done=()=>renderAgenda();if(CLOUD_MODE&&typeof refreshAppointmentsFromCloud==='function')refreshAppointmentsFromCloud(false).then(done,done);else done()}
 
 function renderAgenda(){
  const t=tenant(),barber=isBarber(),allPros=barber?t.professionals.filter(p=>p.id===actor().professionalId&&p.active!==false):t.professionals.filter(p=>p.active!==false),date=state.agendaDate;
@@ -89,119 +172,114 @@ function renderAgenda(){
  const proFilter=state.agendaProfessionalFilter||'',catFilter=state.agendaCategoryFilter||'';
  const pros=proFilter?allPros.filter(p=>p.id===proFilter):allPros;
  const list=t.appointments.filter(a=>a.date===date&&(!barber||a.professionalId===actor().professionalId)&&(!proFilter||a.professionalId===proFilter)&&(!catFilter||t.services.find(s=>s.id===a.serviceId)?.categoryId===catFilter));
- const active=list.filter(a=>a.status!=='cancelled');
- const confirmed=active.filter(a=>a.status==='done'||appointmentConfirmationStatus(a)==='confirmed').length;
- const pending=active.filter(a=>a.status==='scheduled'&&appointmentConfirmationStatus(a)!=='confirmed').length;
- const view=state.agendaView||'day';
- const cats=t.serviceCategories||[];
- const tools=`<div class="ap-icon-tools">${canCreateAppointment()?`<button class="ap-icon-btn" id="refreshAgendaCloud" title="Atualizar agenda" aria-label="Atualizar agenda">${apIcon('refresh')}</button><button class="ap-icon-btn" id="agendaReminders" title="Lembretes" aria-label="Lembretes">${apIcon('bell')}</button>`:''}${isOwner()&&t.settings?.allowOnlineBooking?`<button class="ap-icon-btn" id="copyOnlineBooking" title="Copiar link de agendamento online" aria-label="Copiar link de agendamento online">${apIcon('link')}</button>`:''}</div>`;
- const createBtns=canCreateAppointment()?`<button class="ap-btn ap-btn-walkin" id="newWalkIn">${apIcon('plus')}Encaixe</button><button class="ap-btn ap-btn-primary" id="newAppointment">${apIcon('plus')}Agendamento</button>`:'';
+ const view=state.agendaView||'day',cat=(t.serviceCategories||[]).find(c=>c.id===catFilter);
  $('#content').innerHTML=`${barber?'<div class="access-banner"><div><b>Minha agenda</b><span>Você vê somente seus horários. Clique no atendimento para abrir a comanda.</span></div></div>':''}
- <div class="ap-toolbar">
-  <div class="ap-nav">
-   <button class="ap-square" id="prevDay" aria-label="Dia anterior">${apIcon('left')}</button>
-   <button class="ap-square" id="nextDay" aria-label="Próximo dia">${apIcon('right')}</button>
-   <button class="ap-btn ap-btn-light" id="agendaToday">Hoje</button>
-   <div class="ap-date-wrap">
-    <button class="ap-date" id="agendaDatePick" type="button">${apIcon('calendar')}<span><b>${apLongDate(date)}</b><small>${active.length} atendimento${active.length===1?'':'s'} · ${confirmed} confirmado${confirmed===1?'':'s'} · ${pending} pendente${pending===1?'':'s'}</small></span></button>
-    <input class="ap-date-native" id="agendaDate" type="date" value="${date}" aria-label="Escolher data" tabindex="-1">
+ <div class="ap-layout ${barber?'ap-no-side':''}">
+  <section class="ap-main">
+   <div class="ap-toolbar">
+    <div class="ap-tb-left"><button class="ap-dark-btn" id="prevDay" aria-label="Anterior">${apIcon('left')}</button><button class="ap-dark-btn" id="nextDay" aria-label="Próximo">${apIcon('right')}</button><button class="ap-light-btn" id="agendaToday">Hoje</button>${canCreateAppointment()?`<button class="ap-walkin-btn" id="newWalkIn">${apIcon('plus')}Encaixe</button>`:''}</div>
+    <div class="ap-tb-center"><button class="ap-title" id="agendaDatePick" type="button" title="Escolher data">${apTitleDate(date)}</button><input class="ap-date-native" id="agendaDate" type="date" value="${date}" tabindex="-1" aria-label="Escolher data">${cat?`<button class="ap-cat-pill" id="apClearCat" title="Remover filtro">${esc(cat.name)} ✕</button>`:''}</div>
+    <div class="ap-tb-right"><div class="ap-seg"><button class="${view==='day'?'on':''}" data-agenda-view="day">Dia</button><button class="${view==='week'?'on':''}" data-agenda-view="week">Semana</button><button class="${view==='month'?'on':''}" data-agenda-view="month">Mês</button></div><button class="ap-dark-btn" id="apPrint" title="Imprimir agenda" aria-label="Imprimir agenda">${apIcon('printer')}</button><button class="ap-dark-btn" id="refreshAgendaCloud" title="Atualizar agenda" aria-label="Atualizar agenda">${apIcon('refresh')}</button></div>
    </div>
-  </div>
-  <div class="ap-tools">
-   <div class="ap-seg" role="tablist"><button class="${view==='day'?'on':''}" data-agenda-view="day">Dia</button><button class="${view==='week'?'on':''}" data-agenda-view="week">Semana</button><button class="${view==='month'?'on':''}" data-agenda-view="month">Mês</button></div>
-   ${!barber?`<select id="agendaProFilter" class="ap-select" aria-label="Profissional"><option value="">${allPros.length} profissiona${allPros.length===1?'l':'is'}</option>${allPros.map(p=>`<option value="${p.id}" ${proFilter===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:''}
-   ${cats.length?`<select id="agendaCatFilter" class="ap-select" aria-label="Categoria"><option value="">Todas as categorias</option>${cats.map(c=>`<option value="${c.id}" ${catFilter===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
-   ${tools}${createBtns}
-  </div>
- </div>
- <div class="ap-layout ${barber?'ap-no-side':''}"><section class="ap-main">${!pros.length?`<div class="ap-empty">${apIcon('users')}<strong>${barber?'Seu acesso não está ligado a um profissional ativo':'Cadastre sua equipe primeiro'}</strong><span>${barber?'Peça ao proprietário para revisar seu cadastro.':'A agenda mostra uma coluna para cada profissional ativo.'}</span>${!barber?'<button class="ap-btn ap-btn-primary" data-route="profissionais">Cadastrar profissional</button>':''}</div>`:view==='day'?agendaGrid(pros,list):view==='week'?agendaWeek(pros):agendaMonth(pros)}</section>${!barber?agendaSidePanel():''}</div>`;
- $('#refreshAgendaCloud')?.addEventListener('click',async()=>{const btn=$('#refreshAgendaCloud');if(btn){btn.disabled=true;btn.classList.add('spin')}try{const total=await refreshAppointmentsFromCloud(false);renderAgenda();const dayCount=(tenant().appointments||[]).filter(a=>a.date===state.agendaDate).length;toast(`Agenda atualizada: ${dayCount} agendamento(s) neste dia · ${total} no total.`)}catch(err){console.error('Falha ao atualizar agenda:',err);toast(`Erro ao atualizar agenda: ${String(err?.message||err).slice(0,140)}`)}finally{if(btn){btn.disabled=false;btn.classList.remove('spin')}}});
- $('#newAppointment')?.addEventListener('click',()=>appointmentModal());$('#newWalkIn')?.addEventListener('click',()=>walkInModal());$('#agendaReminders')?.addEventListener('click',()=>routeTo('lembretes'));
- $('#copyOnlineBooking')?.addEventListener('click',async()=>{const link=onlineBookingLink();try{await navigator.clipboard.writeText(link);toast('Link de agendamento copiado.')}catch(_){prompt('Copie o link de agendamento:',link)}});
- const goDate=async v=>{state.agendaDate=v||todayISO();if(CLOUD_MODE&&typeof refreshAppointmentsFromCloud==='function')await refreshAppointmentsFromCloud(false);renderAgenda()};
- $('#agendaDate').onchange=e=>goDate(e.target.value);
+   ${!pros.length?`<div class="ap-empty">${apIcon('users')}<strong>${barber?'Seu acesso não está ligado a um profissional ativo':'Cadastre sua equipe primeiro'}</strong><span>${barber?'Peça ao proprietário para revisar seu cadastro.':'A agenda mostra uma coluna para cada profissional ativo.'}</span>${!barber?'<button class="ap-light-btn" data-route="profissionais">Cadastrar profissional</button>':''}</div>`:view==='day'?agendaGrid(pros,list,allPros):view==='week'?`<div class="ap-other-view">${agendaWeek(pros)}</div>`:`<div class="ap-other-view">${agendaMonth(pros)}</div>`}
+  </section>
+  ${!barber?agendaSidePanel():''}
+ </div>`;
+ $('#refreshAgendaCloud').onclick=async()=>{const btn=$('#refreshAgendaCloud');btn.disabled=true;btn.classList.add('spin');try{const total=await refreshAppointmentsFromCloud(false);renderAgenda();toast(`Agenda atualizada: ${(tenant().appointments||[]).filter(a=>a.date===state.agendaDate).length} agendamento(s) neste dia · ${total} no total.`)}catch(err){console.error(err);toast(`Erro ao atualizar agenda: ${String(err?.message||err).slice(0,140)}`)}finally{btn.disabled=false;btn.classList.remove('spin')}};
+ $('#newAppointment')?.addEventListener('click',()=>appointmentModal());$('#newWalkIn')?.addEventListener('click',()=>walkInModal());
+ $('#agendaDate').onchange=e=>apGo(e.target.value);
  $('#agendaDatePick').onclick=()=>{const i=$('#agendaDate');try{i.showPicker()}catch(_){i.focus();i.click()}};
- $('#prevDay').onclick=()=>moveAgenda(view==='week'?-7:-1);$('#nextDay').onclick=()=>moveAgenda(view==='week'?7:1);$('#agendaToday').onclick=()=>goDate(todayISO());
+ $('#prevDay').onclick=()=>moveAgenda(view==='week'?-7:view==='month'?-30:-1);$('#nextDay').onclick=()=>moveAgenda(view==='week'?7:view==='month'?30:1);$('#agendaToday').onclick=()=>apGo(todayISO());
+ $('#apPrint').onclick=()=>window.print();
+ $('#apClearCat')?.addEventListener('click',()=>{state.agendaCategoryFilter='';renderAgenda()});
  $$('[data-agenda-view]').forEach(b=>b.onclick=()=>{state.agendaView=b.dataset.agendaView;renderAgenda()});
- $('#agendaProFilter')?.addEventListener('change',e=>{state.agendaProfessionalFilter=e.target.value;renderAgenda()});$('#agendaCatFilter')?.addEventListener('change',e=>{state.agendaCategoryFilter=e.target.value;renderAgenda()});
  $$('#content [data-route]').forEach(b=>b.onclick=()=>routeTo(b.dataset.route));
- $$('[data-ap-month]').forEach(b=>b.onclick=()=>{const d=new Date(state.agendaDate+'T12:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+Number(b.dataset.apMonth));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));goDate(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)});
- $('#freeSlotsBtn')?.addEventListener('click',apFreeSlotsModal);
+ bindAgendaInteractions();
  $$('[data-ap-wa]').forEach(a=>a.addEventListener('click',e=>e.stopPropagation()));
- bindAgendaInteractions();if(typeof bindAgendaCashQuickPanel==='function')bindAgendaCashQuickPanel();
- apScrollToNow();apBrandWordmark();
+ apScrollToStart();apRenderTop();
 }
-
 function apRange(list,pros){
  const t=tenant(),open=timeToMin(t.openTime||'08:00'),close=timeToMin(t.closeTime||'20:00');
  let first=open,last=close;
  list.filter(a=>pros.some(p=>p.id===a.professionalId)).forEach(a=>{const s=timeToMin(a.time);first=Math.min(first,s);last=Math.max(last,s+serviceDuration(a.serviceId))});
- const start=Math.max(0,Math.floor((first-60)/60)*60),end=Math.min(1440,Math.ceil((last+60)/60)*60);
- return {open,close,start,end};
+ return {open,close,start:Math.max(0,Math.floor((first-60)/60)*60),end:Math.min(1440,Math.ceil((last+60)/60)*60)};
 }
-function agendaGrid(pros,list){
- const t=tenant(),date=state.agendaDate,{open,close,start,end}=apRange(list,pros),rows=Math.max(1,(end-start)/AP_STEP),height=rows*AP_ROW;
+function agendaGrid(pros,list,allPros){
+ const t=tenant(),date=state.agendaDate,{open,close,start,end}=apRange(list,pros),rows=(end-start)/AP_STEP,height=rows*AP_ROW;
  const times=[];for(let m=start;m<end;m+=AP_STEP)times.push(m);
- const y=m=>((m-start)/AP_STEP)*AP_ROW;
- const isToday=date===todayISO(),now=apNowMin(),showNow=isToday&&now>=start&&now<end;
- const timeCol=`<div class="ap-times" style="height:${height}px">${times.map(m=>`<div class="ap-time ${m%60===0?'hour':''}" style="top:${y(m)}px">${minToTime(m)}</div>`).join('')}${showNow?`<div class="ap-now-pill" style="top:${y(now)}px">${minToTime(now)}</div>`:''}</div>`;
+ const y=m=>((m-start)/AP_STEP)*AP_ROW,isToday=date===todayISO(),now=apNowMin(),showNow=isToday&&now>=start&&now<end;
+ const num=p=>String(((allPros||pros).findIndex(x=>x.id===p.id))+1).padStart(2,'0');
+ const headCells=pros.map(p=>`<div class="ap-ph" title="${esc(p.name)}"><b>${num(p)} ${esc(String(p.name).toUpperCase())}</b><span>${esc(String(p.role||'Barbeiro').toUpperCase())}</span></div>`).join('');
+ const timeCol=`<div class="ap-times" style="height:${height}px">${times.map(m=>`<div class="ap-time" style="top:${y(m)}px">${minToTime(m)}</div>`).join('')}</div>`;
  const cols=pros.map(p=>{
   const blocks=(t.blockedSlots||[]).filter(b=>b.professionalId===p.id&&b.date===date);
-  const slots=times.map(m=>{const off=m<open||m>=close,blocked=blocks.some(b=>m>=timeToMin(b.start)&&m<timeToMin(b.end)),past=isToday&&m+AP_STEP<=now,clickable=canCreateAppointment()&&!off&&!blocked;return `<div class="ap-slot ${m%60===0?'hour':''} ${clickable?'can-book':''} ${past?'past':''}" style="top:${y(m)}px;height:${AP_ROW}px" ${clickable?`data-slot-pro="${p.id}" data-slot-time="${minToTime(m)}" data-slot-date="${date}" role="button" tabindex="0" aria-label="Agendar ${minToTime(m)} com ${esc(p.name)}"`:''}>${clickable?`<span class="ap-slot-hint">${apIcon('plus')} ${minToTime(m)}</span>`:''}</div>`}).join('');
-  const offTop=open>start?`<div class="ap-off" style="top:0;height:${y(open)}px"><span>Fora do expediente</span></div>`:'';
-  const offBottom=close<end?`<div class="ap-off" style="top:${y(close)}px;height:${height-y(close)}px"><span>Fora do expediente</span></div>`:'';
-  const blockHtml=blocks.map(b=>{const s=Math.max(start,timeToMin(b.start)),e=Math.min(end,timeToMin(b.end));if(e<=s)return '';return `<div class="ap-block" style="top:${y(s)+2}px;height:${y(e)-y(s)-4}px">${apIcon('lock')}<b>Bloqueado</b><span>${esc(b.start)} – ${esc(b.end)}</span>${b.reason?`<small>${esc(b.reason)}</small>`:''}</div>`}).join('');
-  const cards=list.filter(a=>a.professionalId===p.id).sort((a,b)=>(a.status==='cancelled')-(b.status==='cancelled')).map(a=>{const s=timeToMin(a.time),d=Math.max(AP_STEP,serviceDuration(a.serviceId));return appointmentTimelineCard(a,y(s),(d/AP_STEP)*AP_ROW)}).join('');
-  return `<div class="ap-col" style="height:${height}px">${slots}${offTop}${offBottom}${blockHtml}${cards}</div>`;
+  const slots=times.map(m=>{const off=m<open||m>=close,blocked=blocks.some(b=>m>=timeToMin(b.start)&&m<timeToMin(b.end)),clickable=!off&&!blocked&&(canCreateAppointment()||canManageAgendaBlocks());return `<div class="ap-slot ${clickable?'can-book':''}" style="top:${y(m)}px" ${clickable?`data-slot-pro="${p.id}" data-slot-time="${minToTime(m)}" data-slot-date="${date}" role="button" tabindex="0" aria-label="${minToTime(m)} com ${esc(p.name)}"`:''}><span class="ap-slot-hint">${minToTime(m)}</span></div>`}).join('');
+  const offs=[open>start?`<div class="ap-off" style="top:0;height:${y(open)}px"><span>00:00 - ${minToTime(open)}</span></div>`:'',close<end?`<div class="ap-off" style="top:${y(close)}px;height:${height-y(close)}px"><span>${minToTime(close)} - 23:59</span></div>`:''].join('');
+  const blockHtml=blocks.map(b=>{const s=Math.max(start,timeToMin(b.start)),e=Math.min(end,timeToMin(b.end));if(e<=s)return '';const lunch=/almo|intervalo|pausa/i.test(b.reason||'');return `<div class="ap-block ${lunch?'lunch':''}" data-ap-block="${b.id}" style="top:${y(s)+1}px;height:${y(e)-y(s)-2}px" title="${esc(b.reason||'Horário bloqueado')}"><span>${esc(b.start)} - ${esc(b.end)}</span>${lunch?`<small>${esc(b.reason)}</small>`:`<b>BLOQUEADO</b>${b.reason?`<small>${esc(b.reason)}</small>`:''}`}</div>`}).join('');
+  const cards=list.filter(a=>a.professionalId===p.id).sort((a,b)=>(a.status==='cancelled')-(b.status==='cancelled')).map(a=>appointmentTimelineCard(a,y(timeToMin(a.time)),(Math.max(AP_STEP,serviceDuration(a.serviceId))/AP_STEP)*AP_ROW)).join('');
+  return `<div class="ap-col" style="height:${height}px">${slots}${offs}${blockHtml}${cards}</div>`;
  }).join('');
- const heads=pros.map(p=>{const st=apProStatus(p,list,date,open,close),hue=apHue(p.name);return `<div class="ap-pro"><span class="ap-avatar" style="--h:${hue}">${p.photo?`<img src="${esc(p.photo)}" alt="">`:esc(apInitials(p.name))}</span><div><b title="${esc(p.name)}">${esc(p.name)}</b><span class="ap-pro-st ${st.cls}"><i></i>${st.label}</span></div></div>`}).join('');
- return `<div class="ap-board" id="apBoard" style="--cols:${pros.length}"><div class="ap-head"><div class="ap-corner">${apIcon('clock')}Horário</div>${heads}</div><div class="ap-body">${timeCol}${cols}${showNow?`<div class="ap-now-line" style="top:${y(now)}px"></div>`:''}</div></div>`;
+ return `<div class="ap-board ${state.apBlockMode?'block-mode':''}" id="apBoard" style="--cols:${pros.length}">
+  <div class="ap-row ap-head"><div class="ap-corner">Horário</div>${headCells}</div>
+  <div class="ap-row ap-body">${timeCol}${cols}${showNow?`<div class="ap-now-line" style="top:${y(now)}px"><em>${minToTime(now)}</em></div>`:''}</div>
+  <div class="ap-row ap-foot"><div class="ap-corner">Horário</div>${headCells}</div>
+ </div>`;
 }
 function appointmentTimelineCard(a,top,height){
  const t=tenant(),c=t.clients.find(x=>x.id===a.clientId),s=t.services.find(x=>x.id===a.serviceId),st=apStatus(a),end=minToTime(timeToMin(a.time)+serviceDuration(a.serviceId));
  const order=(t.orders||[]).find(o=>o.appointmentId===a.id),os=order?orderState(order):'';
- const chip=os==='open'?'<span class="ap-chip ap-chip-cash">No caixa</span>':os==='closed'?'<span class="ap-chip ap-chip-paid">Pago</span>':'';
+ const chip=os==='open'?'<i class="ap-chip">NO CAIXA</i>':os==='closed'?'<i class="ap-chip">PAGO</i>':st.key==='walkin'?'<i class="ap-chip">ENCAIXE</i>':'';
  const name=a.clientName||c?.name||'Cliente',phone=a.clientPhone||c?.phone||'',wa=apWhatsLink(phone);
- const h=Math.max(22,height-4),size=h<50?'xs':h<84?'s':'';
- const subscriber=typeof clubSubscriberButton==='function'?clubSubscriberButton(c?.id||a.clientId):'';
- return `<div class="ap-card s-${st.key} ${size?'sz-'+size:''}" data-appt="${a.id}" style="top:${top+2}px;height:${h}px" title="${esc(name)} · ${esc(s?.name||'Serviço')} · ${a.time}–${end}">
-  <div class="ap-card-status">${apIcon(st.icon)}<span>${st.label}</span>${chip}</div>
-  <b class="ap-card-name">${esc(name)}${subscriber}</b>
-  <span class="ap-card-service">${esc(s?.name||'Serviço')}</span>
-  <div class="ap-card-foot"><span>${apIcon('clock')}${a.time} – ${end}</span>${wa?`<a class="ap-wa" data-ap-wa href="${wa}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp" aria-label="WhatsApp de ${esc(name)}">${apIcon('whatsapp')}</a>`:''}</div>
+ const h=Math.max(22,height-2),size=h<36?'xs':h<60?'s':'';
+ const sub=typeof clubSubscriberButton==='function'?clubSubscriberButton(c?.id||a.clientId):'';
+ const svc=String(s?.name||'Serviço').toUpperCase();
+ return `<div class="ap-card s-${st.key} ${size?'sz-'+size:''}" data-appt="${a.id}" style="top:${top+1}px;height:${h}px" title="${esc(name)} · ${esc(s?.name||'Serviço')} · ${a.time}–${end} · ${st.label}">
+  <div class="ap-card-top"><b>${a.time} - ${end}</b></div>
+  <b class="ap-card-name">${esc(String(name).toUpperCase())}${sub}</b>
+  <span class="ap-card-info">${chip}${phone?esc(phone)+' - ':''}${esc(svc)}</span>
+  ${wa?`<a class="ap-wa" data-ap-wa href="${wa}" target="_blank" rel="noopener" title="Conversar no WhatsApp" aria-label="WhatsApp de ${esc(name)}">${apIcon('whatsapp')}</a>`:''}
  </div>`;
 }
-function apScrollToNow(){const board=$('#apBoard');if(!board)return;const line=board.querySelector('.ap-now-line'),first=board.querySelector('.ap-card');const target=line?parseFloat(line.style.top)-AP_ROW*4:first?parseFloat(first.style.top)-AP_ROW*2:board.querySelector('.ap-off')?parseFloat(board.querySelector('.ap-off').style.height)-AP_ROW:0;board.scrollTop=Math.max(0,target)}
-setInterval(()=>{if(state.route==='agenda'&&(state.agendaView||'day')==='day'&&state.agendaDate===todayISO()&&!document.querySelector('.modal:not(.hidden)')){const b=$('#apBoard');if(b){const top=b.scrollTop;renderAgenda();const nb=$('#apBoard');if(nb)nb.scrollTop=top}}},60000);
-
+function apScrollToStart(){const b=$('#apBoard');if(!b)return;const line=b.querySelector('.ap-now-line'),off=b.querySelector('.ap-off');const top=line?parseFloat(line.style.top)-AP_ROW*6:off?parseFloat(off.style.height)-AP_ROW*4:0;b.scrollTop=Math.max(0,top)}
+function bindAgendaInteractions(){
+ $$('[data-slot-pro]').forEach(cell=>{const open=()=>{const pro=cell.dataset.slotPro,time=cell.dataset.slotTime,date=cell.dataset.slotDate||state.agendaDate;if(state.apBlockMode&&canManageAgendaBlocks()){blockScheduleModal();const set=(id,v)=>{const el=$(id);if(el)el.value=v};set('#bPro',pro);set('#bDate',date);set('#bStart',time);set('#bEnd',minToTime(Math.min(1439,timeToMin(time)+60)))}else if(canCreateAppointment())appointmentModal(null,{professionalId:pro,time,date})};cell.addEventListener('click',open);cell.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
+ $$('[data-club-summary]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openClubSummary(b.dataset.clubSummary)}));
+ $$('[data-appt]').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();appointmentModal(x.dataset.appt)}));
+ $$('[data-ap-block]').forEach(x=>x.addEventListener('click',()=>apBlockDetail(x.dataset.apBlock)));
+ $$('[data-agenda-date]').forEach(b=>b.onclick=()=>{if(b.closest('.ap-other-view'))state.agendaView='day';apGo(b.dataset.agendaDate)});
+ $('#apBlockMode')?.addEventListener('change',e=>{state.apBlockMode=e.target.checked;$('#apBoard')?.classList.toggle('block-mode',state.apBlockMode);if(state.apBlockMode)toast('Modo bloqueio: clique no horário que deseja bloquear.')});
+ $('#apCategories')?.addEventListener('click',apCategoriesModal);
+ $('#freeSlotsBtn')?.addEventListener('click',apFreeSlotsModal);$('#waitingListBtn')?.addEventListener('click',waitingListModal);$('#appointmentListBtn')?.addEventListener('click',appointmentListModal);
+ $('#agendaServicesBtn')?.addEventListener('click',()=>routeTo('servicos'));
+ $('#apLegendToggle')?.addEventListener('click',()=>{state.apLegendOpen=!state.apLegendOpen;$('#apLegend')?.classList.toggle('open',state.apLegendOpen);$('#apLegendToggle').textContent=state.apLegendOpen?'−':'+'});
+ $$('[data-ap-month]').forEach(b=>b.onclick=()=>{const d=new Date(state.agendaDate+'T12:00:00'),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+Number(b.dataset.apMonth));d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));apGo(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)});
+ $('#apCalToday')?.addEventListener('click',()=>apGo(todayISO()));
+}
+function apBlockDetail(id){
+ const t=tenant(),b=(t.blockedSlots||[]).find(x=>x.id===id);if(!b)return;const p=t.professionals.find(x=>x.id===b.professionalId);
+ openModal(`<h2>Horário bloqueado</h2><p><b>${esc(p?.name||'-')}</b><br>${fmtDate(b.date)} · ${esc(b.start)} – ${esc(b.end)}${b.reason?`<br>Motivo: ${esc(b.reason)}`:''}</p>${canManageAgendaBlocks()?'<button class="btn btn-outline" id="apUnblock">Desbloquear este horário</button>':''}`);
+ $('#apUnblock')?.addEventListener('click',()=>{t.blockedSlots=(t.blockedSlots||[]).filter(x=>x.id!==id);saveAccount();closeModal();toast('Horário desbloqueado.');renderAgenda()});
+}
+function apCategoriesModal(){
+ const t=tenant(),cats=t.serviceCategories||[],cur=state.agendaCategoryFilter||'';
+ openModal(`<h2>Agenda por categorias</h2><p class="muted small">Mostre na agenda só os atendimentos de uma categoria de serviço.</p><div class="ap-cat-list"><button class="${!cur?'on':''}" data-ap-cat="">Todas as categorias</button>${cats.map(c=>`<button class="${cur===c.id?'on':''}" data-ap-cat="${c.id}">${esc(c.name)}</button>`).join('')}</div>${!cats.length?'<p class="muted small">Nenhuma categoria cadastrada ainda. Crie em Cadastros › Categorias.</p>':''}`);
+ $$('[data-ap-cat]').forEach(b=>b.onclick=()=>{state.agendaCategoryFilter=b.dataset.apCat;closeModal();renderAgenda()});
+}
 function apMonthCells(){const cells=monthCells(state.agendaDate);let last=cells.length;while(last>7&&cells.slice(last-7,last).every(c=>!c.inMonth))last-=7;return cells.slice(0,last)}
 function miniCalendar(){
- const base=new Date(state.agendaDate+'T12:00:00'),today=todayISO(),t=tenant();
- const busy=new Set((t.appointments||[]).filter(a=>a.status!=='cancelled').map(a=>a.date));
- return `<div class="ap-cal"><div class="ap-cal-head"><button class="ap-cal-nav" data-ap-month="-1" aria-label="Mês anterior">${apIcon('left')}</button><b>${apCap(base.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))}</b><button class="ap-cal-nav" data-ap-month="1" aria-label="Próximo mês">${apIcon('right')}</button></div><div class="ap-cal-week">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(x=>`<span>${x}</span>`).join('')}</div><div class="ap-cal-days">${apMonthCells().map(c=>c.inMonth?`<button class="${c.iso===state.agendaDate?'sel':''} ${c.iso===today?'today':''} ${busy.has(c.iso)?'busy':''}" data-agenda-date="${c.iso}">${c.day}</button>`:'<span></span>').join('')}</div></div>`;
-}
-function apCashCard(){
- if(typeof canManageCash!=='function'||!canManageCash())return '';
- const t=tenant(),date=state.agendaDate||todayISO(),aps=(t.appointments||[]).filter(a=>a.date===date&&a.status!=='cancelled');
- let wN=0,wV=0,oN=0,oV=0,pN=0,pV=0;const queue=[];
- aps.forEach(a=>{const o=appointmentOrderFor(a.id),st=o?orderState(o):'';if(st==='closed'){pN++;pV+=orderTotal(o)}else if(st==='open'){oN++;oV+=orderTotal(o);queue.push({a,st})}else if(a.status!=='noshow'){wN++;wV+=Number(t.services.find(s=>s.id===a.serviceId)?.price||0);queue.push({a,st})}});
- const ses=activeCashSession();
- const rows=queue.sort((x,y)=>(x.a.time||'').localeCompare(y.a.time||'')).slice(0,4).map(({a,st})=>{const c=t.clients.find(x=>x.id===a.clientId);return `<div class="ap-cash-row"><div><b>${esc(a.time)} · ${esc(c?.name||a.clientName||'Cliente')}</b><span>${esc(t.professionals.find(p=>p.id===a.professionalId)?.name||'-')}</span></div><button class="ap-mini-btn ${st==='open'?'primary':''}" data-agenda-cash-receive="${a.id}">${st==='open'?'Receber':'Caixa'}</button></div>`}).join('');
- return `<div class="ap-card-box"><div class="ap-box-head"><b>${apIcon('cash')}Caixa ${date===todayISO()?'de hoje':'do dia'}</b><span class="ap-pill ${ses?'green':'red'}">${ses?'Caixa aberto':'Caixa fechado'}</span></div><div class="ap-kpis"><div>${apIcon('hourglass')}<span>Aguardando</span><b>${wN}</b><small>${fmtBRL(wV)}</small></div><div class="blue">${apIcon('cash')}<span>No caixa</span><b>${oN}</b><small>${fmtBRL(oV)}</small></div><div class="green">${apIcon('check')}<span>Pagos</span><b>${pN}</b><small>${fmtBRL(pV)}</small></div></div>${rows?`<div class="ap-cash-list">${rows}</div>`:''}<button class="ap-link-btn" id="agendaGoCash">Abrir visão do caixa ${apIcon('right')}</button></div>`;
+ const base=new Date(state.agendaDate+'T12:00:00'),today=todayISO();
+ return `<div class="ap-cal"><div class="ap-cal-head"><button data-ap-month="-1" aria-label="Mês anterior">«</button><b>${apCap(base.toLocaleDateString('pt-BR',{month:'long'}))} ${base.getFullYear()}</b><button data-ap-month="1" aria-label="Próximo mês">»</button></div><div class="ap-cal-week">${['Do','Se','Te','Qu','Qu','Se','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="ap-cal-days">${apMonthCells().map(c=>c.inMonth?`<button class="${c.iso===state.agendaDate?'sel':''} ${c.iso===today?'today':''}" data-agenda-date="${c.iso}">${c.day}</button>`:'<span></span>').join('')}</div><button class="ap-cal-today" id="apCalToday">Hoje</button></div>`;
 }
 function agendaSidePanel(){
  const t=tenant(),wait=(t.waitingList||[]).filter(w=>w.status!=='scheduled').length;
- const legend=[['confirmed','Confirmado','Agendamento confirmado pelo cliente'],['done','Concluído','Atendimento finalizado'],['pending','Pendente','Aguardando confirmação'],['walkin','Encaixe','Cliente atendido sem horário marcado'],['noshow','Não compareceu','Cliente faltou'],['blocked','Bloqueado','Horário indisponível'],['off','Fora do expediente','Fora do horário de funcionamento']];
+ const legend=[['confirmed','Confirmado pelo cliente'],['pending','Aguardando confirmação'],['done','Concluído / pago'],['walkin','Encaixe'],['noshow','Não compareceu'],['blocked','Bloqueado'],['off','Fora do expediente']];
  return `<aside class="ap-side">
-  <div class="ap-card-box">${miniCalendar()}${typeof canManageAgendaBlocks!=='function'||canManageAgendaBlocks()?`<button class="ap-outline-btn" id="blockSchedule">${apIcon('lock')}Bloquear horário</button>`:''}</div>
-  ${apCashCard()}
-  <div class="ap-card-box ap-links">
-   <button id="freeSlotsBtn">${apIcon('calendar')}<span>Horários disponíveis</span>${apIcon('right','chev')}</button>
-   <button id="appointmentListBtn">${apIcon('list')}<span>Lista de agendamentos</span>${apIcon('right','chev')}</button>
-   <button id="waitingListBtn">${apIcon('users')}<span>Lista de espera</span>${wait?`<em>${wait}</em>`:''}${apIcon('right','chev')}</button>
-   <button id="agendaServicesBtn">${apIcon('scissors')}<span>Serviços</span>${apIcon('right','chev')}</button>
+  <div class="ap-side-top">${canManageAgendaBlocks()?`<label class="ap-check"><input type="checkbox" id="apBlockMode" ${state.apBlockMode?'checked':''}> Bloquear Horário</label>`:''}<button class="ap-teal-btn" id="apCategories">${apIcon('list')}Agenda por Categorias</button></div>
+  <div class="ap-box ap-box-blue">${miniCalendar()}
+   <div class="ap-side-btns"><button class="ap-gray-btn" id="freeSlotsBtn">${apIcon('calendar')}Horários disponíveis</button><button class="ap-gray-btn" id="appointmentListBtn">${apIcon('list')}Lista de Agendamentos</button><button class="ap-purple-btn" id="waitingListBtn">${apIcon('users')}Lista de Espera${wait?` <em>${wait}</em>`:''}</button></div>
   </div>
-  <div class="ap-card-box"><div class="ap-box-head"><b>${apIcon('info')}Legenda de status</b></div><div class="ap-legend">${legend.map(([k,l,d])=>`<div><i class="lg-${k}"></i><span><b>${l}</b> – ${d}</span></div>`).join('')}</div></div>
+  <button class="ap-box ap-box-link" id="agendaServicesBtn">${apIcon('book')}<b>Produtos / Serviços</b></button>
+  <div class="ap-box ap-box-blue ap-legend-box"><div class="ap-legend-head">${apIcon('info')}<b>Legenda</b><button id="apLegendToggle" aria-label="Mostrar legenda">${state.apLegendOpen?'−':'+'}</button></div><div class="ap-legend ${state.apLegendOpen?'open':''}" id="apLegend">${legend.map(([k,l])=>`<div><i class="lg-${k}"></i>${l}</div>`).join('')}</div></div>
  </aside>`;
 }
 function apFreeSlotsModal(){
@@ -212,12 +290,13 @@ function apFreeSlotsModal(){
  openModal(`<h2>Horários disponíveis</h2><p class="muted small">${apLongDate(date)} · clique em um horário para agendar.</p><div class="ap-free-wrap">${body||'<div class="empty compact"><strong>Nenhum profissional ativo</strong></div>'}</div>`);
  $$('[data-free-pro]').forEach(b=>b.onclick=()=>{closeModal();appointmentModal(null,{professionalId:b.dataset.freePro,time:b.dataset.freeTime,date})});
 }
+setInterval(()=>{if(state.route==='agenda'&&(state.agendaView||'day')==='day'&&state.agendaDate===todayISO()&&$('#modal')?.classList.contains('hidden')){const b=$('#apBoard');if(b){const top=b.scrollTop;renderAgenda();const nb=$('#apBoard');if(nb)nb.scrollTop=top}}},60000);
 
-/* ---------- aplica no que já está na tela ---------- */
-function apTopbarIcons(){const a=$('#quickAgendaTab .topbar-primary-icon'),c=$('#quickCashTab .topbar-primary-icon');if(a&&!a.querySelector('svg'))a.innerHTML=apIcon('calendar');if(c&&!c.querySelector('svg'))c.innerHTML=apIcon('cash')}
+/* ================= APLICA ================= */
+if(typeof routeTo==='function'&&!window._apRouteWrapped){const original=routeTo;window._apRouteWrapped=true;routeTo=function(r){const out=original.apply(this,arguments);try{apRenderTop()}catch(err){console.error(err)}return out}}
+if(typeof applyTenantBranding==='function'&&!window._apBrandWrapped){const original=applyTenantBranding;window._apBrandWrapped=true;applyTenantBranding=function(){const out=original.apply(this,arguments);try{apSidebarBrand()}catch(_){}return out}}
 (function apApply(){
- apBrandWordmark();apTopbarIcons();
- try{if($('#navMenu')?.children.length)renderNav()}catch(_){}
- try{if(state.route==='agenda'&&$('#content'))renderAgenda()}catch(err){console.error('Agenda nova:',err)}
- document.addEventListener('click',()=>setTimeout(apBrandWordmark,0),true);
+ document.body.classList.add('ap-theme');
+ try{if($('#navMenu')?.children.length)renderNav()}catch(err){console.error(err)}
+ try{if(state.account?.tenant){apRenderTop();if(state.route==='agenda'&&$('#content'))renderAgenda()}}catch(err){console.error('Agenda nova:',err)}
 })();
