@@ -1339,3 +1339,4 @@ body #modal .modal-card:has(.apx){width:min(760px,calc(100vw / var(--apz,1) - 24
 .ap-card.s-done{--c:#1d9a3a}
 .ap-card.s-confirmed{--c:#1463ff}
 .lg-done{background:#1d9a3a!important}.lg-confirmed{background:#1463ff!important}
+.apx-item{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.apx-item b{white-space:nowrap}
