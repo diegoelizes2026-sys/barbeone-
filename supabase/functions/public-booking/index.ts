@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
 
     if (action === 'info') {
       const rows = await catalog(tenantId, ['professionals', 'services']);
-      const professionals = rows.filter(r => r.entity_type === 'professionals' && isActive(r))
-        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 80) || 'Profissional' }));
+      const professionals = rows.filter(r => r.entity_type === 'professionals' && isActive(r) && r.data?.onlineBooking !== false)
+        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 80) || 'Profissional', serviceIds: Array.isArray(r.data?.serviceIds) ? r.data.serviceIds.slice(0, 300).map((x: unknown) => safe(x, 120)) : [] }));
       const services = rows.filter(r => r.entity_type === 'services' && isActive(r))
         .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 100) || 'Serviço', price: Number(r.data?.price || 0), duration: Math.max(5, Number(r.data?.duration || 30)) }));
       const b = tenant.settings?.branding || {};
@@ -89,7 +89,9 @@ Deno.serve(async (req) => {
       const rows = await catalog(tenantId, ['professionals', 'services', 'appointments', 'blockedSlots']);
       const prof = rows.find(r => r.entity_type === 'professionals' && r.entity_id === professionalId && isActive(r));
       const serv = rows.find(r => r.entity_type === 'services' && r.entity_id === serviceId && isActive(r));
-      if (!prof || !serv) return json({ ok: false, error: 'Profissional ou serviço indisponível.' }, 400);
+      if (!prof || !serv || prof.data?.onlineBooking === false) return json({ ok: false, error: 'Profissional ou serviço indisponível.' }, 400);
+      const proServices = Array.isArray(prof.data?.serviceIds) ? prof.data.serviceIds.map(String) : [];
+      if (proServices.length && !proServices.includes(serviceId)) return json({ ok: false, error: 'Este profissional não faz o serviço escolhido.' }, 400);
       const duration = Math.max(5, Number(serv.data?.duration || 30));
       const durations = new Map(rows.filter(r => r.entity_type === 'services').map(r => [r.entity_id, Math.max(5, Number(r.data?.duration || 30))]));
       const ofDay = (r: any) => String(r.professional_id || r.data?.professionalId || '') === professionalId && String(r.data?.date || '') === date;
@@ -98,7 +100,15 @@ Deno.serve(async (req) => {
       const open = toMin(tenant.open_time || '09:00'), close = toMin(tenant.close_time || '20:00');
       const minStart = date === today ? nowMinTz(tz) + 30 : -1;
       const slots: string[] = [];
-      for (let start = open; start + duration <= close; start += 15) {
+      // horário de trabalho do profissional (Cadastro de Profissional › Horário de Trabalho); sem cadastro vale o da barbearia
+      const wh = Array.isArray(prof.data?.workHours) ? prof.data.workHours : [];
+      let periods: [number, number][] = [[open, close]];
+      if (wh.length) {
+        const day = new Date(`${date}T12:00:00Z`).getUTCDay();
+        const row = wh.find((h: any) => Number(h?.d) === day);
+        periods = row ? [[row.a1, row.b1], [row.a2, row.b2]].filter(x => x[0] && x[1]).map(x => [toMin(x[0]), toMin(x[1])] as [number, number]) : [];
+      }
+      for (const [pStart, pEnd] of periods) for (let start = pStart; start + duration <= pEnd; start += 15) {
         const end = start + duration;
         if (start < minStart) continue;
         if (blocks.some(r => start < toMin(r.data?.end) && end > toMin(r.data?.start))) continue;

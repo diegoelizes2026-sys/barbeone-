@@ -189,6 +189,13 @@
     } catch (err) { showError(err?.message || 'Não foi possível abrir o agendamento.'); }
   }
 
+  function filterServices() {
+    const p = selectedProfessional(), ids = Array.isArray(p?.serviceIds) ? p.serviceIds : [], sel = $('#bookingService'), cur = sel.value;
+    const list = info.services.filter(s => !ids.length || ids.includes(s.id));
+    sel.innerHTML = '<option value="">Escolha o serviço</option>' + list.map(s => `<option value="${esc(s.id)}">${esc(s.name)} · ${brl(s.price)} · ${s.duration} min</option>`).join('');
+    if (list.some(s => s.id === cur)) sel.value = cur;
+  }
+  $('#bookingProfessional').addEventListener('change', filterServices);
   $('#bookingProfessional').addEventListener('change', loadSlots);
   $('#bookingService').addEventListener('change', loadSlots);
   $('#bookingDate').addEventListener('change', loadSlots);

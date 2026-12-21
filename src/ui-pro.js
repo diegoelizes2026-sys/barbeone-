@@ -1212,7 +1212,7 @@ if(!window._cmdPayWrapped){window._cmdPayWrapped=true;
 /* ===== Agenda: "Agendar novo horário" no padrão AppBarber ===== */
 function agdTimes(){const out=[];for(let m=0;m<24*60;m+=5)out.push(minToTime(m));return out}
 function agdDurOpts(sel){return [10,15,20,30,40,45,50,60,75,90,105,120,150,180,240].map(m=>`<option value="${m}" ${Number(sel)===m?'selected':''}>${m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')}</option>`).join('')}
-function agdSvcRow(i,svc,dur){const t=tenant(),list=t.services.filter(s=>s.active!==false);
+function agdSvcRow(i,svc,dur){const t=tenant(),pro=t.professionals.find(x=>x.id===$('#agdPro')?.value),list=t.services.filter(s=>s.active!==false&&(typeof proDoesService!=='function'||!pro||proDoesService(pro,s.id)));
  return `<div class="agd-svc" data-svc-row="${i}"><select class="agd-s"><option value="">Selecione um Serviço</option>${list.map(s=>`<option value="${s.id}" ${svc===s.id?'selected':''}>${esc(s.name)} · ${fmtBRL(s.price)}</option>`).join('')}</select><select class="agd-d"><option value=""></option>${agdDurOpts(dur)}</select>${i>0?`<button type="button" class="agd-del" title="Remover serviço">${apIcon('trash')}</button>`:'<span></span>'}</div>`}
 function agdNewModal(preset={},tab='agendar'){
  if(!canCreateAppointment())return toast('Seu perfil não tem permissão para agendar.');
@@ -1247,6 +1247,7 @@ function agdNewModal(preset={},tab='agendar'){
  const drawRows=()=>{$('#agdSvcs').innerHTML=st.rows.map((r,i)=>agdSvcRow(i,r.s,r.d)).join('');
   $$('#agdSvcs .agd-svc').forEach((el,i)=>{el.querySelector('.agd-s').onchange=e=>{el.querySelector('.agd-d').value=e.target.value?String(serviceDuration(e.target.value)):''};el.querySelector('.agd-del')?.addEventListener('click',()=>{readRows();st.rows.splice(i,1);drawRows()})})};
  drawRows();
+ $('#agdPro').addEventListener('change',()=>{readRows();drawRows()});
  $('#agdAddSvc').onclick=()=>{readRows();st.rows.push({s:'',d:''});drawRows();$$('#agdSvcs .agd-s').pop()?.focus()};
  // cliente (nome ou 4 últimos dígitos)
  const q=$('#agdClientQ'),list=$('#agdClientList'),hid=$('#agdClientId');
@@ -1376,4 +1377,158 @@ if(typeof renderProducts==='function'&&!window._aplProductsWrapped){window._aplP
      const used=(t.orders||[]).some(o=>(o.items||[]).some(i=>i.productId===p.id))||(t.inventoryMovements||[]).some(m=>m.productId===p.id&&m.notes!=='Estoque inicial');
      if(used)return toast('Este produto tem histórico de vendas ou estoque. Desligue em "Disponível" em vez de excluir.');
      if(!confirm(`Excluir o produto ${p.name}?`))return;t.products=t.products.filter(x=>x.id!==p.id);saveAccount();toast('Produto excluído.');draw()})}})};
+}
+
+/* ===== Cadastro de Profissional no padrão AppBarber (abas) ===== */
+const PRO_DAYS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+function proHoursOf(p){return Array.isArray(p?.workHours)?p.workHours:[]}
+function proIsWorking(p,date,startMin,endMin){const wh=proHoursOf(p);if(!wh.length)return true;
+ const d=new Date(date+'T12:00:00').getDay(),row=wh.find(x=>Number(x.d)===d);if(!row)return false;
+ const per=[[row.a1,row.b1],[row.a2,row.b2]].filter(x=>x[0]&&x[1]).map(x=>[timeToMin(x[0]),timeToMin(x[1])]);
+ return per.some(([a,b])=>startMin>=a&&endMin<=b)}
+function proDoesService(p,serviceId){const ids=Array.isArray(p?.serviceIds)?p.serviceIds:[];return !ids.length||ids.includes(serviceId)}
+function proResizePhoto(file){return new Promise((res,rej)=>{if(!file)return res('');if(file.size>1024*1024)return rej(new Error('A imagem precisa ter no máximo 1 MB.'));
+ const r=new FileReader();r.onerror=()=>rej(new Error('Não foi possível ler a imagem.'));r.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('Arquivo de imagem inválido.'));img.onload=()=>{const s=Math.min(1,240/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};img.src=r.result};r.readAsDataURL(file)})}
+function proTimeOpts(sel,ph){let o=`<option value="">${ph}</option>`;for(let m=5*60;m<=23*60+45;m+=15){const x=minToTime(m);o+=`<option ${x===sel?'selected':''}>${x}</option>`}return o}
+function proModalAB(id,startTab){
+ const t=tenant();if(!['owner','manager'].includes(actorRole()))return toast('Sem permissão para gerenciar profissionais.');
+ const p=id?t.professionals.find(x=>x.id===id):null,owner=isOwner(),limit=professionalLimitForPlan(effectivePlanForLimits());
+ if(!p&&activeProfessionalCount(t)>=limit)return toast(`Seu plano ${effectivePlanForLimits()} permite até ${limit} profissionais ativos. Faça upgrade em Planos.`);
+ const role=p?inferAccessRole(p):'barber',hours=JSON.parse(JSON.stringify(proHoursOf(p))),svcIds=new Set(Array.isArray(p?.serviceIds)?p.serviceIds:[]);let photo=p?.photo||'';
+ const tabs=[['dados','Dados Pessoais'],['servicos','Serviços'],['horario','Horário de Trabalho'],['usuario','Dados Usuário'],['remun','Remunerações']];
+ const services=t.services.filter(s=>s.active!==false),cats=t.serviceCategories||[];
+ const svcGroups=[...cats.map(c=>({c,list:services.filter(s=>s.categoryId===c.id)})),{c:{id:'',name:'Sem categoria'},list:services.filter(s=>!cats.some(c=>c.id===s.categoryId))}].filter(g=>g.list.length);
+ const saveBtn=`<div class="pro-save"><button type="button" class="pro-savebtn" data-pro-save>Salvar</button></div>`;
+ openModal(`<div class="pro"><div class="cmd-head pro-head">${apIcon(p?'pen':'userPlus')}<b>${p?'Editar Profissional':'Novo Cadastro'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <div class="pro-tabs">${tabs.map(([k,l],i)=>`<button type="button" data-pro-tab="${k}">${p?'':`<i>${i+1}</i>`}${l}</button>`).join('')}</div>
+ <form id="proFormAB" class="pro-body" autocomplete="off">
+ <section data-pro-pane="dados">${saveBtn}
+  <label class="pro-chk"><input type="checkbox" id="pbGestor" ${role==='manager'?'checked':''}> Gestor <i title="Gestor pode gerenciar agenda, cadastros e caixa. O login é liberado em Dados Usuário.">${apIcon('help')}</i></label>
+  <div class="pro-g2">
+   <label><b>Nome Completo*</b><input id="pbName" required maxlength="80" value="${esc(p?.name||'')}" placeholder="Nome Completo"></label>
+   <label><b>E-mail</b><input id="pbEmail" type="email" maxlength="120" value="${esc(p?.email||p?.accessEmail||'')}" placeholder="E-mail"></label>
+   <label><b>Celular*</b><span class="pro-flag"><em>🇧🇷</em><input id="pbPhone" value="${esc(p?.phone||'')}" placeholder="(85) 99999-9999"></span></label>
+   <label><b>Telefone</b><input id="pbTel" value="${esc(p?.tel||'')}" placeholder="Telefone"></label>
+   <label><b>CPF/CNPJ</b><span class="pro-doc"><select id="pbDocType"><option value="cpf">CPF</option><option value="cnpj" ${p?.docType==='cnpj'?'selected':''}>CNPJ</option></select><input id="pbDoc" value="${esc(p?.cpf||'')}" placeholder="CPF"></span></label>
+   <label><b>RG</b><input id="pbRg" maxlength="20" value="${esc(p?.rg||'')}" placeholder="RG"></label>
+   <label><b>Sexo</b><select id="pbSex"><option value="">Sexo</option>${['Masculino','Feminino','Outro'].map(x=>`<option ${p?.sex===x?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label><b>Data de Nascimento</b><span class="agd-ig">${apIcon('calendar')}<input id="pbBirth" type="date" value="${esc(p?.birth||'')}"></span></label>
+   <label><b>Função</b><select id="pbRole">${['Profissional','Barbeiro','Cabeleireiro','Manicure','Recepção','Caixa','Gerente'].map(x=>`<option ${(p?.role||'Barbeiro')===x?'selected':''}>${x}</option>`).join('')}</select></label>
+   <label><b>Apelido <i title="Nome curto que aparece na agenda e no agendamento online.">${apIcon('help')}</i></b><input id="pbNick" maxlength="40" value="${esc(p?.nickname||'')}" placeholder="Apelido"></label>
+   <label><b>Imagem</b><span class="pro-file"><span id="pbPhotoName">${photo?'Foto cadastrada':'Selecionar arquivo ...'}</span><button type="button" id="pbPhotoBtn">Procurar</button><input type="file" id="pbPhoto" accept="image/*" hidden></span><small class="muted">Máx. 1Mb ${photo?'· <a href="#" id="pbPhotoDel">remover</a>':''}</small></label>
+   <label><b>Disponível no Agendamento Online? <i title="Se Não, o profissional não aparece no link de agendamento online.">${apIcon('help')}</i></b><select id="pbOnline"><option value="1">Sim</option><option value="0" ${p?.onlineBooking===false?'selected':''}>Não</option></select></label>
+   <label><b>Obs</b><input id="pbObs" maxlength="200" value="${esc(p?.obs||'')}" placeholder="Obs"></label>
+   <label><b>Situação</b><select id="pbActive"><option value="1">Ativo</option><option value="0" ${p?.active===false?'selected':''}>Inativo</option></select></label>
+  </div>${photo?`<img class="pro-photo" id="pbPhotoPrev" src="${esc(photo)}" alt="">`:'<img class="pro-photo" id="pbPhotoPrev" alt="" hidden>'}
+ </section>
+ <section data-pro-pane="servicos">${saveBtn}
+  <p class="pro-note">Marque os serviços que este profissional faz. Na agenda e no agendamento online aparecem só os serviços marcados. Sem nenhum marcado, ele faz todos.</p>
+  <label class="pro-chk"><input type="checkbox" id="pbSvcAll"> Marcar todos</label>
+  <div class="pro-svcs">${svcGroups.map(g=>`<div class="pro-svcg"><b>${esc(g.c.name)}</b>${g.list.map(s=>`<label class="pro-chk"><input type="checkbox" data-pro-svc="${s.id}" ${svcIds.has(s.id)?'checked':''}> ${esc(s.name)} <small class="muted">${fmtBRL(s.price)} · ${Number(s.duration||0)} min</small></label>`).join('')}</div>`).join('')||'<p class="pro-note">Nenhum serviço cadastrado ainda.</p>'}</div>
+ </section>
+ <section data-pro-pane="horario">${saveBtn}
+  <p class="pro-note">Defina os dias e horários de trabalho. Fora deles a agenda não aceita agendamento (o encaixe continua liberado). Sem horários cadastrados vale o horário da barbearia.</p>
+  <b>Dia da Semana*</b>
+  <div class="pro-days">${PRO_DAYS.map((d,i)=>`<label><input type="checkbox" data-pro-day="${i}"> ${d.replace('-feira','')}</label>`).join('')}</div>
+  <div class="pro-g2"><label><b>Hora Entrada* (Período 1)</b><select id="pbA1">${proTimeOpts('','Ex: 08:00')}</select></label><label><b>Hora Saída* (Período 1)</b><select id="pbB1">${proTimeOpts('','Ex: 12:00')}</select></label>
+   <label><b>Hora Entrada (Período 2)</b><select id="pbA2">${proTimeOpts('','Ex: 13:30')}</select></label><label><b>Hora Saída (Período 2)</b><select id="pbB2">${proTimeOpts('','Ex: 18:30')}</select></label></div>
+  <button type="button" class="pro-addh" id="pbAddH">${apIcon('plus')}Adicionar aos dias marcados</button>
+  <div id="pbHours"></div>
+ </section>
+ <section data-pro-pane="usuario">
+  <div class="pro-sub"><button type="button" data-pro-sub="u" class="on">Usuário</button><button type="button" data-pro-sub="a">Acesso</button></div>
+  ${owner?`<div data-pro-subpane="u">
+   <label class="pro-chk"><input type="checkbox" id="pbAccess" ${p?.accessEnabled===true?'checked':''}> Liberar login deste profissional no BarbeOne</label>
+   <label class="pro-l"><b>Usuário (e-mail de login)</b><input id="pbUser" type="email" value="${esc(p?.accessEmail||'')}" placeholder="barbeiro@email.com"></label>
+   <label class="pro-l"><b>${p?.accessEnabled?'Nova senha':'Senha'}</b><input id="pbPass" type="password" minlength="8" autocomplete="new-password" placeholder="${p?.accessEnabled?'Deixe em branco para manter':'Mínimo de 8 caracteres'}"></label>
+   <label class="pro-l"><b>Confirmar senha</b><input id="pbPass2" type="password" minlength="8" autocomplete="new-password" placeholder="Digite a mesma senha"></label>
+   <label class="pro-chk"><input type="checkbox" id="pbShow"> Mostrar senha</label>
+   <div class="pro-ufoot"><button type="button" class="pro-savebtn" data-pro-save>${p?'Alterar':'Salvar'}</button>${p?.accessEnabled?`<button type="button" class="pro-off" id="pbDisable">Desativar Usuário</button>`:''}</div></div>
+  <div data-pro-subpane="a" hidden><label class="pro-l"><b>Perfil de acesso</b><select id="pbAccessRole"><option value="barber">Barbeiro — própria agenda, comanda e analítico</option><option value="cashier">Caixa / Recepção — recebe pagamentos</option><option value="manager">Gerente — gestão operacional</option></select></label><p class="pro-note">Marcar "Gestor" em Dados Pessoais escolhe o perfil Gerente.</p>${saveBtn}</div>`
+  :`<p class="pro-note">Somente o proprietário pode criar ou alterar o login dos profissionais. ${p?.accessEnabled?`Login atual: <b>${esc(p.accessEmail||'')}</b>`:'Este profissional ainda não possui login.'}</p>`}
+ </section>
+ <section data-pro-pane="remun">${saveBtn}
+  <div class="pro-g2"><label><b>Comissão em serviços (%)</b><input id="pbSC" type="number" min="0" max="100" step="0.5" value="${p?.serviceCommission??t.settings?.commissionDefault??40}"></label>
+   <label><b>Comissão em produtos (%)</b><input id="pbPC" type="number" min="0" max="100" step="0.5" value="${p?.productCommission??0}"></label></div>
+  <p class="pro-note">A comissão é calculada sobre o valor com desconto. Gorjetas vão inteiras para o profissional. Vales e consumo entram em Financeiro › Conta do Profissional.</p>
+ </section>
+ </form>${p?`<div class="pro-danger"><button type="button" id="pbDelete">Excluir profissional</button></div>`:''}</div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','pro-card');
+ $('.pro-head .cmd-x').onclick=closeModal;
+ const setTab=k=>{$$('[data-pro-tab]').forEach(b=>b.classList.toggle('on',b.dataset.proTab===k));$$('[data-pro-pane]').forEach(s=>s.hidden=s.dataset.proPane!==k)};
+ $$('[data-pro-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.proTab));setTab(startTab||'dados');
+ $$('[data-pro-sub]').forEach(b=>b.onclick=()=>{$$('[data-pro-sub]').forEach(x=>x.classList.toggle('on',x===b));$$('[data-pro-subpane]').forEach(s=>s.hidden=s.dataset.proSubpane!==b.dataset.proSub)});
+ // máscaras
+ ['#pbPhone','#pbTel'].forEach(s=>$(s).oninput=e=>e.target.value=cliMask('phone',e.target.value));
+ const docMask=()=>{const d=cliDigits($('#pbDoc').value);$('#pbDoc').value=$('#pbDocType').value==='cpf'?cliMask('cpf',d):d.slice(0,14).replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2');$('#pbDoc').placeholder=$('#pbDocType').value.toUpperCase()};
+ $('#pbDoc').oninput=docMask;$('#pbDocType').onchange=docMask;
+ // foto
+ $('#pbPhotoBtn').onclick=()=>$('#pbPhoto').click();
+ $('#pbPhoto').onchange=async e=>{try{photo=await proResizePhoto(e.target.files[0]);$('#pbPhotoName').textContent=e.target.files[0]?.name||'Foto';const im=$('#pbPhotoPrev');im.src=photo;im.hidden=false}catch(err){toast(err.message)}};
+ $('#pbPhotoDel')?.addEventListener('click',e=>{e.preventDefault();photo='';$('#pbPhotoPrev').hidden=true;$('#pbPhotoName').textContent='Selecionar arquivo ...'});
+ // serviços
+ const svcBoxes=()=>$$('[data-pro-svc]');$('#pbSvcAll').checked=svcBoxes().length>0&&svcBoxes().every(b=>b.checked);
+ $('#pbSvcAll').onchange=e=>svcBoxes().forEach(b=>b.checked=e.target.checked);
+ // horários
+ const drawHours=()=>{hours.sort((a,b)=>a.d-b.d);$('#pbHours').innerHTML=hours.length?`<table class="pro-htable"><thead><tr><th>Dia</th><th>Hora Entrada 1</th><th>Hora Saída 1</th><th>Hora Entrada 2</th><th>Hora Saída 2</th><th></th></tr></thead><tbody>${hours.map((h,i)=>`<tr><td>${PRO_DAYS[h.d]}</td><td>${h.a1||'-'}</td><td>${h.b1||'-'}</td><td>${h.a2||'-'}</td><td>${h.b2||'-'}</td><td class="pro-hact"><button type="button" data-h-edit="${i}" title="Editar">${apIcon('pen')}</button><button type="button" data-h-del="${i}" title="Excluir">${apIcon('trash')}</button></td></tr>`).join('')}</tbody></table>`:'<p class="pro-note">Nenhum horário cadastrado.</p>';
+  $$('[data-h-del]').forEach(b=>b.onclick=()=>{hours.splice(Number(b.dataset.hDel),1);drawHours()});
+  $$('[data-h-edit]').forEach(b=>b.onclick=()=>{const h=hours[Number(b.dataset.hEdit)];$$('[data-pro-day]').forEach(c=>c.checked=Number(c.dataset.proDay)===h.d);$('#pbA1').value=h.a1||'';$('#pbB1').value=h.b1||'';$('#pbA2').value=h.a2||'';$('#pbB2').value=h.b2||''})};
+ drawHours();
+ $('#pbAddH').onclick=()=>{const days=$$('[data-pro-day]').filter(c=>c.checked).map(c=>Number(c.dataset.proDay)),a1=$('#pbA1').value,b1=$('#pbB1').value,a2=$('#pbA2').value,b2=$('#pbB2').value;
+  if(!days.length)return toast('Marque pelo menos um dia da semana.');if(!a1||!b1)return toast('Informe a entrada e a saída do período 1.');
+  if(timeToMin(b1)<=timeToMin(a1))return toast('A saída do período 1 precisa ser depois da entrada.');
+  if((a2||b2)&&(!a2||!b2))return toast('Informe entrada e saída do período 2, ou deixe os dois em branco.');
+  if(a2&&(timeToMin(a2)<timeToMin(b1)||timeToMin(b2)<=timeToMin(a2)))return toast('O período 2 precisa começar depois do período 1 e terminar depois de começar.');
+  days.forEach(d=>{const i=hours.findIndex(h=>h.d===d),row={d,a1,b1,a2:a2||'',b2:b2||''};if(i>=0)hours[i]=row;else hours.push(row)});
+  $$('[data-pro-day]').forEach(c=>c.checked=false);drawHours();toast('Horário adicionado. Clique em Salvar para gravar.')};
+ if(owner){$('#pbAccessRole').value=role;$('#pbGestor').onchange=e=>{if(e.target.checked)$('#pbAccessRole').value='manager';else if($('#pbAccessRole').value==='manager')$('#pbAccessRole').value='barber'};
+  $('#pbAccessRole').onchange=e=>{$('#pbGestor').checked=e.target.value==='manager'};
+  $('#pbShow').onchange=e=>{$('#pbPass').type=$('#pbPass2').type=e.target.checked?'text':'password'};
+  $('#pbPass').oninput=()=>{if($('#pbPass').value)$('#pbAccess').checked=true};
+  $('#pbDisable')?.addEventListener('click',async()=>{if(!confirm(`Desativar o login de ${p.name}? Ele não conseguirá mais entrar.`))return;try{if(CLOUD_MODE)await window.BarbeCloud.setStaffAccess({tenantId:t.id,professionalId:p.id,active:false,role:inferAccessRole(p)});p.accessEnabled=false;saveAccount();toast('Usuário desativado.');proModalAB(p.id,'usuario');if(state.route==='profissionais')renderProfessionals()}catch(err){toast(err.message||'Não foi possível desativar.')}})}
+ let busy=false;
+ const save=async()=>{if(busy)return;
+  const name=$('#pbName').value.trim(),phone=$('#pbPhone').value.trim();
+  if(!name){setTab('dados');return toast('Informe o nome completo.')}
+  if(cliDigits(phone).length<10){setTab('dados');return toast('Informe o celular com DDD.')}
+  const email=$('#pbEmail').value.trim().toLowerCase();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){setTab('dados');return toast('E-mail inválido.')}
+  const doc=cliDigits($('#pbDoc').value);if(doc&&doc.length!==($('#pbDocType').value==='cpf'?11:14)){setTab('dados');return toast(`${$('#pbDocType').value.toUpperCase()} incompleto.`)}
+  const active=$('#pbActive').value==='1';
+  if(active&&(!p||p.active===false)){const others=t.professionals.filter(x=>x.id!==p?.id&&x.active!==false).length;if(others>=limit)return toast(`Seu plano ${effectivePlanForLimits()} permite até ${limit} profissionais ativos.`)}
+  const ids=svcBoxes().filter(b=>b.checked).map(b=>b.dataset.proSvc),allSvc=ids.length===svcBoxes().length;
+  const gestor=$('#pbGestor').checked;
+  let data={id:p?.id||uid(),name,phone:cliMask('phone',phone),tel:$('#pbTel').value.trim(),email,docType:$('#pbDocType').value,cpf:$('#pbDoc').value.trim(),rg:$('#pbRg').value.trim(),sex:$('#pbSex').value,birth:$('#pbBirth').value,role:gestor&&!['Gerente'].includes($('#pbRole').value)?$('#pbRole').value:$('#pbRole').value,nickname:$('#pbNick').value.trim(),obs:$('#pbObs').value.trim(),photo,onlineBooking:$('#pbOnline').value==='1',active,serviceIds:allSvc?[]:ids,workHours:hours,
+   serviceCommission:Math.min(100,Math.max(0,Number($('#pbSC').value||0))),productCommission:Math.min(100,Math.max(0,Number($('#pbPC').value||0))),
+   accessEnabled:p?.accessEnabled||false,accessRole:p?.accessRole||inferAccessRole({...p,role:$('#pbRole').value}),accessEmail:p?.accessEmail||'',accessUserId:p?.accessUserId||null,updatedAt:new Date().toISOString()};
+  let newPass='';
+  if(owner){let enabled=$('#pbAccess').checked;const user=$('#pbUser').value.trim().toLowerCase();newPass=$('#pbPass').value;const conf=$('#pbPass2').value;
+   const accessRole=gestor?'manager':$('#pbAccessRole').value;
+   if(enabled&&!user){setTab('usuario');return toast('Informe o e-mail de login (Usuário).')}
+   if(!CLOUD_MODE&&enabled&&typeof loginEmailTaken==='function'&&loginEmailTaken(user,p?.id||'')){setTab('usuario');return toast('Esse e-mail já é usado por outro acesso.')}
+   if(enabled&&!p?.accessEnabled&&!strongPassword(newPass)){setTab('usuario');return toast('Crie uma senha com pelo menos 8 caracteres.')}
+   if(enabled&&newPass&&!strongPassword(newPass)){setTab('usuario');return toast('A senha precisa ter pelo menos 8 caracteres.')}
+   if(enabled&&newPass!==conf){setTab('usuario');return toast('A confirmação da senha não confere.')}
+   data={...data,accessEnabled:enabled,accessRole,accessEmail:user||data.accessEmail};
+   if(!enabled&&!p?.accessEnabled)data.accessRole=accessRole}
+  else if(gestor!==(role==='manager'))toast('Somente o proprietário pode mudar o perfil de acesso.');
+  busy=true;$$('[data-pro-save]').forEach(b=>{b.disabled=true;b.dataset.txt=b.textContent;b.textContent='Salvando...'});
+  try{if(CLOUD_MODE&&owner){const changed=!p||data.accessEnabled!==p.accessEnabled||data.accessRole!==p.accessRole||data.accessEmail!==p.accessEmail||Boolean(newPass);
+    if(changed&&(data.accessEnabled||p?.accessEnabled)){const r=await window.BarbeCloud.upsertStaffAccess({tenantId:t.id,professionalId:data.id,fullName:data.name,email:data.accessEmail,password:newPass,role:data.accessRole,active:data.accessEnabled});if(r?.userId)data.accessUserId=r.userId}}
+   if(p)Object.assign(p,data);else t.professionals.push(data);
+   saveAccount();closeModal();toast(p?'Profissional atualizado.':'Profissional cadastrado.');if(state.route==='profissionais')renderProfessionals();else if(state.route==='agenda')renderAgenda()}
+  catch(err){console.error(err);toast(err.message||'Não foi possível salvar o profissional.');busy=false;$$('[data-pro-save]').forEach(b=>{b.disabled=false;b.textContent=b.dataset.txt})}};
+ $$('[data-pro-save]').forEach(b=>b.onclick=save);
+ $('#proFormAB').onsubmit=e=>{e.preventDefault();save()};
+ $('#pbDelete')?.addEventListener('click',async()=>{if(t.appointments.some(a=>a.professionalId===p.id)||(t.orders||[]).some(o=>o.professionalId===p.id))return toast('Este profissional tem atendimentos. Mude a Situação para Inativo em vez de excluir.');
+  if(!confirm(`Excluir ${p.name}?`))return;try{if(CLOUD_MODE&&owner&&p.accessEnabled)await window.BarbeCloud.setStaffAccess({tenantId:t.id,professionalId:p.id,active:false,role:inferAccessRole(p)});t.professionals=t.professionals.filter(x=>x.id!==p.id);saveAccount();closeModal();toast('Profissional excluído.');renderProfessionals()}catch(err){toast(err.message||'Não foi possível excluir.')}});
+ setTimeout(()=>$('#pbName')?.focus(),40);
+}
+if(typeof proModal==='function'&&!window._proABWrapped){window._proABWrapped=true;
+ proModal=function(id){return proModalAB(id)};
+ changeProfessionalPassword=function(id){return proModalAB(id,'usuario')};
+ if(typeof scheduleConflict==='function'){const oc=scheduleConflict;scheduleConflict=function(data,excludeId=''){const r=oc.apply(this,arguments);if(r)return r;
+  if(data?.type==='walkin'||data?.status==='cancelled')return null;const pro=tenant().professionals.find(x=>x.id===data.professionalId);if(!pro)return null;
+  if(!proDoesService(pro,data.serviceId))return `${pro.name} não faz este serviço (veja Profissionais › Serviços).`;
+  const s=timeToMin(data.time),e=s+Number(data.duration||serviceDuration(data.serviceId));
+  return proIsWorking(pro,data.date,s,e)?null:`Fora do horário de trabalho de ${pro.name}.`}}
 }
