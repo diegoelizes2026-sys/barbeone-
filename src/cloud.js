@@ -93,7 +93,7 @@
     'orders','cash','cashClosings','appointments','clients','professionals','services','goals',
     'blockedSlots','waitingList','packages','serviceCategories','products','messageTemplates',
     'promotions','satisfaction','reminders','loyaltyTransactions','coupons','subscriptionPlans',
-    'clientSubscriptions','expenses','inventoryMovements','payrollPeriods','payrollAdjustments','supportTickets'
+    'clientSubscriptions','expenses','inventoryMovements','payrollPeriods','payrollAdjustments','supportTickets','packageSales'
   ];
 
   const writableByRole = {

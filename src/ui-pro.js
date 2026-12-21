@@ -70,7 +70,7 @@ Object.assign(AP_ICONS,{
 /* ================= MENU LATERAL ================= */
 const AP_MENU=[
  {route:'agenda',icon:'calendar',label:'Agenda'},
- {label:'Cadastros',icon:'users',routes:[{r:'clientes',l:'Clientes'},{r:'profissionais',l:'Profissionais'},{r:'servicos',l:'Serviços'},{r:'pacotes',l:'Pacotes'},{r:'categorias',l:'Categorias'},{r:'produtos',l:'Produtos'},{r:'mensagens',l:'Mensagens p/ Clientes'},{r:'promocoes',l:'Notícias/Promoções'},{r:'satisfacao',l:'Pesquisa de Satisfação'},{r:'lembretes',l:'Lembretes'},{r:'clube',l:'Clube de Clientes'},{r:'cupons',l:'Cupons de Desconto'},{r:'assinaturas',l:'Clubes de Assinatura'}]},
+ {label:'Cadastros',icon:'users',routes:[{r:'clientes',l:'Clientes'},{r:'profissionais',l:'Profissionais'},{r:'servicos',l:'Serviços'},{r:'pacotes',l:'Meus Pacotes',head:'Pacotes',sub:1},{act:'vendaPacotes',l:'Venda de Pacotes',sub:1},{r:'categorias',l:'Categorias'},{r:'produtos',l:'Produtos'},{r:'mensagens',l:'Mensagens p/ Clientes'},{r:'promocoes',l:'Notícias/Promoções'},{r:'satisfacao',l:'Pesquisa de Satisfação'},{r:'lembretes',l:'Lembretes'},{r:'clube',l:'Clube de Clientes'},{r:'cupons',l:'Cupons de Desconto'},{r:'assinaturas',l:'Clubes de Assinatura'}]},
  {label:'Comandas',icon:'receipt',routes:[{r:'comandas',l:'Comandas'},{act:'novaComanda',l:'Nova Comanda'}]},
  {label:'Financeiro',icon:'dollar',routes:[{r:'caixa',l:'Caixa'},{act:'historicoCaixa',l:'Histórico de Caixa'},{r:'despesas',l:'Entrada / Saída'},{r:'comissoes',l:'Comissões'},{r:'estoque',l:'Estoque'},{r:'folha',l:'Conta do Profissional'}]},
  {route:'dashboard',icon:'gauge',label:'Dashboard',badge:'NOVO'},
@@ -93,10 +93,10 @@ function renderNav(){
   if(g.route){if(!canRoute(g.route))return '';return `<button class="ap-nav-item ${state.route===g.route?'active':''}" data-route="${g.route}">${apIcon(g.icon)}<span>${g.label}</span>${g.badge?`<em class="ap-new">${g.badge}</em>`:''}${state.route===g.route?apIcon('right','ap-nav-chev'):''}</button>`}
   const items=[...g.routes,...(g.label==='Configurações'?extra.map(r=>({r,l:apNavLabel(r)})):[])].filter(x=>x.act?AP_MENU_ACTS[x.act]?.can():canRoute(x.r));if(!items.length)return '';
   const hasActive=items.some(x=>x.r&&x.r===state.route);if(hasActive&&!window._apNavUserToggled)window._apOpenGroups=new Set([gi]);const open=window._apOpenGroups.has(gi);
-  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${items.map(x=>x.act?`<button class="ap-nav-subitem" data-ap-act="${x.act}">${esc(x.l)}</button>`:`<button class="ap-nav-subitem ${state.route===x.r?'active':''}" data-route="${x.r}">${esc(x.l)}</button>`).join('')}</div></div>`;
+  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${items.map(x=>(x.head?`<div class="ap-nav-subhead">${esc(x.head)}</div>`:'')+(x.act?`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${AP_MENU_ACTS[x.act]?.active?.()?'active':''}" data-ap-act="${x.act}">${esc(x.l)}</button>`:`<button class="ap-nav-subitem ${x.sub?'ap-nav-sub2':''} ${state.route===x.r&&!(x.r==='pacotes'&&state.pkgView==='vendas')?'active':''}" data-route="${x.r}">${esc(x.l)}</button>`)).join('')}</div></div>`;
  }).join('');
  menu.innerHTML=html;
- $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{window._apNavUserToggled=false;routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
+ $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{window._apNavUserToggled=false;if(b.dataset.route==='pacotes')state.pkgView='meus';routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
  $$('#navMenu [data-ap-act]').forEach(b=>b.onclick=()=>{AP_MENU_ACTS[b.dataset.apAct]?.run();$('#sidebar')?.classList.toggle('open',false)});
  $$('#navMenu [data-ap-group]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.apGroup);const was=window._apOpenGroups.has(i);window._apOpenGroups=new Set(was?[]:[i]);window._apNavUserToggled=true;renderNav()});
  apSidebarBrand();
@@ -956,20 +956,22 @@ function cmdAddItemModal(orderId,kind){
   <label class="cmd-f">Comissão<input id="ciRate" value="${staff?'0':rate}% ${staff?'(consumo)':''}" readonly tabindex="-1"></label>
   <label class="cmd-f full">Profissional<input value="${esc(pro?.name||'-')}" readonly tabindex="-1"></label>
   ${prod?`<label class="cmd-chk2 full"><input type="checkbox" id="ciUse" ${staff?'checked':''}> Para uso <small>Produto marcado como uso não será cobrado na comanda (só baixa o estoque).</small></label>`:''}
+  <label class="cmd-chk2 full pkg-use" id="ciPkgWrap" hidden><input type="checkbox" id="ciPkg"> Usar pacote do cliente <small id="ciPkgInfo"></small></label>
   <label class="cmd-chk2 full"><input type="checkbox" id="ciCourtesy"> Cortesia <small>Item sem cobrança.</small></label>
   <div class="cmd-item-foot full"><button type="submit" class="cmd-open">Salvar</button><button type="button" class="cmd-back" id="ciBack">Voltar</button></div>
  </form>`);
  $('#modal .modal-card').classList.add('cmd-card','cmd-item-card');
  const sel=$('#ciItem'),unit=$('#ciUnit'),qty=$('#ciQty'),tot=$('#ciTotal');
- const free=()=>($('#ciUse')?.checked)||$('#ciCourtesy').checked;
+ const free=()=>($('#ciUse')?.checked)||$('#ciCourtesy').checked||!!$('#ciPkg')?.checked;
  const calc=()=>{const v=free()?0:Number(unit.value||0)*Math.max(1,Number(qty.value||1));tot.value=fmtBRL(v);unit.disabled=free()};
- const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);if(!staff&&$('#ciRate'))$('#ciRate').value=(sel.selectedOptions[0]?.dataset.rate??rate)+'%';if($('#ciUse')&&sel.selectedOptions[0]?.dataset.use==='1')$('#ciUse').checked=true;calc()};
- sel.onchange=fill;unit.oninput=calc;qty.oninput=calc;$('#ciCourtesy').onchange=calc;if($('#ciUse'))$('#ciUse').onchange=calc;fill();
+ const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);if(!staff&&$('#ciRate'))$('#ciRate').value=(sel.selectedOptions[0]?.dataset.rate??rate)+'%';if($('#ciUse')&&sel.selectedOptions[0]?.dataset.use==='1')$('#ciUse').checked=true;{const pk=typeof pkgFind==='function'&&!staff?pkgFind(o,prod?'product':'service',sel.value):null;$('#ciPkgWrap').hidden=!pk;$('#ciPkg').checked=!!pk;$('#ciPkgInfo').textContent=pk?`${pk.sale.name} · restam ${pk.left}`:''}calc()};
+ sel.onchange=fill;unit.oninput=calc;qty.oninput=calc;$('#ciCourtesy').onchange=calc;$('#ciPkg').onchange=calc;if($('#ciUse'))$('#ciUse').onchange=calc;fill();
  const back=()=>closeOrderModal(o.id);$('#ciBack').onclick=back;
  $('#cmdItemForm').onsubmit=e=>{e.preventDefault();
   const x=opts.find(z=>z.id===sel.value);if(!x)return;const q=Math.max(1,Math.floor(Number(qty.value||1))),useIt=!!$('#ciUse')?.checked,court=$('#ciCourtesy').checked,price=Math.max(0,Number(unit.value||0));
   if(prod){const inOrder=(o.items||[]).filter(i=>i.productId===x.id).reduce((n,i)=>n+Number(i.qty||0),0);if(inOrder+q>Number(x.stock||0))return toast(`Estoque insuficiente de ${x.name}. Disponível: ${Number(x.stock||0)}.`)}
   const item={id:uid(),type:prod?'product':'service',name:x.name,qty:q,unitPrice:(useIt||court)?0:price,listPrice:Number(x.price||0),forUse:useIt,courtesy:court,professionalId:o.professionalId,addedBy:actor().name,addedAt:new Date().toISOString()};
+  {const pk=$('#ciPkg')?.checked&&typeof pkgFind==='function'?pkgFind(o,prod?'product':'service',x.id):null;if(pk){if(q>pk.left)return toast(`O pacote tem só ${pk.left} sessão(ões) restante(s).`);item.unitPrice=0;item.forUse=false;item.courtesy=false;item.name=x.name+' · Pacote';item.packageSaleId=pk.sale.id;item.packageItemId=pk.item.id;item.packageName=pk.sale.name}}
   if(prod)item.productId=x.id;else item.serviceId=x.id;
   (o.items=o.items||[]).push(item);if(!prod&&typeof svcAddUseProducts==='function')svcAddUseProducts(o,x.id,q);o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;saveAccount();
   toast('Item da comanda adicionado com sucesso.');back()};
@@ -1877,4 +1879,237 @@ if(!window._svcABWrapped){window._svcABWrapped=true;
   if(o&&!had){const it=(o.items||[]).find(i=>i.serviceId);if(it){it.listPrice=Number(it.unitPrice||0);it.unitPrice=svcPriceFor(it.serviceId,o.professionalId,o.date);svcAddUseProducts(o,it.serviceId,1)}}return o}}
  if(typeof cmdAddItemModal==='function'){const baseAI=cmdAddItemModal;cmdAddItemModal=function(){svcApplyScheduled();return baseAI.apply(this,arguments)}}
  if(typeof renderServices==='function'){const baseRS=renderServices;renderServices=function(){svcApplyScheduled();return baseRS.apply(this,arguments)}}
+}
+
+// ===== Pacotes (Meus Pacotes / Venda de Pacotes) =====
+function pkgItemsOf(p){const t=tenant();if(Array.isArray(p?.items))return p.items;const list=(p?.serviceIds||[]).map(sid=>{const s=t.services.find(x=>x.id===sid);return {id:sid,type:'service',refId:sid,sessions:1,price:Number(s?.price||0)}}),sum=list.reduce((n,i)=>n+i.price,0),tot=Number(p?.price||0);if(list.length&&tot>0){let acc=0;list.forEach((i,k)=>{i.price=k===list.length-1?Math.round((tot-acc)*100)/100:Math.round((sum>0?i.price/sum*tot:tot/list.length)*100)/100;acc+=i.price})}return list}
+function pkgTotal(p){return Array.isArray(p?.items)?p.items.reduce((n,i)=>n+Number(i.price||0),0):Number(p?.price||0)}
+function pkgRefName(type,refId){const t=tenant(),x=(type==='product'?t.products:t.services).find(y=>y.id===refId);return x?.name||'(removido)'}
+function pkgDT(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return fmtDate(String(iso).slice(0,10));return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function pkgUsed(sale,itemId){return (tenant().orders||[]).filter(o=>o.status!=='cancelled').reduce((n,o)=>n+(o.items||[]).filter(i=>i.packageSaleId===sale.id&&i.packageItemId===itemId).reduce((m,i)=>m+Number(i.qty||0),0),0)}
+function pkgLeft(sale,it){return Math.max(0,Number(it.sessions||0)-pkgUsed(sale,it.id))}
+function pkgSaleState(s){if(s.status==='cancelled')return 'cancelled';if(s.expiresAt&&s.expiresAt<todayISO())return 'expired';if((s.items||[]).every(it=>pkgLeft(s,it)<=0))return 'done';return 'active'}
+function pkgFind(o,type,refId,exceptQty){const t=tenant();if(!o?.clientId)return null;const date=o.date||todayISO();
+ for(const s of (t.packageSales||[]).filter(x=>x.clientId===o.clientId&&x.status!=='cancelled'&&(!x.expiresAt||x.expiresAt>=date)).sort((a,b)=>String(a.expiresAt||'9999').localeCompare(String(b.expiresAt||'9999')))){
+  const it=(s.items||[]).find(i=>i.type===type&&i.refId===refId&&pkgLeft(s,i)>0);if(it)return {sale:s,item:it,left:pkgLeft(s,it)}}return null}
+function pkgCanManage(){return ['owner','manager'].includes(actorRole())}
+
+function pkgModalAB(id){
+ const t=tenant();if(!pkgCanManage())return toast('Sem permissão para gerenciar pacotes.');
+ const p=id?t.packages.find(x=>x.id===id):null;let items=JSON.parse(JSON.stringify(pkgItemsOf(p))),photo=p?.photo||'';
+ const yn=(id,v)=>`<select id="${id}"><option value="0">Não</option><option value="1" ${v?'selected':''}>Sim</option></select>`;
+ openModal(`<div class="pro pkg"><div class="cmd-head pro-head">${apIcon('gift')}<b>${p?'Editar Pacote':'Novo Pacote'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <form id="pkgFormAB" class="pro-body pkg-body" autocomplete="off"><div class="pkg-top">
+  <div class="pkg-left">
+   <label><b>Nome*</b><input id="pkName" maxlength="100" value="${esc(p?.name||'')}" placeholder="Nome do Pacote"></label>
+   <label><b>Observação</b><textarea id="pkObs" rows="5" maxlength="500">${esc(p?.obs||p?.description||'')}</textarea></label>
+   <label><b>Imagem</b><span class="pro-file"><span id="pkPhotoName">${photo?'Imagem cadastrada':'Selecionar arquivo ...'}</span><button type="button" id="pkPhotoBtn">Procurar</button><input type="file" id="pkPhoto" accept="image/png,image/jpeg" hidden></span><small class="muted">JPG/PNG Máx. 1Mb ${photo?'· <a href="#" id="pkPhotoDel">remover</a>':''}</small></label>
+  </div>
+  <div class="pkg-right pro-g2">
+   <label><b>Comissão pela venda <i title="Percentual pago ao profissional que vender o pacote.">${apIcon('help')}</i></b><span class="pkg-suf"><input id="pkComm" type="number" min="0" max="100" step="0.01" value="${svcHas(p?.commission)?p.commission:''}" placeholder="Comissão"><em>%</em></span></label>
+   <label><b>Expiração</b><input id="pkExp" type="number" min="0" step="1" value="${svcHas(p?.validityDays)?p.validityDays:''}" placeholder="Dias para Expiração"></label>
+   <label><b>Gera Pontos <i title="Se Sim, o cliente ganha pontos no Clube de Clientes ao comprar (1 ponto por real).">${apIcon('help')}</i></b>${yn('pkPoints',p?.points)}</label>
+   <label><b>Disponível no app</b>${yn('pkApp',p?.availableApp)}</label>
+   <label><b>Disponível p/ Pagamento Online? <i title="Marca o pacote para venda com pagamento online.">${apIcon('help')}</i></b>${yn('pkOnline',p?.onlinePay)}</label>
+   <label><b>Quantidade máxima de Parcelas</b><select id="pkParc">${Array.from({length:12},(_,i)=>`<option ${Number(p?.maxInstallments||1)===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label>
+  </div></div>
+  <img class="pro-photo" id="pkPhotoPrev" ${photo?`src="${esc(photo)}"`:'hidden'} alt="">
+  <div class="pkg-items">
+   <div class="pkg-addrow"><button type="button" class="pkg-addbtn" id="pkAdd">${apIcon('plus')}Adicionar</button></div>
+   <div class="pkg-builder">
+    <label><b>Tipo:</b><select id="pkType"><option value="">Tipo</option><option value="service">Serviço</option><option value="product">Produto</option></select></label>
+    <label class="pkg-wide"><b>Item:</b><select id="pkItem"><option value=""></option></select></label>
+    <label><b>Qtd de sessões para o uso:</b><input id="pkSess" type="number" min="1" step="1"></label>
+    <label><b>Valor:</b><input id="pkVal" type="number" min="0" step="0.01" placeholder="Valor"></label>
+   </div>
+   <div id="pkList"></div>
+  </div>
+  <div class="pkg-foot"><span>Total: <b id="pkTotal">R$ 0,00</b></span><button type="button" class="pro-savebtn" id="pkSave">Salvar</button></div>
+ </form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','pro-card','pkg-card');
+ $('.pkg .cmd-x').onclick=closeModal;
+ const fillItems=()=>{const ty=$('#pkType').value,list=ty==='product'?t.products.filter(x=>x.active!==false):ty==='service'?t.services.filter(x=>x.active!==false):[];
+  $('#pkItem').innerHTML='<option value=""></option>'+list.map(x=>`<option value="${x.id}" data-price="${Number(x.price||0)}">${esc(x.name)}</option>`).join('');$('#pkVal').value='';$('#pkSess').value=''};
+ const suggest=()=>{const op=$('#pkItem').selectedOptions[0],n=Math.max(1,Number($('#pkSess').value||1));if(op?.value){if(!$('#pkSess').value)$('#pkSess').value='1';$('#pkVal').value=(Number(op.dataset.price||0)*n).toFixed(2)}};
+ $('#pkType').onchange=fillItems;$('#pkItem').onchange=suggest;$('#pkSess').oninput=suggest;
+ const draw=()=>{$('#pkTotal').textContent=fmtBRL(items.reduce((n,i)=>n+Number(i.price||0),0));
+  $('#pkList').innerHTML=items.length?`<table class="svc-table"><thead><tr><th>Tipo</th><th>Item</th><th>Sessões</th><th>Valor</th><th></th></tr></thead><tbody>${items.map((i,k)=>`<tr><td>${i.type==='product'?'Produto':'Serviço'}</td><td>${esc(pkgRefName(i.type,i.refId))}</td><td>${Number(i.sessions)}</td><td>${fmtBRL(i.price)}</td><td class="svc-acts"><button type="button" class="svc-rm" data-pk-rm="${k}" title="Remover">${apIcon('trash')}</button></td></tr>`).join('')}</tbody></table>`:'';
+  $$('[data-pk-rm]').forEach(b=>b.onclick=()=>{items.splice(Number(b.dataset.pkRm),1);draw()})};
+ $('#pkAdd').onclick=()=>{const ty=$('#pkType').value,ref=$('#pkItem').value,n=Math.floor(Number($('#pkSess').value||0)),v=$('#pkVal').value;
+  if(!ty)return toast('Escolha o tipo (Serviço ou Produto).');if(!ref)return toast('Escolha o item.');if(!(n>=1))return toast('Informe a quantidade de sessões.');if(v===''||Number(v)<0)return toast('Informe o valor.');
+  const ex=items.find(i=>i.type===ty&&i.refId===ref);if(ex){ex.sessions=n;ex.price=Number(v)}else items.push({id:uid(),type:ty,refId:ref,sessions:n,price:Number(v)});
+  $('#pkType').value='';fillItems();draw()};
+ $('#pkPhotoBtn').onclick=()=>$('#pkPhoto').click();
+ $('#pkPhoto').onchange=async e=>{try{photo=await proResizePhoto(e.target.files[0]);$('#pkPhotoName').textContent=e.target.files[0]?.name||'Imagem';const im=$('#pkPhotoPrev');im.src=photo;im.hidden=false}catch(err){toast(err.message)}};
+ $('#pkPhotoDel')?.addEventListener('click',e=>{e.preventDefault();photo='';$('#pkPhotoName').textContent='Selecionar arquivo ...';$('#pkPhotoPrev').hidden=true});
+ draw();
+ $('#pkSave').onclick=()=>{const name=$('#pkName').value.trim();if(!name){$('#pkName').focus();return toast('Informe o nome do pacote.')}
+  if(!items.length)return toast('Adicione pelo menos um serviço ou produto ao pacote.');
+  if(t.packages.some(x=>x.id!==p?.id&&String(x.name||'').trim().toLowerCase()===name.toLowerCase()))return toast('Já existe um pacote com esse nome.');
+  const comm=$('#pkComm').value,exp=$('#pkExp').value;
+  const d={name,obs:$('#pkObs').value.trim(),photo,commission:comm===''?'':Math.min(100,Math.max(0,Number(comm))),validityDays:exp===''?'':Math.max(0,Math.floor(Number(exp))),points:$('#pkPoints').value==='1',availableApp:$('#pkApp').value==='1',onlinePay:$('#pkOnline').value==='1',maxInstallments:Number($('#pkParc').value||1),
+   items,price:items.reduce((n,i)=>n+Number(i.price||0),0),serviceIds:[...new Set(items.filter(i=>i.type==='service').map(i=>i.refId))],updatedAt:new Date().toISOString(),updatedBy:actor().name};
+  if(p)Object.assign(p,d);else t.packages.push({id:uid(),...d,active:true,createdAt:new Date().toISOString()});
+  saveAccount();closeModal();toast(p?'Pacote atualizado com sucesso.':'Pacote cadastrado com sucesso.');if(state.route==='pacotes')renderPackages()};
+}
+
+function pkgRenderMeus(){const t=tenant();state.pkgFilter=state.pkgFilter||'todos';
+ apListPage({key:'pacotes',title:'Meus Pacotes',addLabel:'Pacote',onAdd:()=>packageModal(),
+  banner:`<p class="apl-note">Aqui você pode adicionar e/ou editar os pacotes.</p><div class="pkg-filter"><label><b>Filtro</b><select id="pkgFilter"><option value="todos">Todos</option><option value="ativos" ${state.pkgFilter==='ativos'?'selected':''}>Disponíveis</option><option value="inativos" ${state.pkgFilter==='inativos'?'selected':''}>Indisponíveis</option></select></label><button type="button" class="cl-btn green" id="pkgFilterGo">${apIcon('search')}Filtrar</button></div>`,
+  items:()=>[...(t.packages||[])].filter(p=>state.pkgFilter==='ativos'?p.active!==false:state.pkgFilter==='inativos'?p.active===false:true).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))),
+  text:p=>`${p.name||''} ${p.obs||''}`,
+  cols:[{h:'Descrição',v:p=>esc(String(p.name||'').toUpperCase()),csv:p=>p.name},
+   {h:'Valor Total',v:p=>fmtBRL(pkgTotal(p)),csv:p=>pkgTotal(p).toFixed(2).replace('.',',')},
+   {h:'Data',v:p=>pkgDT(p.createdAt),csv:p=>pkgDT(p.createdAt)},
+   {h:'Disponível',v:p=>`<button type="button" class="pkg-badge ${p.active!==false?'on':''}" data-pkg-web="${p.id}" title="Disponível para venda no sistema (clique para alterar)">${apIcon('gauge')}Web</button><button type="button" class="pkg-badge ${p.availableApp?'on':''}" data-pkg-app="${p.id}" title="Disponível no app (clique para alterar)">${apIcon('bolt')}App</button>`,csv:p=>`Web: ${p.active!==false?'Sim':'Não'} · App: ${p.availableApp?'Sim':'Não'}`},
+   {h:'Comissão pela Venda',v:p=>`<span class="pkg-pill">${svcHas(p.commission)&&Number(p.commission)>0?`Sim · ${Number(p.commission)}%`:'Não'}</span>`,csv:p=>svcHas(p.commission)&&Number(p.commission)>0?p.commission+'%':'Não'}],
+  actions:p=>`<button class="cl-b edit" data-pkg-ed="${p.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-pkg-del="${p.id}">Excluir ${apIcon('trash')}</button>`,
+  empty:()=>'Crie pacotes de serviços e produtos para vender aos clientes.',
+  extraBind:()=>{$('#pkgFilterGo').onclick=()=>{state.pkgFilter=$('#pkgFilter').value;renderPackages()}},
+  bind:draw=>{
+   $$('[data-pkg-ed]').forEach(b=>b.onclick=()=>packageModal(b.dataset.pkgEd));
+   $$('[data-pkg-web]').forEach(b=>b.onclick=()=>{const p=t.packages.find(x=>x.id===b.dataset.pkgWeb);if(!p)return;p.active=p.active===false;saveAccount();toast(p.active?'Pacote disponível para venda.':'Pacote indisponível para venda.');draw()});
+   $$('[data-pkg-app]').forEach(b=>b.onclick=()=>{const p=t.packages.find(x=>x.id===b.dataset.pkgApp);if(!p)return;p.availableApp=!p.availableApp;saveAccount();draw()});
+   $$('[data-pkg-del]').forEach(b=>b.onclick=()=>{const p=t.packages.find(x=>x.id===b.dataset.pkgDel);if(!p)return;
+    if((t.packageSales||[]).some(s=>s.packageId===p.id)||(t.orders||[]).some(o=>(o.items||[]).some(i=>i.packageId===p.id)))return toast('Este pacote já foi vendido. Deixe o "Web" desligado em vez de excluir.');
+    if(!confirm(`Excluir o pacote ${p.name}?`))return;t.packages=t.packages.filter(x=>x.id!==p.id);saveAccount();toast('Pacote excluído.');draw()})}})}
+
+function pkgRenderVendas(){const t=tenant();
+ const used=s=>(s.items||[]).reduce((n,i)=>n+Math.min(Number(i.sessions||0),pkgUsed(s,i.id)),0),tot=s=>(s.items||[]).reduce((n,i)=>n+Number(i.sessions||0),0);
+ apListPage({key:'pkgvendas',title:'Venda de Pacotes',tabs:[{key:'vendas',label:'Vendas de Pacotes'},{key:'cancelados',label:'Pacotes Cancelados'},{key:'expirados',label:'Vendas Expiradas'}],
+  addLabel:'Venda',onAdd:()=>pkgSaleModal(false),extraButtons:`<button class="cl-btn orange" id="pkgCustom">${apIcon('plus')}Venda Personalizada</button>`,
+  banner:'<p class="apl-note">Aqui você pode realizar a venda de um pacote e/ou ver mais detalhes sobre as vendas. As sessões são usadas na comanda do cliente.</p>',
+  items:tab=>[...(t.packageSales||[])].filter(s=>{const st=pkgSaleState(s);return tab==='cancelados'?st==='cancelled':tab==='expirados'?st==='expired':st==='active'||st==='done'}).sort((a,b)=>String(b.soldAt||'').localeCompare(String(a.soldAt||''))),
+  text:s=>`${s.name||''} ${s.clientName||''}`,
+  cols:[{h:'Descrição',v:s=>`${esc(String(s.name||'').toUpperCase())}${pkgSaleState(s)==='done'?' <span class="pkg-pill">Concluído</span>':''}`,csv:s=>s.name},
+   {h:'Cliente',v:s=>esc(s.clientName||'-'),csv:s=>s.clientName},
+   {h:'Data',v:s=>pkgDT(s.soldAt),csv:s=>pkgDT(s.soldAt)},
+   {h:'Valor',v:s=>fmtBRL(s.price),csv:s=>Number(s.price||0).toFixed(2).replace('.',',')},
+   {h:'Sessões',v:s=>`${used(s)}/${tot(s)}`,csv:s=>`${used(s)}/${tot(s)}`},
+   {h:'Expiração',v:s=>s.expiresAt?fmtDate(s.expiresAt):'Sem expiração',csv:s=>s.expiresAt||''}],
+  actions:s=>`<button class="cl-b view" data-pkg-ver="${s.id}">Ver ${apIcon('search')}</button>`,
+  empty:tab=>tab==='vendas'?'Clique em + Venda para vender um pacote.':'',
+  extraBind:()=>{$('#pkgCustom').onclick=()=>pkgSaleModal(true)},
+  bind:()=>{$$('[data-pkg-ver]').forEach(b=>b.onclick=()=>pkgSaleView(b.dataset.pkgVer))}})}
+
+function pkgSaleModal(custom,preClientId){
+ const t=tenant();if(!pkgCanManage())return toast('Sem permissão para vender pacotes.');
+ const pkgs=t.packages.filter(p=>p.active!==false&&pkgItemsOf(p).length),pros=t.professionals.filter(p=>p.active!==false);
+ if(!custom&&!pkgs.length)return toast('Cadastre um pacote em Meus Pacotes primeiro (ou use Venda Personalizada).');
+ const st={clientId:preClientId||'',lines:[],pays:[{method:'',brand:'',amount:'',parc:1}],custom:[]};
+ const cli=t.clients.find(c=>c.id===st.clientId);
+ openModal(`<div class="pro pkg"><div class="cmd-head pro-head">${apIcon('gift')}<b>${custom?'Venda Personalizada':'Nova Venda'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <div class="pro-body pkg-body"><div class="pkg-sale-top">
+  <label class="pkg-cli"><b>Cliente</b><input id="psClientQ" value="${esc(cli?.name||'')}" placeholder="Selecione o Cliente (nome ou 4 últimos dígitos)" autocomplete="off"><div class="pkg-drop" id="psClientList" hidden></div></label>
+  ${custom?'':`<label><b>Pacote</b><select id="psPkg"><option value="">Selecione o Pacote</option>${pkgs.map(p=>`<option value="${p.id}">${esc(p.name)} · ${fmtBRL(pkgTotal(p))}</option>`).join('')}</select></label><button type="button" class="pkg-bigadd" id="psAdd">${apIcon('plus')}Adicionar</button>`}
+ </div>
+ ${custom?`<div class="pkg-custom"><div class="pro-g2"><label><b>Descrição*</b><input id="pcName" maxlength="100" placeholder="Ex: Pacote 4 cortes"></label><label><b>Expiração (dias)</b><input id="pcExp" type="number" min="0" step="1" placeholder="Sem expiração"></label></div>
+  <div class="pkg-builder"><label><b>Tipo:</b><select id="pkType"><option value="service">Serviço</option><option value="product">Produto</option></select></label><label class="pkg-wide"><b>Item:</b><select id="pkItem"></select></label><label><b>Qtd de sessões:</b><input id="pkSess" type="number" min="1" step="1" value="1"></label><label><b>Valor:</b><input id="pkVal" type="number" min="0" step="0.01"></label><button type="button" class="pkg-addbtn" id="pcAdd">${apIcon('plus')}Item</button></div></div>`:''}
+ <div id="psLines"></div>
+ <div class="pkg-pay"><div class="pkg-payhead"><b>Pagamento</b><b>Bandeira</b><b>Valor</b><b>Parcelado</b><span></span></div><div id="psPays"></div>
+  <div class="pkg-paybtn"><button type="button" class="pkg-bigadd" id="psAddPay">${apIcon('plus')}Forma de Pagamento</button></div>
+  <label class="pkg-seller" id="psSellerWrap" hidden><b>Profissional que vendeu (comissão)</b><select id="psSeller"><option value="">Selecione</option>${pros.map(p=>`<option value="${p.id}" ${actor().professionalId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div>
+ <div class="pkg-resumo"><div class="pkg-resumo-h">Resumo - Valor</div><table><thead><tr><th>Pacote</th><th>Valor</th></tr></thead><tbody id="psResumo"></tbody></table></div>
+ <button type="button" class="pkg-buy" id="psBuy" disabled>Comprar</button>
+ </div></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','pro-card','pkg-card');
+ $('.pkg .cmd-x').onclick=closeModal;
+ // cliente
+ const q=$('#psClientQ'),drop=$('#psClientList');
+ q.oninput=()=>{st.clientId='';const list=cmdClientSearch(t,q.value).slice(0,8);drop.hidden=!q.value.trim();drop.innerHTML=list.length?list.map(c=>`<button type="button" data-pick="${c.id}"><b>${esc(c.name)}</b><small>${esc(c.phone||'')}</small></button>`).join(''):'<p>Nenhum cliente encontrado.</p>';
+  $$('#psClientList [data-pick]').forEach(b=>b.onclick=()=>{const c=t.clients.find(x=>x.id===b.dataset.pick);st.clientId=c.id;q.value=c.name;drop.hidden=true;refresh()});refresh()};
+ q.onblur=()=>setTimeout(()=>{drop.hidden=true},200);
+ const maxParc=()=>Math.max(1,...st.lines.map(l=>Number(l.maxInstallments||12)),1);
+ const total=()=>st.lines.reduce((n,l)=>n+Number(l.price||0),0),comm=()=>st.lines.reduce((n,l)=>n+Number(l.price||0)*Number(l.commission||0)/100,0);
+ const paid=()=>st.pays.reduce((n,r)=>n+Number(r.amount||0),0);
+ const drawLines=()=>{$('#psLines').innerHTML=`<table class="svc-table pkg-lines"><thead><tr><th>Descrição</th><th>Valor</th><th>Obs</th><th>Expiração</th><th></th></tr></thead><tbody>${st.lines.length?st.lines.map((l,k)=>`<tr><td><b>${esc(l.name)}</b><br><small class="muted">${l.items.map(i=>`${Number(i.sessions)}x ${esc(pkgRefName(i.type,i.refId))}`).join(' · ')}</small></td><td>${fmtBRL(l.price)}</td><td>${esc(l.obs||'')}</td><td>${l.validityDays?`${l.validityDays} dias (${fmtDate(addDaysISO(todayISO(),Number(l.validityDays)))})`:'Sem expiração'}</td><td class="svc-acts"><button type="button" class="svc-rm" data-ps-rm="${k}" title="Remover">${apIcon('trash')}</button></td></tr>`).join(''):'<tr><td colspan="5" class="pkg-none">Nenhum registro encontrado</td></tr>'}</tbody></table>`;
+  $$('[data-ps-rm]').forEach(b=>b.onclick=()=>{st.lines.splice(Number(b.dataset.psRm),1);drawLines();refresh()})};
+ const drawPays=()=>{const mp=maxParc();$('#psPays').innerHTML=st.pays.map((r,i)=>`<div class="pkg-prow" data-prow="${i}"><select class="ps-pm"><option value="">Tipo de Pagamento</option>${CMD_PAY_METHODS.map(m=>`<option ${r.method===m?'selected':''}>${m}</option>`).join('')}</select>
+  <select class="ps-pb" ${['Débito','Crédito'].includes(r.method)?'':'disabled'}><option value="">Sem Bandeira</option>${CMD_BRANDS.map(m=>`<option ${r.brand===m?'selected':''}>${m}</option>`).join('')}</select>
+  <input class="ps-pv" type="number" min="0" step="0.01" value="${r.amount===''?'':Number(r.amount).toFixed(2)}" placeholder="0">
+  <select class="ps-pp" ${r.method==='Crédito'?'':'disabled'}><option value="1">Não</option>${Array.from({length:mp-1},(_,k)=>`<option value="${k+2}" ${Number(r.parc)===k+2?'selected':''}>${k+2}x</option>`).join('')}</select>
+  ${i>0?`<button type="button" class="svc-rm ps-del" title="Remover">${apIcon('trash')}</button>`:'<span></span>'}</div>`).join('');
+  $$('#psPays .pkg-prow').forEach(row=>{const i=Number(row.dataset.prow),r=st.pays[i];
+   row.querySelector('.ps-pm').onchange=e=>{r.method=e.target.value;if(!['Débito','Crédito'].includes(r.method))r.brand='';if(r.method!=='Crédito')r.parc=1;if(r.amount===''){const f=Math.max(0,total()-paid());if(f>0)r.amount=Math.round(f*100)/100}drawPays();refresh()};
+   row.querySelector('.ps-pb').onchange=e=>{r.brand=e.target.value};row.querySelector('.ps-pp').onchange=e=>{r.parc=Number(e.target.value)};
+   row.querySelector('.ps-pv').oninput=e=>{r.amount=e.target.value===''?'':Number(e.target.value);refresh()};
+   row.querySelector('.ps-del')?.addEventListener('click',()=>{st.pays.splice(i,1);drawPays();refresh()})})};
+ const refresh=()=>{const tt=total(),cc=comm(),pp=paid(),miss=Math.round((tt-pp)*100)/100;
+  $('#psSellerWrap').hidden=!(cc>0);
+  $('#psResumo').innerHTML=`${st.lines.map(l=>`<tr><td>${esc(l.name)}</td><td>${fmtBRL(l.price)}</td></tr>`).join('')}<tr class="pkg-sum"><td>Valor Total:</td><td>${fmtBRL(tt)}</td></tr><tr class="pkg-sum"><td>Total de Comissões:</td><td>${fmtBRL(cc)}</td></tr>${st.lines.length&&tt>0?`<tr class="pkg-sum ${miss>0.004?'miss':''}"><td>${miss>0.004?'Falta receber:':miss<-0.004?'Troco:':'Pago:'}</td><td>${fmtBRL(Math.abs(miss)>0.004?Math.abs(miss):pp)}</td></tr>`:''}`;
+  $('#psBuy').disabled=!st.lines.length||!st.clientId};
+ if(!custom)$('#psAdd').onclick=()=>{const p=pkgs.find(x=>x.id===$('#psPkg').value);if(!p)return toast('Selecione o pacote.');
+  st.lines.push({packageId:p.id,name:p.name,obs:p.obs||'',price:pkgTotal(p),commission:Number(p.commission||0),validityDays:Number(p.validityDays||0),points:!!p.points,maxInstallments:Number(p.maxInstallments||1),items:JSON.parse(JSON.stringify(pkgItemsOf(p)))});
+  $('#psPkg').value='';if(st.pays.length===1&&st.pays[0].amount===''&&st.pays[0].method==='')st.pays[0].amount='';drawLines();drawPays();refresh()};
+ if(custom){const fillI=()=>{const ty=$('#pkType').value,list=(ty==='product'?t.products:t.services).filter(x=>x.active!==false);$('#pkItem').innerHTML=list.map(x=>`<option value="${x.id}" data-price="${Number(x.price||0)}">${esc(x.name)}</option>`).join('');sug()},
+   sug=()=>{const op=$('#pkItem').selectedOptions[0];$('#pkVal').value=op?(Number(op.dataset.price||0)*Math.max(1,Number($('#pkSess').value||1))).toFixed(2):''};
+  $('#pkType').onchange=fillI;$('#pkItem').onchange=sug;$('#pkSess').oninput=sug;fillI();
+  $('#pcAdd').onclick=()=>{const name=$('#pcName').value.trim(),ty=$('#pkType').value,ref=$('#pkItem').value,n=Math.floor(Number($('#pkSess').value||0)),v=Number($('#pkVal').value||0);
+   if(!name){$('#pcName').focus();return toast('Informe a descrição da venda personalizada.')}if(!ref)return toast('Escolha o item.');if(!(n>=1))return toast('Informe a quantidade de sessões.');
+   let l=st.lines[0];if(!l){l={packageId:'',custom:true,name,obs:'Venda personalizada',price:0,commission:0,validityDays:0,points:false,maxInstallments:12,items:[]};st.lines.push(l)}
+   l.name=name;l.validityDays=Math.max(0,Math.floor(Number($('#pcExp').value||0)));const ex=l.items.find(i=>i.type===ty&&i.refId===ref);if(ex){ex.sessions=n;ex.price=v}else l.items.push({id:uid(),type:ty,refId:ref,sessions:n,price:v});
+   l.price=l.items.reduce((m,i)=>m+Number(i.price||0),0);drawLines();drawPays();refresh()};
+  ['#pcName','#pcExp'].forEach(s=>$(s).addEventListener('input',()=>{const l=st.lines[0];if(!l)return;l.name=$('#pcName').value.trim()||l.name;l.validityDays=Math.max(0,Math.floor(Number($('#pcExp').value||0)));drawLines();refresh()}))}
+ $('#psAddPay').onclick=()=>{const f=Math.max(0,Math.round((total()-paid())*100)/100);st.pays.push({method:'',brand:'',amount:f>0?f:'',parc:1});drawPays();refresh()};
+ drawLines();drawPays();refresh();
+ $('#psBuy').onclick=()=>{if(!st.clientId)return toast('Selecione o cliente.');if(!st.lines.length)return toast('Adicione um pacote.');
+  const tt=Math.round(total()*100)/100,pays=st.pays.filter(r=>Number(r.amount||0)>0);
+  if(pays.some(r=>!r.method))return toast('Escolha o tipo de pagamento.');
+  if(pays.some(r=>r.method==='Crédito'&&!r.brand)||pays.some(r=>r.method==='Débito'&&!r.brand))return toast('Escolha a bandeira do cartão.');
+  const pp=Math.round(pays.reduce((n,r)=>n+Number(r.amount),0)*100)/100,cashPaid=pays.filter(r=>r.method==='Dinheiro').reduce((n,r)=>n+Number(r.amount),0),change=Math.max(0,Math.round((pp-tt)*100)/100);
+  if(pp<tt-0.004)return toast(`Falta receber ${fmtBRL(tt-pp)}.`);if(change>0&&change>cashPaid+0.004)return toast('O valor pago passou do total. Só o dinheiro pode gerar troco.');
+  const cc=comm(),seller=$('#psSeller').value;if(cc>0&&!seller)return toast('Escolha o profissional que vendeu (comissão).');
+  if(tt>0&&!requireOpenCash())return;
+  const c=t.clients.find(x=>x.id===st.clientId),now=new Date().toISOString(),today=todayISO(),purchaseId=uid(),sellerPro=t.professionals.find(p=>p.id===seller);
+  const parts=pays.map(r=>({method:r.method,brand:r.brand||'',installments:Number(r.parc||1),amount:Number(r.amount)}));if(change>0){const d=parts.find(r=>r.method==='Dinheiro');d.amount=Math.round((d.amount-change)*100)/100}
+  t.packageSales=t.packageSales||[];
+  st.lines.forEach(l=>{t.packageSales.push({id:uid(),purchaseId,packageId:l.packageId||'',custom:!!l.custom,name:l.name,obs:l.obs||'',clientId:c.id,clientName:c.name,clientPhone:c.phone||'',price:Number(l.price||0),
+   commissionRate:Number(l.commission||0),commissionAmount:Math.round(Number(l.price||0)*Number(l.commission||0))/100,professionalId:seller||'',professionalName:sellerPro?.name||'',
+   items:l.items.map(i=>({id:i.id||uid(),type:i.type,refId:i.refId,name:pkgRefName(i.type,i.refId),sessions:Number(i.sessions||1),price:Number(i.price||0)})),
+   soldAt:now,date:today,expiresAt:l.validityDays?addDaysISO(today,Number(l.validityDays)):'',status:'active',payments:parts,purchaseTotal:tt,changeGiven:change,soldBy:actor().name,soldByRole:actorRole()});
+   if(l.points&&Number(l.price)>0)(t.loyaltyTransactions=t.loyaltyTransactions||[]).push({id:uid(),clientId:c.id,points:Math.floor(Number(l.price)),reason:`Compra do pacote ${l.name}`,date:today,createdBy:actor().name})});
+  const label=r=>`${r.method}${r.brand?' '+r.brand:''}${r.installments>1?` ${r.installments}x`:''}`,names=st.lines.map(l=>l.name).join(', ');
+  parts.filter(r=>r.amount>0).forEach((r,k,arr)=>t.cash.push({id:uid(),packagePurchaseId:purchaseId,type:'entry',description:`Venda de pacote · ${names} · ${c.name}${arr.length>1?` · Parte ${k+1}/${arr.length}`:''}`,amount:r.amount,date:today,category:'Pacote',method:label(r),createdBy:actor().name,createdByRole:actorRole(),createdAt:now}));
+  saveAccount();closeModal();toast(change>0?`Pacote vendido. Troco: ${fmtBRL(change)}.`:'Pacote vendido com sucesso.');
+  state.pkgView='vendas';if(state.route==='pacotes')renderPackages()};
+}
+
+function pkgSaleView(id){
+ const t=tenant(),s=(t.packageSales||[]).find(x=>x.id===id);if(!s)return;const stt=pkgSaleState(s);
+ const lbl={active:'Ativo',done:'Concluído',cancelled:'Cancelado',expired:'Expirado'}[stt];
+ const uses=[];(t.orders||[]).forEach(o=>(o.items||[]).filter(i=>i.packageSaleId===s.id).forEach(i=>uses.push({o,i})));
+ openModal(`<div class="pro pkg"><div class="cmd-head pro-head">${apIcon('gift')}<b>${esc(s.name)}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <div class="pro-body pkg-body">
+  <div class="pkg-info"><span><b>Cliente</b>${esc(s.clientName||'-')}</span><span><b>Data da venda</b>${pkgDT(s.soldAt)}</span><span><b>Expiração</b>${s.expiresAt?fmtDate(s.expiresAt):'Sem expiração'}</span><span><b>Situação</b><em class="pkg-st ${stt}">${lbl}</em></span><span><b>Valor</b>${fmtBRL(s.price)}</span><span><b>Vendido por</b>${esc(s.soldBy||'-')}${s.professionalName?` · comissão ${esc(s.professionalName)} ${fmtBRL(s.commissionAmount)}`:''}</span></div>
+  <table class="svc-table"><thead><tr><th>Tipo</th><th>Item</th><th>Sessões</th><th>Usadas</th><th>Restantes</th></tr></thead><tbody>${(s.items||[]).map(i=>{const u=Math.min(Number(i.sessions),pkgUsed(s,i.id));return `<tr><td>${i.type==='product'?'Produto':'Serviço'}</td><td>${esc(i.name||pkgRefName(i.type,i.refId))}</td><td>${Number(i.sessions)}</td><td>${u}</td><td><b>${Math.max(0,Number(i.sessions)-u)}</b></td></tr>`}).join('')}</tbody></table>
+  <b>Pagamento</b><table class="svc-table"><tbody>${(s.payments||[]).length?(s.payments||[]).map(r=>`<tr><td>${esc(r.method)}${r.brand?' '+esc(r.brand):''}${r.installments>1?` ${r.installments}x`:''}</td><td>${fmtBRL(r.amount)}</td></tr>`).join(''):'<tr><td class="pkg-none">Sem pagamento</td></tr>'}${s.purchaseTotal>s.price+0.004?`<tr><td colspan="2" class="muted">Pagamento único da compra de ${fmtBRL(s.purchaseTotal)} (mais de um pacote).</td></tr>`:''}</tbody></table>
+  <b>Uso nas comandas</b><table class="svc-table"><tbody>${uses.length?uses.map(({o,i})=>`<tr><td>Comanda #${typeof cmdPad==='function'?cmdPad(o.number):o.number}</td><td>${fmtDate(o.date||'')}</td><td>${Number(i.qty)}x ${esc(i.name)}</td><td>${o.status==='closed'?'Fechada':'Aberta'}</td></tr>`).join(''):'<tr><td class="pkg-none">Nenhuma sessão usada ainda.</td></tr>'}</tbody></table>
+  ${s.status==='cancelled'?`<p class="svc-warn"><b>Cancelado</b> em ${pkgDT(s.cancelledAt)} por ${esc(s.cancelledBy||'-')}: ${esc(s.cancelReason||'')}${s.refundAmount?` · estorno ${fmtBRL(s.refundAmount)}`:''}</p>`:''}
+  <div class="pkg-foot">${s.status!=='cancelled'&&pkgCanManage()?`<button type="button" class="pkg-cancel" id="pvCancel">${apIcon('x')}Cancelar venda</button>`:'<span></span>'}<button type="button" class="pro-savebtn" id="pvClose">Fechar</button></div>
+ </div></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','pro-card','pkg-card');
+ $('.pkg .cmd-x').onclick=closeModal;$('#pvClose').onclick=closeModal;
+ $('#pvCancel')?.addEventListener('click',()=>{
+  if(uses.some(u=>u.o.status!=='closed'&&u.o.status!=='cancelled'))return toast('Existe comanda aberta usando este pacote. Remova o item ou feche a comanda antes.');
+  $('#pkgCancelDlg')?.remove();
+  document.body.insertAdjacentHTML('beforeend',`<div class="cmd-dlg-back" id="pkgCancelDlg"><div class="cmd-dlg"><button type="button" class="cmd-dlg-x" aria-label="Fechar">${apIcon('x')}</button><h3>Cancelar venda do pacote</h3>
+   <label class="cmd-f">Motivo*<input id="pcReason" maxlength="200" placeholder="Motivo do cancelamento"></label>
+   <label class="cmd-f">Valor a devolver ao cliente (estorno no caixa)<input id="pcRefund" type="number" min="0" step="0.01" value="0"></label>
+   <label class="cmd-f">Forma de devolução<select id="pcRefundM">${CMD_PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
+   <div class="cmd-dlg-foot"><button type="button" class="cmd-dlg-save" id="pcOk">Confirmar cancelamento</button></div></div></div>`);
+  const dlg=$('#pkgCancelDlg');dlg.querySelector('.cmd-dlg-x').onclick=()=>dlg.remove();
+  $('#pcOk').onclick=()=>{const r=$('#pcReason').value.trim(),ref=Math.max(0,Number($('#pcRefund').value||0));if(r.length<3)return toast('Informe o motivo do cancelamento.');if(ref>Number(s.price)+0.004)return toast('O estorno não pode passar do valor do pacote.');
+   if(ref>0&&!requireOpenCash())return;
+   s.status='cancelled';s.cancelReason=r;s.cancelledAt=new Date().toISOString();s.cancelledBy=actor().name;s.refundAmount=ref;
+   if(ref>0)t.cash.push({id:uid(),packageSaleId:s.id,type:'expense',description:`Estorno de pacote · ${s.name} · ${s.clientName}`,amount:ref,date:todayISO(),category:'Estorno de pacote',method:$('#pcRefundM').value,createdBy:actor().name,createdByRole:actorRole(),createdAt:s.cancelledAt});
+   saveAccount();dlg.remove();closeModal();toast('Venda do pacote cancelada.');if(state.route==='pacotes')renderPackages()}});
+}
+
+if(!window._pkgABWrapped){window._pkgABWrapped=true;
+ packageModal=pkgModalAB;
+ renderPackages=function(){if(!pkgCanManage())return routeTo('dashboard');(tenant().packageSales=tenant().packageSales||[]);return state.pkgView==='vendas'?pkgRenderVendas():pkgRenderMeus()};
+ AP_MENU_ACTS.vendaPacotes={can:()=>canRoute('pacotes'),active:()=>state.route==='pacotes'&&state.pkgView==='vendas',run:()=>{state.pkgView='vendas';window._apNavUserToggled=false;routeTo('pacotes')}};
+ // comanda aberta pelo agendamento: usa a sessão do pacote do cliente
+ if(typeof createQuickOrderFromAppointment==='function'){const baseQ2=createQuickOrderFromAppointment;createQuickOrderFromAppointment=function(apptId){const had=typeof appointmentOrderFor==='function'?appointmentOrderFor(apptId):null,o=baseQ2.apply(this,arguments);
+  if(o&&!had){const it=(o.items||[]).find(i=>i.serviceId&&!i.packageSaleId);const pk=it&&pkgFind(o,'service',it.serviceId);if(pk){it.listPrice=Number(it.listPrice||it.unitPrice||0);it.unitPrice=0;it.packageSaleId=pk.sale.id;it.packageItemId=pk.item.id;it.packageName=pk.sale.name}}return o}}
 }
