@@ -325,7 +325,7 @@
    ${slug?item('link','#16a34a',SVG.link,'Link de Agendamento','Compartilhe o link para seus clientes agendarem'):''}
    ${canRoute('cupons')?item('cupons','#14b8a6',SVG.tag,'Cupom','Compartilhe um cupom de desconto com seus clientes'):''}
    ${canInstall()?item('instalar','#1e7fd9',SVG.plus,'Instalar aplicativo',isIOS?'Coloque o BarbeOne na tela inicial do iPhone':'Coloque o BarbeOne na tela inicial do celular'):''}
-   ${item('webadmin','#0b2240',SVG.ext,'Web Admin','Acesse a versão completa com todas as funcionalidades')}
+   ${isProApp()?'':item('webadmin','#0b2240',SVG.ext,'Web Admin','Acesse a versão completa com todas as funcionalidades')}
    ${canRoute('suporte')?item('ajuda','#a3a21b',SVG.help,'Ajuda','Central de ajuda e suporte'):''}
    <button type="button" class="mmn-out" id="mmnOut">Sair</button></div>`;
   $$('[data-mmn]').forEach(b=>b.onclick=()=>{const k=b.dataset.mmn;
@@ -352,12 +352,18 @@
 
  // ---------- ligação com o app ----------
  const baseShow=showApp;
- showApp=function(){$('#boIntro')?.remove();const r=baseShow.apply(this,arguments);['#appView','#content'].forEach(q=>{const e=$(q);if(e&&e.onclick)e.onclick=null});shell();if(on()&&state._mobStarted!==myPro()){state._mobStarted=myPro();routeTo('agenda')}return r};
+ showApp=function(){$('#boIntro')?.remove();const r=baseShow.apply(this,arguments);document.body.classList.remove('bo-auth-pro');$('#authView')?.classList.add('hidden');window.scrollTo(0,0);if(isProApp()&&state.account&&!isBarber())setTimeout(()=>toast('Este app é do profissional. A gestão da barbearia fica em barbeone.com.br no navegador.'),600);['#appView','#content'].forEach(q=>{const e=$(q);if(e&&e.onclick)e.onclick=null});shell();if(on()&&state._mobStarted!==myPro()){state._mobStarted=myPro();routeTo('agenda')}return r};
  MQ.addEventListener?.('change',()=>{if(!state.account)return;shell();if(on()&&['agenda','comandas'].includes(state.route))routeTo(state.route)});
  if(state.account&&!$('#appView')?.classList.contains('hidden')){shell();if(on()){state._mobStarted=true;routeTo('agenda')}}
 
  // ---------- PWA: instalar na tela inicial (Android e iPhone) ----------
  const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ // app instalado (PWA) = app só do profissional; gestão e fechamento de comanda ficam na versão web
+ function isProApp(){return standalone()||new URLSearchParams(location.search).get('app')==='pro'}
+ if(isProApp()){
+  document.documentElement.classList.add('bo-pro-app');
+  if(typeof showLanding==='function'){const baseLanding=showLanding;showLanding=function(){if(typeof showAuth==='function'&&$('#authView'))return showAuth('barber');return baseLanding.apply(this,arguments)}}
+ }
  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  let installEvt=null;
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(state.route==='mob-menu')renderMobMenu()});
@@ -375,23 +381,21 @@
  // ---------- login do app (celular): tela do profissional, como no AppBarber ----------
  if(typeof selectAuthTab==='function'){const baseTab=selectAuthTab;
   selectAuthTab=function(tab='login'){
-   const phone=MQ.matches,owner=sessionStorage.getItem('boOwnerLogin')==='1';
-   if(phone&&tab==='login'&&!owner)tab='barber';
+   const pwa=isProApp();
+   if(pwa)tab='barber';
    const r=baseTab.call(this,tab);
-   document.body.classList.toggle('bo-auth-pro',phone&&tab==='barber');
+   document.body.classList.toggle('bo-auth-pro',pwa);
    proLoginDecor();return r}}
  function proLoginDecor(){
   const f=$('#barberLoginForm');if(!f||f.dataset.boPro)return;f.dataset.boPro='1';
   f.insertAdjacentHTML('afterbegin',`<div class="bap-brand"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b><span>Área do Profissional</span></div>`);
-  f.insertAdjacentHTML('beforeend',`<button type="button" class="bap-owner" id="bapOwner">Sou proprietário, gerente ou caixa</button>`);
-  $('#bapOwner').onclick=()=>{sessionStorage.setItem('boOwnerLogin','1');selectAuthTab('login')};
-  const lf=$('#loginForm');if(lf&&!$('#bapBarber')){lf.insertAdjacentHTML('beforeend',`<button type="button" class="bap-owner bap-only-phone" id="bapBarber">Sou barbeiro</button>`);$('#bapBarber').onclick=()=>{sessionStorage.removeItem('boOwnerLogin');selectAuthTab('barber')}}
+  const sub=f.querySelector('button[type=submit]');if(sub&&isProApp())sub.textContent='Entrar';
  }
 
  // ---------- tela de entrada no celular (antes do login) ----------
  const SLIDES=[['Sua barbearia no bolso','Agenda, comandas, caixa e comissões no celular, em tempo real.'],['Agenda sem conflito','Seus clientes agendam pelo link e você vê tudo na hora.'],['Comissão sem conta de cabeça','Cada barbeiro vê o quanto tem a receber, sem planilha.'],['Caixa sempre fechado certo','Entradas, saídas e vales conferidos no fim do dia.']];
  function intro(){
-  if(!MQ.matches||$('#boIntro')||sessionStorage.getItem('boIntro')==='1')return;
+  if(!MQ.matches||isProApp()||$('#boIntro')||sessionStorage.getItem('boIntro')==='1')return;
   const mode=new URLSearchParams(location.search).get('mode');if(mode||new URLSearchParams(location.search).get('password-recovery'))return;
   const d=document.createElement('div');d.id='boIntro';let i=0;
   d.innerHTML=`<div class="bi-art"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></div><div class="bi-txt"><h2></h2><p></p></div><div class="bi-dots">${SLIDES.map((_,k)=>`<i data-bi="${k}"></i>`).join('')}</div><div class="bi-btns"><button type="button" class="dark" id="biLogin">Já tenho cadastro</button><button type="button" class="light" id="biSignup">Criar uma conta</button></div>`;
@@ -401,7 +405,7 @@
   d.querySelectorAll('[data-bi]').forEach(x=>x.onclick=()=>{i=Number(x.dataset.bi);paint()});
   let sx=null;d.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});d.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){i=(i+(dx<0?1:SLIDES.length-1))%SLIDES.length;paint()}},{passive:true});
   const close=()=>{clearInterval(timer);sessionStorage.setItem('boIntro','1');d.remove()};
-  $('#biLogin').onclick=()=>{close();sessionStorage.removeItem('boOwnerLogin');if(typeof showAuth==='function')showAuth('barber')};
+  $('#biLogin').onclick=()=>{close();if(typeof showAuth==='function')showAuth('login')};
   $('#biSignup').onclick=()=>{close();if(typeof showAuth==='function')showAuth('signup')};
  }
  if(typeof showAuth==='function'){const baseAuth=showAuth;showAuth=function(){const r=baseAuth.apply(this,arguments);if(!state.account)intro();return r}}

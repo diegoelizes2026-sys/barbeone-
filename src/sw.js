@@ -1,7 +1,7 @@
 /* BarbeOne — service worker do app do profissional.
    Só guarda os arquivos do próprio site (telas, estilos, scripts e ícones) para abrir rápido e com internet fraca.
    Nunca guarda dados: chamadas ao Supabase e a outros sites passam direto, sempre pela rede. */
-const CACHE = 'barbeone-app-v1';
+const CACHE = 'barbeone-app-v2';
 const SHELL = ['/auth', '/styles.css?v=4.8.44', '/barbeone-logo.svg', '/icons/icon-192.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', e => {

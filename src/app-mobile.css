@@ -229,7 +229,8 @@ body.bo-mob #appView #content{padding:calc(62px + env(safe-area-inset-top)) 10px
 .bap-brand,.bap-owner{display:none}
 @media(max-width:760px){
  body.bo-auth-pro{background:#fff!important}
- body.bo-auth-pro #authView{background:#fff!important;min-height:100vh;display:block!important;padding:0!important}
+ body.bo-auth-pro #authView:not(.hidden){background:#fff!important;min-height:100vh;display:block!important;padding:0!important}
+ body.bo-auth-pro #authView.hidden{display:none!important}
  body.bo-auth-pro #authView .auth-brand-panel,body.bo-auth-pro #authView .auth-tabs,body.bo-auth-pro #authView .mobile-brand{display:none!important}
  body.bo-auth-pro #authView .auth-card,body.bo-auth-pro #authView .auth-card-wrap{background:#fff!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;max-width:none!important;width:100%!important;border-radius:0!important}
  body.bo-auth-pro #barberLoginForm{padding:calc(40px + env(safe-area-inset-top)) 22px 30px!important;color:#1f2937}
