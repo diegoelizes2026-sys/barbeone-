@@ -15,11 +15,11 @@ window.BARBEONE_SUPABASE = {
   }
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'ui-pro.css?v=4.9.14';
+  css.href = 'ui-pro.css?v=4.9.15';
   document.head.appendChild(css);
   document.addEventListener('DOMContentLoaded', () => {
     if (!window.BarbeCloud) return;
-    ['signup.js?v=4.8.48', 'ui-pro.js?v=4.9.14'].forEach(src => {
+    ['signup.js?v=4.8.48', 'ui-pro.js?v=4.9.15'].forEach(src => {
       const s = document.createElement('script');
       s.src = src;
       s.async = false;

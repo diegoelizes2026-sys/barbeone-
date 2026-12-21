@@ -1301,3 +1301,79 @@ if(typeof appointmentModal==='function'&&!window._agdWrapped){window._agdWrapped
  appointmentModal=function(id,preset={}){if(id||isBarber()||preset?.type==='walkin')return orig.apply(this,arguments);return agdNewModal(preset||{})};
  if(typeof blockScheduleModal==='function'){blockScheduleModal=function(){return agdNewModal({date:state.agendaDate},'bloquear')}}
 }
+
+/* ===== Produtos no padrão AppBarber ===== */
+function prdCatLabel(k){const c=(typeof INVENTORY_CATEGORIES!=='undefined'?INVENTORY_CATEGORIES:[]).find(x=>x[0]===k);return c?c[2]:'Outros'}
+function prdMin(p){return typeof stockMin==='function'?stockMin(p):Number(p.minStock||0)}
+function prdModal(id){
+ const t=tenant(),p=id?t.products.find(x=>x.id===id):null,cats=typeof INVENTORY_CATEGORIES!=='undefined'?INVENTORY_CATEGORIES:[['other','','Outros']];
+ openModal(`<div class="prd"><div class="cmd-head">${apIcon('barcode')}<b>${p?'Editar Produto':'Novo Produto'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <form id="prdForm" class="prd-body" autocomplete="off">
+  <div class="prd-g"><label class="prd-span2"><b>Descrição: *</b><input id="prdName" required maxlength="80" value="${esc(p?.name||'')}" placeholder="Ex.: Pomada modeladora"></label>
+   <label><b>Código de barras / SKU:</b><input id="prdSku" maxlength="40" value="${esc(p?.sku||'')}"></label></div>
+  <div class="prd-g"><label><b>Categoria:</b><select id="prdCat">${cats.map(c=>`<option value="${c[0]}" ${(p?.inventoryCategory||'resale')===c[0]?'selected':''}>${esc(c[2])}</option>`).join('')}</select></label>
+   <label><b>Valor de Venda: *</b><input id="prdPrice" type="number" step="0.01" min="0" required value="${p?Number(p.price||0).toFixed(2):''}" placeholder="0.00"></label>
+   <label><b>Valor de Custo:</b><input id="prdCost" type="number" step="0.01" min="0" value="${p?Number(p.cost||0).toFixed(2):''}" placeholder="0.00"></label></div>
+  <div class="prd-g"><label><b>Margem:</b><input id="prdMargin" readonly tabindex="-1"></label>
+   <label><b>${p?'Estoque atual:':'Estoque inicial:'}</b><input id="prdStock" type="number" min="0" step="1" value="${Number(p?.stock||0)}" ${p?'readonly tabindex="-1" title="Use Entrada de Estoque na lista para mudar a quantidade"':''}></label>
+   <label><b>Estoque mínimo:</b><input id="prdMin" type="number" min="0" step="1" value="${Number(p?.minStock||0)}"></label></div>
+  <div class="prd-checks"><label><input type="checkbox" id="prdActive" ${p?.active===false?'':'checked'}> Disponível para venda</label></div>
+  <div class="prd-foot"><button type="button" class="cmd-dlg-close" id="prdCancel">Fechar</button><button class="cmd-dlg-save">Salvar</button></div>
+ </form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','prd-card');
+ const close=()=>{closeModal()};$('.prd .cmd-x').onclick=close;$('#prdCancel').onclick=close;
+ const margin=()=>{const v=Number($('#prdPrice').value||0),c=Number($('#prdCost').value||0);$('#prdMargin').value=v>0?`${fmtBRL(v-c)} (${Math.round((v-c)/v*100)}%)`:''};
+ ['#prdPrice','#prdCost'].forEach(s=>$(s).oninput=margin);margin();
+ setTimeout(()=>$('#prdName').focus(),40);
+ $('#prdForm').onsubmit=e=>{e.preventDefault();const name=$('#prdName').value.trim();if(!name)return toast('Informe a descrição do produto.');
+  const sku=$('#prdSku').value.trim();if(sku&&t.products.some(x=>x.id!==p?.id&&String(x.sku||'').toLowerCase()===sku.toLowerCase()))return toast('Já existe produto com esse código.');
+  const d={name,sku,inventoryCategory:$('#prdCat').value,price:cmdRound($('#prdPrice').value),cost:cmdRound($('#prdCost').value),minStock:Math.max(0,Number($('#prdMin').value||0)),active:$('#prdActive').checked,updatedAt:new Date().toISOString()};
+  if(p)Object.assign(p,d);else{const np={id:uid(),...d,stock:Math.max(0,Math.floor(Number($('#prdStock').value||0))),createdAt:d.updatedAt};t.products.push(np);if(np.stock>0&&typeof recordInventoryMovement==='function')recordInventoryMovement({product:np,type:'in',qty:np.stock,notes:'Estoque inicial',source:'manual'})}
+  saveAccount();closeModal();toast(p?'Produto atualizado.':'Produto cadastrado.');if(state.route==='produtos')renderProducts()};
+}
+function prdStockModal(id){
+ const t=tenant(),p=t.products.find(x=>x.id===id);if(!p)return;
+ openModal(`<div class="prd"><div class="cmd-head">${apIcon('plus')}<b>Entrada de Estoque · ${esc(p.name)}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <form id="prdInForm" class="prd-body"><p class="prd-now">Estoque atual: <b>${Number(p.stock||0)}</b> · mínimo ${prdMin(p)}</p>
+  <div class="prd-g"><label><b>Quantidade: *</b><input id="prdInQty" type="number" min="1" step="1" required value="1"></label>
+   <label><b>Custo unitário:</b><input id="prdInCost" type="number" min="0" step="0.01" value="${Number(p.cost||0).toFixed(2)}"></label>
+   <label><b>Data:</b><input id="prdInDate" type="date" value="${todayISO()}"></label></div>
+  <label class="prd-l"><b>Observação:</b><input id="prdInNotes" maxlength="120" placeholder="Fornecedor, nota fiscal..."></label>
+  <div class="prd-foot"><button type="button" class="cmd-dlg-close" id="prdInCancel">Fechar</button><button class="cmd-dlg-save">Lançar Entrada</button></div></form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','prd-card');
+ $('.prd .cmd-x').onclick=closeModal;$('#prdInCancel').onclick=closeModal;setTimeout(()=>$('#prdInQty').select(),40);
+ $('#prdInForm').onsubmit=e=>{e.preventDefault();const q=Math.floor(Number($('#prdInQty').value||0));if(!(q>0))return toast('Informe a quantidade.');
+  const cost=cmdRound($('#prdInCost').value);p.stock=Number(p.stock||0)+q;if(cost>0)p.cost=cost;
+  if(typeof recordInventoryMovement==='function')recordInventoryMovement({product:p,type:'in',qty:q,date:$('#prdInDate').value||todayISO(),unitCost:cost,notes:$('#prdInNotes').value.trim()||'Compra / Reposição',source:'manual'});
+  saveAccount();closeModal();toast(`Entrada de ${q} un. lançada. Estoque: ${p.stock}.`);if(state.route==='produtos')renderProducts()};
+}
+if(typeof renderProducts==='function'&&!window._aplProductsWrapped){window._aplProductsWrapped=true;
+ productModal=prdModal;
+ renderProducts=function(){
+  if(state.route!=='produtos')return;
+  if(!['owner','manager'].includes(actorRole()))return routeTo('dashboard');
+  const t=tenant(),low=p=>Number(p.stock||0)<=prdMin(p);
+  apListPage({key:'produtos',title:'Cadastro de Produtos',tabs:[{key:'todos',label:'Produtos'},{key:'baixo',label:`Estoque baixo (${t.products.filter(p=>p.active!==false&&low(p)).length})`},{key:'inativos',label:'Indisponíveis'}],
+   addLabel:'Produto',onAdd:()=>prdModal(),
+   extraButtons:`<button class="cl-btn blue" id="prdSell">${apIcon('receipt')}Vender produto</button><button class="cl-btn teal" id="prdGoStock">${apIcon('chart')}Estoque</button>`,
+   extraBind:()=>{$('#prdSell').onclick=()=>typeof productSaleModal==='function'?productSaleModal():orderModal();$('#prdGoStock').onclick=()=>routeTo('estoque')},
+   items:tab=>t.products.filter(p=>tab==='inativos'?p.active===false:tab==='baixo'?p.active!==false&&low(p):p.active!==false).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{numeric:true})),
+   text:p=>`${p.name||''} ${p.sku||''} ${prdCatLabel(p.inventoryCategory)}`,
+   cols:[
+    {h:'Descrição',v:p=>`<b>${esc(p.name||'')}</b>${p.sku?`<br><small class="muted">${esc(p.sku)}</small>`:''}`,csv:p=>p.name},
+    {h:'Valor',v:p=>fmtBRL(p.price),csv:p=>Number(p.price||0).toFixed(2).replace('.',',')},
+    {h:'Custo',v:p=>fmtBRL(p.cost),csv:p=>Number(p.cost||0).toFixed(2).replace('.',',')},
+    {h:'Estoque',v:p=>`<b class="${low(p)?'prd-low':''}">${Number(p.stock||0)}</b>${low(p)?` <small class="prd-low">mín. ${prdMin(p)}</small>`:''}`,csv:p=>p.stock||0},
+    {h:'Categoria',v:p=>esc(prdCatLabel(p.inventoryCategory)).toUpperCase(),csv:p=>prdCatLabel(p.inventoryCategory)},
+    {h:'Disponível',v:p=>apToggle(p.active!==false,'data-prd-toggle',p.id,'Ativar/desativar produto'),csv:p=>p.active!==false?'Sim':'Não'}],
+   actions:p=>`<button class="cl-b info" data-prd-in="${p.id}">Entrada ${apIcon('plus')}</button><button class="cl-b edit" data-prd-edit="${p.id}">Editar ${apIcon('pen')}</button><button class="cl-b del" data-prd-del="${p.id}">Excluir ${apIcon('trash')}</button>`,
+   empty:tab=>tab==='baixo'?'Nenhum produto abaixo do estoque mínimo.':tab==='inativos'?'Nenhum produto indisponível.':'Cadastre pomadas, bebidas e o que mais você vende ou usa.',
+   bind:draw=>{
+    $$('[data-prd-edit]').forEach(b=>b.onclick=()=>prdModal(b.dataset.prdEdit));
+    $$('[data-prd-in]').forEach(b=>b.onclick=()=>prdStockModal(b.dataset.prdIn));
+    $$('[data-prd-toggle]').forEach(b=>b.onclick=()=>{const p=t.products.find(x=>x.id===b.dataset.prdToggle);if(!p)return;p.active=p.active===false;saveAccount();toast(p.active?'Produto disponível.':'Produto indisponível.');draw()});
+    $$('[data-prd-del]').forEach(b=>b.onclick=()=>{const p=t.products.find(x=>x.id===b.dataset.prdDel);if(!p)return;
+     const used=(t.orders||[]).some(o=>(o.items||[]).some(i=>i.productId===p.id))||(t.inventoryMovements||[]).some(m=>m.productId===p.id&&m.notes!=='Estoque inicial');
+     if(used)return toast('Este produto tem histórico de vendas ou estoque. Desligue em "Disponível" em vez de excluir.');
+     if(!confirm(`Excluir o produto ${p.name}?`))return;t.products=t.products.filter(x=>x.id!==p.id);saveAccount();toast('Produto excluído.');draw()})}})};
+}

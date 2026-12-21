@@ -872,3 +872,21 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 .agd-empty{color:#6b7785;font-size:14px;margin:6px 0}
 .agd [hidden]{display:none!important}
 @media(max-width:760px){.agd-g3{grid-template-columns:1fr}.agd-span2{grid-column:auto}.agd-body{padding:16px}.agd-svc-h,.agd-svc{gap:8px}}
+
+/* ===== Produtos (AppBarber) ===== */
+.ap-theme #modal .modal-card.prd-card{width:min(760px,96vw);max-width:none}
+.prd-body{padding:16px 22px 0;display:flex;flex-direction:column;gap:12px}
+.prd-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 18px}
+.prd-g label,.prd-l{display:flex;flex-direction:column;gap:5px}
+.prd-span2{grid-column:span 2}
+.prd b{font-size:14px;color:#1f2933}
+.prd input:not([type=checkbox]),.prd select{height:36px;border:1px solid #c9ced5;border-radius:4px;padding:0 10px;font-size:14px;background:#fff;color:#1f2933;width:100%;box-sizing:border-box}
+.prd input[readonly]{background:#eceff2}
+.prd-checks{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}
+.prd-checks label{display:flex;align-items:center;gap:7px}
+.prd-foot{display:flex;justify-content:center;gap:6px;border-top:1px solid #e5e8eb;margin:6px -22px 0;padding:12px}
+.prd-foot button{border:0;border-radius:4px;color:#fff;font-size:15px;padding:9px 16px;cursor:pointer}
+.prd-now{margin:0;font-size:14px;color:#3b4651}
+.prd-low{color:#c0392b}
+.cl-btn.blue{background:#2a7fc1}
+@media(max-width:700px){.prd-g{grid-template-columns:1fr}.prd-span2{grid-column:auto}}
