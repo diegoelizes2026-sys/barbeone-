@@ -2960,3 +2960,108 @@ function msgTabs(st){return `<div class="apl-tabs msg-tabs">${[['aniversario','A
 function msgBindTabs(st){$$('[data-ms-tab]').forEach(b=>b.onclick=()=>{st.tab=b.dataset.msTab;msgRender()})}
 let baseRenderMessagesRef=()=>{};
 if(!window._msgWrapped&&typeof renderMessages==='function'){window._msgWrapped=true;baseRenderMessagesRef=renderMessages;renderMessages=function(){msgRender();const tt=$('#pageTitle');if(tt)tt.textContent='Mensagens'}}
+
+/* ===== Lateral da agenda no padrão AppBarber: calendário, cardápio, horários disponíveis, vale e abrir caixa ===== */
+(function(){
+ if(window._agSideV2)return;window._agSideV2=true;
+ {const o=openModal;openModal=function(){const c=$('#modal .modal-card');if(c&&window._mcBase!=null)c.className=window._mcBase;return o.apply(this,arguments)};const c0=$('#modal .modal-card');window._mcBase=c0?c0.className:null}
+ // Calendário com os dias do mês anterior/seguinte em cinza (clicáveis), 6 semanas
+ miniCalendar=function(){
+  const base=new Date(state.agendaDate+'T12:00:00'),today=todayISO();
+  return `<div class="ap-cal"><div class="ap-cal-head"><button data-ap-month="-1" aria-label="Mês anterior">«</button><b>${apCap(base.toLocaleDateString('pt-BR',{month:'long'}))} ${base.getFullYear()}</b><button data-ap-month="1" aria-label="Próximo mês">»</button></div><div class="ap-cal-week">${['Do','Se','Te','Qu','Qu','Se','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="ap-cal-days">${monthCells(state.agendaDate).map(c=>`<button class="${c.inMonth?'':'out'} ${c.iso===state.agendaDate?'sel':''} ${c.iso===today?'today':''}" data-agenda-date="${c.iso}">${c.day}</button>`).join('')}</div><button class="ap-cal-today" id="apCalToday">Hoje</button></div>`;
+ };
+
+ // Cardápio de Produtos / Serviços
+ function agCardapio(tab){
+  tab=tab||'prod';const t=tenant();
+  const list=tab==='prod'?(t.products||[]).filter(p=>p.active!==false&&!p.useOnly):(t.services||[]).filter(s=>s.active!==false);
+  const rows=list.map(x=>({n:String(x.name||'').toUpperCase(),v:Number(x.price||0)})).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+  openModal(`<div class="agc"><div class="agc-tabs"><button type="button" data-agc-tab="prod" class="${tab==='prod'?'on':''}">Produtos</button><button type="button" data-agc-tab="svc" class="${tab==='svc'?'on':''}">Serviço</button></div>
+   <h2 class="agc-title">Cardápio de ${tab==='prod'?'Produtos':'Serviços'}</h2>
+   <div class="agc-bar"><input id="agcQ" placeholder="Pesquisar por ${tab==='prod'?'produto':'serviço'}"><button type="button" id="agcPrint">Imprimir</button></div>
+   <div class="agc-list" id="agcList">${rows.map(r=>`<div class="agc-row" data-q="${esc(r.n.toLowerCase())}"><b>${esc(r.n)}</b><span>${fmtBRL(r.v)}</span></div>`).join('')||`<div class="empty compact"><strong>Nenhum ${tab==='prod'?'produto':'serviço'} cadastrado</strong></div>`}</div></div>`);
+  $('#modal .modal-card')?.classList.add('ag-wide');
+  $$('[data-agc-tab]').forEach(b=>b.onclick=()=>agCardapio(b.dataset.agcTab));
+  $('#agcQ').oninput=e=>{const q=e.target.value.trim().toLowerCase();$$('#agcList .agc-row').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q))};
+  $('#agcPrint').onclick=()=>{const vis=$$('#agcList .agc-row').filter(r=>!r.hidden).map(r=>`<tr><td>${r.children[0].innerHTML}</td><td style="text-align:right">${r.children[1].innerHTML}</td></tr>`).join('');
+   const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(f);
+   f.contentDocument.write(`<html><head><title>Cardápio</title><style>body{font-family:Arial,sans-serif;padding:24px}h1{text-align:center;font-size:20px}table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid #ddd;font-size:13px}</style></head><body><h1>${esc(t.name||'')}<br>Cardápio de ${tab==='prod'?'Produtos':'Serviços'}</h1><table>${vis}</table></body></html>`);f.contentDocument.close();
+   setTimeout(()=>{try{f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),1000)},200)};
+ }
+ window.agCardapio=agCardapio;
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#agendaServicesBtn');if(!b)return;e.preventDefault();e.stopImmediatePropagation();agCardapio('prod')},true);
+
+ // Verificar horários disponíveis (Profissional, Serviço, De, Até)
+ apFreeSlotsModal=function(){
+  const t=tenant(),d0=state.agendaDate||todayISO();
+  const pros=t.professionals.filter(p=>p.active!==false&&(!isBarber()||p.id===actor().professionalId));
+  const svcs=(t.services||[]).filter(s=>s.active!==false);
+  openModal(`<h2 class="agf-h">${apIcon('info')} Verificar horários disponíveis</h2><div class="agf-box"><div class="agf-grid">
+   <label>Profissional<select id="agfPro">${pros.length>1?'<option value="">Selecione um Profissional</option>':''}${pros.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+   <label>Serviço<select id="agfSvc"><option value="">Selecione um Serviço</option>${svcs.map(s=>`<option value="${s.id}">${esc(s.name)} (${serviceDuration(s.id)} min)</option>`).join('')}</select></label>
+   <label>De<input type="date" id="agfFrom" value="${d0}"></label><label>Até<input type="date" id="agfTo" value="${d0}"></label></div>
+   <div class="agf-act"><button type="button" class="agf-go" id="agfGo">Pesquisar</button></div><div id="agfOut"></div></div>`);
+  $('#modal .modal-card')?.classList.add('ag-wide');
+  $('#agfGo').onclick=()=>{
+   const proId=$('#agfPro').value,svcId=$('#agfSvc').value,from=$('#agfFrom').value,to=$('#agfTo').value,out=$('#agfOut');
+   if(!from||!to||to<from)return toast('Confira as datas De e Até.');
+   const days=[];for(let d=from;d<=to&&days.length<31;d=addDaysISO(d,1))days.push(d);
+   const dur=svcId?serviceDuration(svcId):AP_STEP,open=timeToMin(t.openTime||'08:00'),close=timeToMin(t.closeTime||'20:00'),now=apNowMin(),today=todayISO();
+   const list=proId?pros.filter(p=>p.id===proId):pros;
+   const html=days.map(date=>{const block=list.map(p=>{
+     if(svcId&&Array.isArray(p.serviceIds)&&p.serviceIds.length&&!p.serviceIds.includes(svcId))return '';
+     const free=[];for(let m=open;m+dur<=close;m+=AP_STEP){if(date<today||(date===today&&m<now))continue;
+      if(typeof proIsWorking==='function'&&!proIsWorking(p,date,m,m+dur))continue;
+      const clash=(t.appointments||[]).some(a=>a.date===date&&a.professionalId===p.id&&!['cancelled','noshow'].includes(a.status)&&m<timeToMin(a.time)+serviceDuration(a.serviceId)&&m+dur>timeToMin(a.time))||(t.blockedSlots||[]).some(b=>b.date===date&&b.professionalId===p.id&&m<timeToMin(b.end)&&m+dur>timeToMin(b.start));
+      if(!clash)free.push(minToTime(m))}
+     return `<div class="ap-free-pro"><b>${esc(p.name)}</b>${free.length?`<div class="ap-free-list">${free.map(h=>`<button class="ap-free" data-free-pro="${p.id}" data-free-time="${h}" data-free-date="${date}">${h}</button>`).join('')}</div>`:'<span class="muted small">Sem horários livres.</span>'}</div>`}).join('');
+    return block?`<div class="agf-day"><h4>${apLongDate(date)}</h4>${block}</div>`:''}).join('');
+   out.innerHTML=html||'<div class="empty compact"><strong>Nenhum horário encontrado</strong></div>';
+   $$('#agfOut [data-free-pro]').forEach(b=>b.onclick=()=>{const o={professionalId:b.dataset.freePro,time:b.dataset.freeTime,date:b.dataset.freeDate};if(svcId)o.serviceId=svcId;closeModal();state.agendaDate=o.date;if(typeof agdNewModal==='function')agdNewModal(o);else appointmentModal(null,o)});
+  };
+  if(pros.length===1)$('#agfGo').click();
+ };
+ function addDaysISO(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}
+
+ // Vale: Valor, Tipo de Vale (+), Forma de Pagamento, Profissional, Observação
+ cashValeModal=function(){
+  if(!canIssueVale())return toast('Somente o proprietário pode lançar vale.');
+  if(!requireOpenCash())return;
+  const t=tenant(),ses=activeCashSession();
+  const types=()=>(t.expenseTypes||[]).filter(x=>x.active!==false);
+  const pays=(t.paymentTypes||[]).filter(x=>x.show!==false).map(x=>x.name);const payList=pays.length?pays:['Dinheiro','Pix','Cartão de Débito','Cartão de Crédito'];
+  openModal(`<h2 class="agv-h">${apIcon('register')} Vale</h2><form id="valeForm" class="agv-form">
+   <label>Valor*<input id="valeAmount" type="number" min="0.01" step="0.01" placeholder="Valor" required></label>
+   <label>Tipo de Vale*<span class="agv-type"><button type="button" id="valeTypeAdd" title="Novo tipo">+</button><select id="valeType" required></select></span></label>
+   <label>Forma de Pagamento<select id="valeMethod"><option value="">Nenhum</option>${payList.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+   <label>Profissional<select id="valeProfessional"><option value="">Profissional</option>${t.professionals.filter(p=>p.active!==false).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+   <label>Observação<input id="valeNotes"></label>
+   <p class="muted small agv-hint">Com profissional, o valor é descontado da comissão dele.</p>
+   <div class="agv-foot"><button class="agv-go">Lançar Vale</button></div></form>`);
+  const fill=sel=>{const ts=types();$('#valeType').innerHTML=`<option value="">Selecione</option><option value="__vale" ${sel==='__vale'?'selected':''}>VALE PROFISSIONAL</option>`+ts.map(x=>`<option value="${x.id}" ${sel===x.id?'selected':''}>${esc(String(x.name).toUpperCase())}</option>`).join('')};
+  fill('__vale');
+  $('#valeTypeAdd').onclick=()=>{const n=(prompt('Nome do novo tipo de vale:')||'').trim();if(!n)return;if(!Array.isArray(t.expenseTypes))t.expenseTypes=[];const x={id:uid(),name:n,active:true,createdAt:new Date().toISOString()};t.expenseTypes.push(x);saveAccount();fill(x.id)};
+  $('#valeForm').onsubmit=e=>{e.preventDefault();
+   const amount=Number($('#valeAmount').value||0),typeId=$('#valeType').value,pro=t.professionals.find(x=>x.id===$('#valeProfessional').value),notes=$('#valeNotes').value.trim(),method=$('#valeMethod').value;
+   if(amount<=0)return toast('Informe um valor válido.');if(!typeId)return toast('Selecione o tipo de vale.');
+   if(typeId==='__vale'&&!pro)return toast('Selecione o profissional do vale.');
+   const tp=types().find(x=>x.id===typeId),label=typeId==='__vale'?'Vale profissional':tp?.name||'Vale';
+   const row={id:uid(),type:'expense',description:`${label}${pro?' '+pro.name:''}${notes?' · '+notes:''}`,amount,date:ses.openDate,category:typeId==='__vale'?'Vale':label,method:method||'Dinheiro',notes,createdBy:actor().name,createdByRole:actorRole(),createdAt:new Date().toISOString()};
+   if(tp)row.expenseTypeId=tp.id;
+   if(pro){row.professionalId=pro.id;row.professionalName=pro.name;row.isProfessionalVale=true}
+   t.cash.push(row);state.cashDate=ses.openDate;saveAccount();closeModal();toast(`Vale de ${fmtBRL(amount)} lançado${pro?' para '+pro.name:''}.`);if(state.route==='caixa')renderCash()};
+ };
+
+ // Abrir caixa: Data, Valor Inicial, Observação
+ openCashModal=function(){
+  if(!canManageCash())return toast('Sem permissão para abrir o caixa.');if(activeCashSession())return toast('O caixa já está aberto.');
+  openModal(`<h2 class="agv-h">${apIcon('register')} Caixa</h2><form id="openCashForm" class="agv-form">
+   <label>Data*<input id="cashOpenDate" type="date" value="${todayISO()}" required></label>
+   <label>Valor Inicial*<input id="cashOpeningAmount" type="number" min="0" step="0.01" placeholder="Valor" required></label>
+   <label>Observação<input id="cashOpenNotes" placeholder="Observação"></label>
+   <div class="agv-foot"><button class="agv-go blue">Abrir Caixa</button></div></form>`);
+  $('#openCashForm').onsubmit=e=>{e.preventDefault();const t=tenant(),now=new Date(),d=$('#cashOpenDate').value||todayISO();
+   t.cashSession={id:uid(),isOpen:true,openDate:d,openedAt:now.toISOString(),openingAmount:Number($('#cashOpeningAmount').value||0),notes:$('#cashOpenNotes').value.trim(),openedBy:actor().name,openedByRole:actorRole()};
+   state.cashDate=d;saveAccount();closeModal();toast('Caixa aberto com sucesso.');if(state.route==='caixa')renderCash()};
+ };
+})();

@@ -1266,3 +1266,47 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 .msg-offer>svg{width:18px;height:18px;color:#22c55e;flex:0 0 18px}.msg-offer-x{background:none;border:0;color:#cbd5e1;cursor:pointer;padding:2px}.msg-offer-x svg{width:16px;height:16px}
 .fd-tag{display:inline-block}.fin-box>.fin-filter select{max-width:280px}
 .fd-b{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap}.fd-b.in{background:#dcfce7;color:#15803d}.fd-b.out{background:#fee2e2;color:#b91c1c}.fd-b.rec{background:#ffedd5;color:#c2410c}.fd-b.ok{background:#e0f2fe;color:#0369a1}
+
+/* Lateral da agenda (padrão AppBarber) */
+.ap-side .ap-box-blue{border-top:3px solid #12b5cb}
+.ap-cal-head{background:transparent!important;color:#1f2937!important}
+.ap-cal-head b{color:#1f2937!important}.ap-cal-head button{color:#1f2937!important;background:transparent!important}
+.ap-cal-days button.out{color:#9ca3af}
+.ap-cal-days button.today,.ap-cal-days button.sel{background:#fde68a;border-radius:6px;color:#111;font-weight:700}
+.ap-cal-today{color:#1f2937!important;font-weight:700}
+#apCashTab{width:38px;height:100px;top:120px;background:#1565c0;border-radius:8px 0 0 8px;box-shadow:0 4px 12px rgba(21,101,192,.35)}
+#apCashTab:hover{background:#0d47a1}
+#apCashTab .ap-ico{display:none}
+#apCashTab span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:15px}
+/* Cardápio */
+#modal .modal-card.ag-wide{max-width:1200px;width:94vw}
+.agc-tabs{display:flex;gap:4px;border-bottom:1px solid #e5e7eb;margin:-4px 0 14px}
+.agc-tabs button{border:0;background:none;padding:12px 18px;font:500 15px Inter,system-ui,sans-serif;color:#374151;cursor:pointer;border-top:2px solid transparent}
+.agc-tabs button.on{border:1px solid #e5e7eb;border-bottom-color:#fff;border-top:2px solid #1e88e5;border-radius:4px 4px 0 0;margin-bottom:-1px;background:#fff}
+.agc-title{text-align:center;font-weight:500;font-size:24px;margin:8px 0 10px}
+.agc-bar{display:flex;gap:30px;margin-bottom:14px}.agc-bar input{flex:1;padding:10px 14px;border:1px solid #d1d5db;border-radius:2px}
+.agc-bar button{width:160px;border:1px solid #d1d5db;background:#f3f4f6;border-radius:2px;cursor:pointer}
+.agc-list{columns:2;column-gap:34px}
+.agc-row{break-inside:avoid;display:flex;justify-content:space-between;gap:12px;padding:9px 6px;border-top:1px solid #eef0f2;font-size:14px}
+.agc-row b{font-weight:600;color:#111}.agc-row span{white-space:nowrap}
+@media(max-width:700px){.agc-list{columns:1}.agc-bar{gap:8px}.agc-bar button{width:auto;padding:0 12px}}
+/* Verificar horários disponíveis */
+.agf-h{display:flex;align-items:center;gap:8px;font-weight:500}
+.agf-box{border-top:3px solid #16a34a;padding:14px 12px 4px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.agf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.agf-grid label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+.agf-grid select,.agf-grid input{padding:10px;border:1px solid #d1d5db;border-radius:2px;font-weight:400}
+.agf-act{display:flex;justify-content:flex-end;margin:14px 0;border-bottom:1px solid #e5e7eb;padding-bottom:14px}
+.agf-go{background:#2f8fd0;color:#fff;border:0;border-radius:3px;padding:10px 18px;font-size:16px;cursor:pointer}
+.agf-day h4{margin:12px 0 6px;text-transform:capitalize}
+@media(max-width:800px){.agf-grid{grid-template-columns:1fr 1fr}}
+/* Vale / Abrir caixa */
+.agv-h{display:flex;align-items:center;gap:8px;font-weight:500;border-bottom:1px solid #e5e7eb;padding-bottom:12px}
+.agv-form{display:flex;flex-direction:column;gap:14px;border-top:2px solid #e53935;padding-top:14px;margin-top:6px}
+#openCashForm.agv-form{border-top-color:#2f8fd0}
+.agv-form label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+.agv-form input,.agv-form select{padding:10px 12px;border:1px solid #d1d5db;border-radius:2px;font-weight:400;font-size:15px}
+.agv-type{display:flex}.agv-type button{width:42px;border:1px solid #d1d5db;border-right:0;background:#f3f4f6;font-size:20px;cursor:pointer}.agv-type select{flex:1}
+.agv-hint{margin:-6px 0 0}
+.agv-foot{border-top:1px solid #e5e7eb;padding-top:14px}
+.agv-go{background:#16a34a;color:#fff;border:0;border-radius:3px;padding:10px 16px;font-size:16px;cursor:pointer}.agv-go.blue{background:#2f8fd0}
