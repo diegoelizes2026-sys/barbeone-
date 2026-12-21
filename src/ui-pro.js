@@ -248,7 +248,7 @@ function appointmentTimelineCard(a,top,height){
 }
 function apScrollToStart(){const b=$('#apBoard');if(!b)return;const line=b.querySelector('.ap-now-line'),off=b.querySelector('.ap-off');const top=line?parseFloat(line.style.top)-AP_ROW*6:off?parseFloat(off.style.height)-AP_ROW*4:0;b.scrollTop=Math.max(0,top)}
 function bindAgendaInteractions(){
- $$('[data-slot-pro]').forEach(cell=>{const open=()=>{const pro=cell.dataset.slotPro,time=cell.dataset.slotTime,date=cell.dataset.slotDate||state.agendaDate;if(state.apBlockMode&&canManageAgendaBlocks()){blockScheduleModal();const set=(id,v)=>{const el=$(id);if(el)el.value=v};set('#bPro',pro);set('#bDate',date);set('#bStart',time);set('#bEnd',minToTime(Math.min(1439,timeToMin(time)+60)))}else if(canCreateAppointment())appointmentModal(null,{professionalId:pro,time,date})};cell.addEventListener('click',open);cell.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
+ $$('[data-slot-pro]').forEach(cell=>{const open=()=>{const pro=cell.dataset.slotPro,time=cell.dataset.slotTime,date=cell.dataset.slotDate||state.agendaDate;if(state.apBlockMode&&canManageAgendaBlocks()){agdNewModal({professionalId:pro,date,time},'bloquear')}else if(canCreateAppointment())appointmentModal(null,{professionalId:pro,time,date})};cell.addEventListener('click',open);cell.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}})});
  $$('[data-club-summary]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openClubSummary(b.dataset.clubSummary)}));
  $$('[data-appt]').forEach(x=>x.addEventListener('click',e=>{e.stopPropagation();appointmentModal(x.dataset.appt)}));
  $$('[data-ap-block]').forEach(x=>x.addEventListener('click',()=>apBlockDetail(x.dataset.apBlock)));
@@ -1207,4 +1207,97 @@ if(!window._cmdPayWrapped){window._cmdPayWrapped=true;
  const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdPayCheckout(id)}catch(err){console.error('Comanda pagamento:',err)}return r};
  document.addEventListener('submit',e=>{const f=e.target;if(!f||f.id!=='closeOrderForm'||f.dataset.apPay!=='1')return;e.preventDefault();e.stopImmediatePropagation();cmdPaySubmit(f)},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#cmdAssocDlg')){e.stopPropagation();$('#cmdAssocDlg').remove()}},true);
+}
+
+/* ===== Agenda: "Agendar novo horário" no padrão AppBarber ===== */
+function agdTimes(){const out=[];for(let m=0;m<24*60;m+=5)out.push(minToTime(m));return out}
+function agdDurOpts(sel){return [10,15,20,30,40,45,50,60,75,90,105,120,150,180,240].map(m=>`<option value="${m}" ${Number(sel)===m?'selected':''}>${m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')}</option>`).join('')}
+function agdSvcRow(i,svc,dur){const t=tenant(),list=t.services.filter(s=>s.active!==false);
+ return `<div class="agd-svc" data-svc-row="${i}"><select class="agd-s"><option value="">Selecione um Serviço</option>${list.map(s=>`<option value="${s.id}" ${svc===s.id?'selected':''}>${esc(s.name)} · ${fmtBRL(s.price)}</option>`).join('')}</select><select class="agd-d"><option value=""></option>${agdDurOpts(dur)}</select>${i>0?`<button type="button" class="agd-del" title="Remover serviço">${apIcon('trash')}</button>`:'<span></span>'}</div>`}
+function agdNewModal(preset={},tab='agendar'){
+ if(!canCreateAppointment())return toast('Seu perfil não tem permissão para agendar.');
+ const t=tenant();if(!t.professionals.length||!t.services.length)return toast('Cadastre pelo menos um profissional e um serviço.');
+ const pros=t.professionals.filter(p=>p.active!==false),st={date:preset.date||state.agendaDate||todayISO(),time:preset.time||'09:00',pro:preset.professionalId||pros[0]?.id||'',clientId:preset.clientId||'',notes:preset.notes||'',rows:preset.rows||[{s:preset.serviceId||'',d:preset.serviceId?serviceDuration(preset.serviceId):''}],waitingId:preset.waitingId||''};
+ const canBlock=typeof canManageAgendaBlocks==='function'&&canManageAgendaBlocks();
+ const cli=t.clients.find(c=>c.id===st.clientId);
+ const timeOpts=agdTimes().map(x=>`<option ${x===st.time?'selected':''}>${x}</option>`).join('');
+ openModal(`<div class="agd"><div class="agd-head">${apIcon('plus')}<b>Agendar novo horário</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <div class="agd-tabs"><button type="button" data-agd-tab="agendar">Agendar Horário</button>${canBlock?`<button type="button" data-agd-tab="bloquear">Bloquear Horário <i title="Impede novos agendamentos no intervalo (almoço, folga, compromisso).">${apIcon('help')}</i></button><button type="button" data-agd-tab="desbloquear">Desbloquear Horário</button>`:''}<button type="button" data-agd-tab="recorrente">Agenda Recorrente</button></div>
+ <form id="agdForm" class="agd-body" autocomplete="off">
+  <div class="agd-g3"><label><b>Dia:</b><span class="agd-ig">${apIcon('calendar')}<input type="date" id="agdDate" value="${st.date}" required></span></label>
+   <label><b>Hora Início:</b><span class="agd-ig">${apIcon('clock')}<select id="agdTime">${timeOpts}</select></span></label>
+   <label><b>Profissional:</b><select id="agdPro">${pros.map(p=>`<option value="${p.id}" ${st.pro===p.id?'selected':''}>${esc(p.name).toUpperCase()}</option>`).join('')}</select></label></div>
+  <div data-pane="agendar recorrente">
+   <div class="agd-svc-h"><b>Serviço:</b><b>Duração: <i title="Tempo reservado na agenda. Vem do cadastro do serviço.">${apIcon('help')}</i></b><span></span></div>
+   <div id="agdSvcs"></div>
+   <button type="button" class="agd-addsvc" id="agdAddSvc">${apIcon('plus')}Adicionar serviço</button>
+   <label class="agd-l"><b>Cliente:</b></label>
+   <div class="agd-cli"><div class="cmd-combo"><input id="agdClientQ" placeholder="Sem Cadastro — digite o nome ou os 4 últimos números do celular" value="${cli?esc(cli.name+(cli.phone?' · '+cli.phone:'')):''}"><input type="hidden" id="agdClientId" value="${esc(st.clientId)}"><div class="cmd-combo-list" id="agdClientList" hidden></div></div><button type="button" class="agd-plus" id="agdNewCli" title="Cadastrar novo cliente">${apIcon('plus')}</button></div>
+   <div data-pane="recorrente" class="agd-g3 agd-rec"><label><b>Repetir:</b><select id="agdEvery"><option value="7">Toda semana</option><option value="14">A cada 15 dias</option><option value="21">A cada 3 semanas</option><option value="28">A cada 4 semanas</option></select></label><label><b>Quantidade de vezes:</b><select id="agdTimes">${[2,3,4,5,6,8,10,12,16,20,24,52].map(n=>`<option ${n===4?'selected':''}>${n}</option>`).join('')}</select></label><label><b>Até:</b><input id="agdUntil" readonly tabindex="-1"></label></div>
+   <label class="agd-l"><b>Observações</b></label><textarea id="agdNotes" rows="3" maxlength="500">${esc(st.notes)}</textarea>
+  </div>
+  <div data-pane="bloquear"><div class="agd-g3"><label><b>Até:</b><select id="agdEnd"></select></label><label class="agd-span2"><b>Motivo:</b><input id="agdReason" placeholder="Almoço, folga, compromisso"></label></div><label class="agd-chk"><input type="checkbox" id="agdAllPros"> Bloquear para todos os profissionais</label></div>
+  <div data-pane="desbloquear"><div id="agdBlocks"></div></div>
+  <button class="agd-go" id="agdGo">AGENDAR</button>
+ </form></div>`);
+ $('#modal .modal-card')?.classList.add('agd-card');
+ $('.agd-head .cmd-x').onclick=closeModal;
+ // serviços
+ const readRows=()=>{st.rows=$$('#agdSvcs .agd-svc').map(r=>({s:r.querySelector('.agd-s').value,d:r.querySelector('.agd-d').value}))};
+ const drawRows=()=>{$('#agdSvcs').innerHTML=st.rows.map((r,i)=>agdSvcRow(i,r.s,r.d)).join('');
+  $$('#agdSvcs .agd-svc').forEach((el,i)=>{el.querySelector('.agd-s').onchange=e=>{el.querySelector('.agd-d').value=e.target.value?String(serviceDuration(e.target.value)):''};el.querySelector('.agd-del')?.addEventListener('click',()=>{readRows();st.rows.splice(i,1);drawRows()})})};
+ drawRows();
+ $('#agdAddSvc').onclick=()=>{readRows();st.rows.push({s:'',d:''});drawRows();$$('#agdSvcs .agd-s').pop()?.focus()};
+ // cliente (nome ou 4 últimos dígitos)
+ const q=$('#agdClientQ'),list=$('#agdClientList'),hid=$('#agdClientId');
+ const pick=c=>{hid.value=c?c.id:'';q.value=c?`${c.name}${c.phone?' · '+c.phone:''}`:'';list.hidden=true};
+ const search=()=>{hid.value='';const found=cmdClientSearch(t,q.value);if(!q.value.trim()){list.hidden=true;return}
+  list.innerHTML=found.length?found.map(c=>`<button type="button" data-cid="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.phone||'')}</span></button>`).join(''):`<div class="cmd-combo-empty">Nenhum cliente encontrado. Use o <b>+</b> para cadastrar.</div>`;list.hidden=false;
+  list.querySelectorAll('[data-cid]').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();pick(t.clients.find(c=>c.id===b.dataset.cid))})};
+ let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(search,100)};q.onblur=()=>setTimeout(()=>{list.hidden=true},150);
+ q.onkeydown=e=>{if(e.key==='Enter'&&!list.hidden){e.preventDefault();list.querySelector('[data-cid]')?.dispatchEvent(new MouseEvent('mousedown'))}};
+ const keep=()=>{readRows();return {date:$('#agdDate').value,time:$('#agdTime').value,professionalId:$('#agdPro').value,notes:$('#agdNotes').value,rows:st.rows,waitingId:st.waitingId}};
+ $('#agdNewCli').onclick=()=>{const k=keep(),cur=tab;window._cliFlow={onDone:c=>agdNewModal({...k,clientId:c?.id||''},cur),onCancel:()=>agdNewModal({...k,clientId:hid.value},cur)};clientModal()};
+ // bloquear / desbloquear
+ const endOpts=()=>{const s=timeToMin($('#agdTime').value),cur=$('#agdEnd').value;$('#agdEnd').innerHTML=agdTimes().filter(x=>timeToMin(x)>s).map(x=>`<option ${x===(cur&&timeToMin(cur)>s?cur:minToTime(Math.min(1435,s+60)))?'selected':''}>${x}</option>`).join('')};
+ const drawBlocks=()=>{const d=$('#agdDate').value,pro=$('#agdPro').value,bl=(t.blockedSlots||[]).filter(b=>b.date===d&&b.professionalId===pro).sort((a,b)=>a.start.localeCompare(b.start));
+  $('#agdBlocks').innerHTML=bl.length?`<div class="agd-blist">${bl.map(b=>`<div><span><b>${b.start} – ${b.end}</b> ${esc(b.reason||'Bloqueio')}</span><button type="button" data-unblock="${b.id}">Desbloquear</button></div>`).join('')}</div>`:`<p class="agd-empty">Nenhum horário bloqueado para este profissional em ${fmtDate(d)}.</p>`;
+  $$('[data-unblock]').forEach(b=>b.onclick=()=>{t.blockedSlots=t.blockedSlots.filter(x=>x.id!==b.dataset.unblock);saveAccount();toast('Horário desbloqueado.');drawBlocks();if(state.route==='agenda')renderAgenda()})};
+ const until=()=>{const n=Number($('#agdTimes').value),e=Number($('#agdEvery').value);$('#agdUntil').value=fmtDate(addDaysISO($('#agdDate').value,e*(n-1)))};
+ ['#agdEvery','#agdTimes','#agdDate'].forEach(s=>$(s).addEventListener('change',until));
+ $('#agdTime').addEventListener('change',endOpts);['#agdDate','#agdPro'].forEach(s=>$(s).addEventListener('change',()=>{if(tab==='desbloquear')drawBlocks()}));
+ const setTab=k=>{tab=k;$$('[data-agd-tab]').forEach(b=>b.classList.toggle('on',b.dataset.agdTab===k));
+  $$('#agdForm [data-pane]').forEach(p=>p.hidden=!p.dataset.pane.split(' ').includes(k));
+  if(k==='agendar')$$('#agdForm [data-pane="recorrente"]').forEach(p=>p.hidden=true);
+  const go=$('#agdGo');go.hidden=k==='desbloquear';go.textContent=k==='bloquear'?'BLOQUEAR':k==='recorrente'?'AGENDAR RECORRENTE':'AGENDAR';
+  if(k==='bloquear')endOpts();if(k==='desbloquear')drawBlocks();if(k==='recorrente')until()};
+ $$('[data-agd-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.agdTab));setTab(canBlock||!['bloquear','desbloquear'].includes(tab)?tab:'agendar');
+ $('#agdForm').onsubmit=async e=>{e.preventDefault();const go=$('#agdGo'),date=$('#agdDate').value,time=$('#agdTime').value,pro=$('#agdPro').value;
+  if(tab==='bloquear'){const end=$('#agdEnd').value;if(!end||timeToMin(end)<=timeToMin(time))return toast('O horário final precisa ser maior que o inicial.');
+   const ids=$('#agdAllPros').checked?pros.map(p=>p.id):[pro];ids.forEach(id=>t.blockedSlots.push({id:uid(),professionalId:id,date,start:time,end,reason:$('#agdReason').value.trim(),createdBy:actor().name}));
+   saveAccount();closeModal();toast(ids.length>1?`Horário bloqueado para ${ids.length} profissionais.`:'Horário bloqueado.');state.agendaDate=date;routeTo('agenda');return}
+  readRows();const rows=st.rows.filter(r=>r.s);if(!rows.length)return toast('Selecione um serviço.');
+  const clientId=hid.value;if(!clientId)return toast(q.value.trim()?'Escolha o cliente na lista ou cadastre com o botão +.':'Informe o cliente. Use o botão + para cadastrar um novo.');
+  const reps=tab==='recorrente'?Number($('#agdTimes').value):1,every=Number($('#agdEvery').value||7),notes=$('#agdNotes').value.trim(),groupId=reps>1||rows.length>1?uid():'';
+  const make=[],skipped=[];
+  for(let k=0;k<reps;k++){const d=addDaysISO(date,every*k);let m=timeToMin(time),batch=[],bad='';
+   for(const r of rows){const data={id:uid(),clientId,clientName:'',clientPhone:'',professionalId:pro,serviceId:r.s,date:d,time:minToTime(m),notes,status:'scheduled',type:'scheduled',confirmationStatus:'pending',reminderSentAt:'',reminderSentBy:'',confirmationUpdatedAt:'',confirmationUpdatedBy:'',createdBy:actor().name,createdAt:new Date().toISOString()};
+    if(groupId)data.groupId=groupId;if(reps>1)data.recurring={every,times:reps,index:k+1};
+    const dur=Number(r.d||0);if(dur&&dur!==serviceDuration(r.s))data.duration=dur;
+    const c=scheduleConflict(data,'')||[...make,...batch].some(x=>x.date===d&&x.time===data.time)&&'Horário repetido.';if(c){bad=c;break}batch.push(data);m+=dur||serviceDuration(r.s)}
+   if(bad){if(reps===1)return toast(bad);skipped.push(fmtDate(d))}else make.push(...batch)}
+  if(!make.length)return toast('Nenhum horário livre nas datas escolhidas.');
+  t.appointments.push(...make);
+  if(st.waitingId){const w=(t.waitingList||[]).find(x=>x.id===st.waitingId);if(w)w.status='scheduled'}
+  go.disabled=true;go.textContent='Salvando...';
+  try{if(CLOUD_MODE){await syncAccountNow();await refreshAppointmentsFromCloud(false)}else saveAccount();
+   state.agendaDate=date;state.agendaView='day';state.agendaCategoryFilter='';if(!isBarber()&&state.agendaProfessionalFilter&&state.agendaProfessionalFilter!==pro)state.agendaProfessionalFilter=pro;
+   closeModal();toast(reps>1?`${make.length/rows.length} agendamentos recorrentes criados.${skipped.length?` Pulados (ocupado): ${skipped.join(', ')}.`:''}`:'Agendamento salvo e exibido na agenda.');routeTo('agenda')}
+  catch(err){console.error('BarbeOne agendar:',err);toast(err?.message||'Não foi possível salvar o agendamento.');go.disabled=false;go.textContent='AGENDAR'}};
+}
+Object.assign(AP_ICONS,{clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'});
+if(typeof appointmentModal==='function'&&!window._agdWrapped){window._agdWrapped=true;
+ const orig=appointmentModal;
+ appointmentModal=function(id,preset={}){if(id||isBarber()||preset?.type==='walkin')return orig.apply(this,arguments);return agdNewModal(preset||{})};
+ if(typeof blockScheduleModal==='function'){blockScheduleModal=function(){return agdNewModal({date:state.agendaDate},'bloquear')}}
 }
