@@ -3132,3 +3132,59 @@ if(!window._barberAg){window._barberAg=true;
    }
    const r=baseAppt.apply(this,arguments);onlyOwn('#aPro');return r}}
 }
+
+/* Agenda web: janela "Selecione o que deseja fazer" ao clicar no agendamento (padrão AppBarber) */
+(function(){
+ if(window._apAct)return;window._apAct=true;
+ async function apSave(undo,msg){try{if(typeof CLOUD_MODE!=='undefined'&&CLOUD_MODE)await syncAccountNow();else saveAccount();if(msg)toast(msg);return true}catch(err){undo();console.error('BarbeOne agenda ação:',err);toast(err?.message||'Não foi possível salvar. Verifique a internet.');return false}finally{if(state.route==='agenda')renderAgenda()}}
+ async function apEnsureOrder(a){let o=appointmentOrderFor(a.id);if(o)return o;if(!canOpenOrder()){toast('Seu perfil não tem permissão para lançar comandas.');return null}o=createQuickOrderFromAppointment(a.id);if(!o){toast('Não foi possível criar a comanda. Confira o serviço do agendamento.');return null}const t=tenant(),id=o.id;const ok=await apSave(()=>{t.orders=t.orders.filter(x=>x.id!==id)});return ok?o:null}
+ function fmtWhen(iso){const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+ window.apActionModal=function(id){
+  const t=tenant(),a=(t.appointments||[]).find(x=>x.id===id);if(!a)return toast('Agendamento não encontrado.');
+  const c=(t.clients||[]).find(x=>x.id===a.clientId),s=(t.services||[]).find(x=>x.id===a.serviceId),p=(t.professionals||[]).find(x=>x.id===a.professionalId);
+  const o=appointmentOrderFor(a.id),os=o?orderState(o):'',st=apStatus(a);
+  const name=a.clientName||c?.name||'Cliente',phone=a.clientPhone||c?.phone||'',email=c?.email||'',wa=apWhatsLink(phone);
+  const end=minToTime(timeToMin(a.time)+serviceDuration(a.serviceId));
+  const origin=a.source==='online'?'Agendamento online':a.type==='walkin'?'Encaixe':'Agenda';
+  const created=a.createdAt?`${fmtWhen(a.createdAt)}${a.createdBy?' - '+esc(a.createdBy):''}`:'';
+  const locked=['cancelled','noshow'].includes(a.status)||os==='closed';
+  const canEdit=canCreateAppointment();
+  const row=(k,v)=>`<div class="apx-row"><span>${k}</span><div>${v}</div></div>`;
+  openModal(`<div class="apx">
+   <h2 class="apx-title">${apIcon('info')} Selecione o que deseja fazer</h2>
+   ${row('Cliente',`<b>${esc(name)}</b>${canEdit?' <button class="apx-mini blue" id="apxClient" type="button">Alterar cliente</button>':''}${c?' <button class="apx-mini green" id="apxInfo" type="button">Info</button>':''}`)}
+   ${row('Serviço',`<b>${esc(String(s?.name||'Serviço').toUpperCase())}</b> <small>- ${esc(a.time)} até ${end}</small>`)}
+   ${row('Profissional',`<b>${esc(p?.name||'-')}</b>`)}
+   ${row('Situação',`<span class="apx-st s-${st.key}">${esc(st.label)}</span>`)}
+   ${row('Origem',esc(origin))}
+   ${created?row('Data/Usuário cadastro',`<b>${created}</b>`):''}
+   ${row('Valor',`<b>${fmtBRL(Number(s?.price||0))}</b>`)}
+   ${o?row('Comanda',`<b>${fmtBRL(orderTotal(o))} | nº ${esc(o.number||'')}</b> <span class="apx-st ${os==='closed'?'s-done':'s-open'}">${os==='closed'?'Paga':os==='open'?'No caixa':esc(os)}</span> <button class="apx-mini blue" id="apxSeeOrder" type="button">Ver</button>`):''}
+   ${canEdit?row('Editar','<button class="apx-btn blue" id="apxEdit" type="button">✎ Editar agendamento</button>'):''}
+   ${row('Celular',`<b>${esc(phone||'-')}</b>${wa?` <a class="apx-wa" href="${wa}" target="_blank" rel="noopener" title="WhatsApp">${apIcon('whatsapp')}</a>`:''}`)}
+   ${email?row('E-mail',`<b>${esc(email)}</b>`):''}
+   ${row('Observações',`<div class="apx-obs"><input id="apxNotes" value="${esc(a.notes||'')}" maxlength="300" ${canEdit?'':'disabled'}>${canEdit?'<button class="apx-btn blue" id="apxNotesSave" type="button">Alterar</button>':''}</div>`)}
+   ${phone?row('Enviar lembrete','<button class="apx-btn wa" id="apxRemind" type="button">WhatsApp Web</button>'):''}
+   <div class="apx-actions">
+    ${locked?'':`<button class="apx-btn green" id="apxDone" type="button">Realizado/Comanda</button>`}
+    ${locked||!canEdit?'':'<button class="apx-btn red" id="apxNoShow" type="button">Ausência</button><button class="apx-btn gray" id="apxCancel" type="button">Cancelar</button>'}
+    ${os==='closed'||locked?'':'<button class="apx-btn purple" id="apxAddSvc" type="button">+ Serviço</button><button class="apx-btn brown" id="apxAddPrd" type="button">+ Produto</button>'}
+    <button class="apx-btn blue apx-close" id="apxClose" type="button">Fechar</button>
+   </div></div>`);
+  const reopen=()=>apActionModal(a.id);
+  $('#apxClose').onclick=()=>closeModal();
+  $('#apxClient')?.addEventListener('click',()=>{closeModal();appointmentModal(a.id)});
+  $('#apxEdit')?.addEventListener('click',()=>{closeModal();appointmentModal(a.id)});
+  $('#apxInfo')?.addEventListener('click',()=>{closeModal();clientDetailModal(c.id)});
+  $('#apxSeeOrder')?.addEventListener('click',()=>{closeModal();viewOrderModal(o.id)});
+  $('#apxRemind')?.addEventListener('click',()=>sendAppointmentReminder(a.id,reopen));
+  $('#apxNotesSave')?.addEventListener('click',async()=>{const old=a.notes||'';a.notes=$('#apxNotes').value.trim();if(a.notes===old)return toast('Nada para alterar.');if(await apSave(()=>{a.notes=old},'Observação salva.'))reopen()});
+  $('#apxDone')?.addEventListener('click',async()=>{if(os==='closed')return viewOrderModal(o.id);if(canCloseOrder())return receiveAppointmentAtCash(a.id);const ord=await apEnsureOrder(a);if(ord){closeModal();toast('Comanda enviada ao caixa.')}});
+  $('#apxNoShow')?.addEventListener('click',async()=>{if(!confirm('Marcar ausência deste cliente?'))return;const old=a.status;a.status='noshow';if(await apSave(()=>{a.status=old},'Ausência registrada.'))closeModal()});
+  $('#apxCancel')?.addEventListener('click',async()=>{if(!confirm('Cancelar este agendamento?'))return;const old=a.status;a.status='cancelled';if(await apSave(()=>{a.status=old},'Agendamento cancelado.'))closeModal()});
+  const add=async()=>{const ord=await apEnsureOrder(a);if(!ord)return;closeModal();orderModal(ord.id)};
+  $('#apxAddSvc')?.addEventListener('click',add);$('#apxAddPrd')?.addEventListener('click',add);
+ };
+ const baseBind=bindAgendaInteractions;
+ bindAgendaInteractions=function(){const r=baseBind.apply(this,arguments);if(!isBarber())$$('[data-appt]').forEach(x=>{const n=x.cloneNode(true);x.replaceWith(n);n.addEventListener('click',e=>{if(e.target.closest('[data-ap-wa]'))return;const cs=e.target.closest('[data-club-summary]');if(cs){e.preventDefault();e.stopPropagation();return openClubSummary(cs.dataset.clubSummary)}e.stopPropagation();apActionModal(n.dataset.appt)})});return r};
+})();

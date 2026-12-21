@@ -1316,3 +1316,26 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 /* comanda sem agendamento na agenda */
 .ap-card.ap-cmd{background:#fff4e0!important;border-left:4px solid #f59e0b!important;color:#5b3a00!important;cursor:pointer}
 .ap-card.ap-cmd.paid{background:#e7f6ec!important;border-left-color:#16a34a!important;color:#14532d!important}
+/* janela de ações do agendamento */
+body #modal .modal-card:has(.apx){width:min(760px,calc(100vw / var(--apz,1) - 24px));max-width:none}
+.apx{min-width:0}.apx-row>div{min-width:0}
+.apx-title{display:flex;align-items:center;gap:8px;font:600 22px Inter,system-ui,sans-serif;margin:0 0 14px;padding-right:30px}
+.apx-row{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:center;padding:11px 4px;border-top:1px solid #eceff3;font:15px Inter,system-ui,sans-serif}
+.apx-row>span{font-weight:600;color:#111827}
+.apx-row b{font-weight:600;color:#111827}.apx-row small{color:#4b5563}
+.apx-mini{border:0;border-radius:3px;padding:5px 9px;color:#fff;font:600 13px Inter,system-ui,sans-serif;cursor:pointer;margin-left:4px}
+.apx-mini.blue{background:#1e88e5}.apx-mini.green{background:#18a64a}
+.apx-btn{border:0;border-radius:4px;padding:10px 14px;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.apx-btn.blue{background:#1e88e5}.apx-btn.green{background:#18a64a}.apx-btn.red{background:#e53935}.apx-btn.gray{background:#9ca3af}.apx-btn.purple{background:#b44ce0}.apx-btn.brown{background:#6b3a12}.apx-btn.wa{background:#18a64a}
+.apx-btn:hover,.apx-mini:hover{filter:brightness(.92)}
+.apx-wa{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:4px;background:#18a64a;color:#fff;vertical-align:middle;margin-left:6px}.apx-wa svg{width:16px;height:16px}
+.apx-obs{display:flex}.apx-obs input{flex:1;border:1px solid #d1d5db;border-radius:4px 0 0 4px;padding:9px 10px;font:15px Inter,system-ui,sans-serif;min-width:0}.apx-obs .apx-btn{border-radius:0 4px 4px 0}
+.apx-st{display:inline-block;border-radius:999px;padding:2px 10px;font:700 12px Inter,system-ui,sans-serif;color:#fff;background:#6b7280}
+.apx-st.s-done{background:#1d9a3a}.apx-st.s-confirmed{background:#1463ff}.apx-st.s-pending{background:#e0262a}.apx-st.s-walkin{background:#7a3fd1}.apx-st.s-cancelled{background:#b6bcc5}.apx-st.s-open{background:#f59e0b}
+.apx-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid #eceff3;padding-top:16px;margin-top:6px}
+.apx-actions .apx-close{margin-left:auto}
+@media(max-width:700px){.apx-row{grid-template-columns:1fr;gap:4px}}
+/* realizado/comanda fechada = verde; confirmado = azul (padrão AppBarber) */
+.ap-card.s-done{--c:#1d9a3a}
+.ap-card.s-confirmed{--c:#1463ff}
+.lg-done{background:#1d9a3a!important}.lg-confirmed{background:#1463ff!important}
