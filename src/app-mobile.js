@@ -8,7 +8,7 @@
  if(window._boMob)return;window._boMob=true;
  const MQ=window.matchMedia('(max-width:760px)');
  const webAdmin=()=>localStorage.getItem('boWebAdmin')==='1';
- const on=()=>MQ.matches&&!webAdmin();
+ const on=()=>MQ.matches&&!webAdmin()&&!!state.account&&typeof isBarber==='function'&&isBarber();
  const ic=n=>typeof apIcon==='function'?apIcon(n):'';
  const SVG={
   pct:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
@@ -41,7 +41,7 @@
  function shell(){
   const app=$('#appView');if(!app)return;
   document.body.classList.toggle('bo-mob',on());
-  document.body.classList.toggle('bo-mob-full',MQ.matches&&webAdmin());
+  document.body.classList.toggle('bo-mob-full',MQ.matches&&webAdmin()&&!!state.account&&isBarber());
   if(!$('#boMobHead')){const h=document.createElement('header');h.id='boMobHead';h.innerHTML=`<button type="button" id="boMobBack" aria-label="Voltar">${SVG.back}</button><b id="boMobTitle"></b><span id="boMobAct"></span>`;app.appendChild(h);$('#boMobBack').onclick=()=>mobGo('menu')}
   if(!$('#boMobNav')){const n=document.createElement('nav');n.id='boMobNav';app.appendChild(n)}
   if(!$('#boMobFull')){const f=document.createElement('button');f.id='boMobFull';f.type='button';f.textContent='📱 Modo app';f.onclick=()=>{localStorage.removeItem('boWebAdmin');shell();mobGo('agenda')};app.appendChild(f)}
@@ -74,7 +74,7 @@
  }
  // depois de cada troca de tela: título e botão voltar
  const baseRoute=routeTo;
- routeTo=function(r){const out=baseRoute.apply(this,arguments);if(on()){const rt=state.route;head($('#pageTitle')?.textContent||'',{back:!MOB_TABS.includes(rt)});navPaint()}return out};
+ routeTo=function(r){let out=baseRoute.apply(this,arguments);if(on()&&r!=='dashboard'&&state.route==='dashboard')out=baseRoute.call(this,'agenda');if(on()){const rt=state.route;head($('#pageTitle')?.textContent||'',{back:!MOB_TABS.includes(rt)});navPaint()}return out};
 
  // ---------- AGENDA ----------
  const PX=2; // pixels por minuto
@@ -124,7 +124,7 @@
   const t=tenant(),st=state.mobOrd||(state.mobOrd={start:todayISO(),end:todayISO(),q:''});head('Comandas');
   const pro=id=>(t.professionals||[]).find(p=>p.id===id)?.name||'-';
   const at=o=>{const ap=o.appointmentId&&(t.appointments||[]).find(a=>a.id===o.appointmentId);const time=ap?.time||(o.createdAt?new Date(o.createdAt).toTimeString().slice(0,5):'');return `${BR(o.date)} ${time}`};
-  const match=o=>!st.q||String(o.number||'').includes(st.q);
+  const match=o=>(!isBarber()||o.professionalId===myPro())&&(!st.q||String(o.number||'').includes(st.q));
   const all=t.orders||[];
   const opened=all.filter(o=>isOrderOpen(o)&&(o.date||'')<=st.end&&match(o)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||Number(b.number||0)-Number(a.number||0));
   const closed=all.filter(o=>!isOrderOpen(o)&&dateInRange(o.closedDate||o.date,st.start,st.end)&&match(o)).sort((a,b)=>Number(b.number||0)-Number(a.number||0));
@@ -214,7 +214,7 @@
 
  // ---------- ligação com o app ----------
  const baseShow=showApp;
- showApp=function(){$('#boIntro')?.remove();const r=baseShow.apply(this,arguments);shell();if(on()&&!state._mobStarted){state._mobStarted=true;routeTo('agenda')}return r};
+ showApp=function(){$('#boIntro')?.remove();const r=baseShow.apply(this,arguments);['#appView','#content'].forEach(q=>{const e=$(q);if(e&&e.onclick)e.onclick=null});shell();if(on()&&state._mobStarted!==myPro()){state._mobStarted=myPro();routeTo('agenda')}return r};
  MQ.addEventListener?.('change',()=>{if(!state.account)return;shell();if(on()&&['agenda','comandas'].includes(state.route))routeTo(state.route)});
  if(state.account&&!$('#appView')?.classList.contains('hidden')){shell();if(on()){state._mobStarted=true;routeTo('agenda')}}
 

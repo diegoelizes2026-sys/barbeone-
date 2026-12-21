@@ -3107,3 +3107,26 @@ if(!window._msgWrapped&&typeof renderMessages==='function'){window._msgWrapped=t
  });
  document.addEventListener('click',e=>{if(suppressClick&&e.target.closest&&e.target.closest('[data-slot-pro]')){e.preventDefault();e.stopImmediatePropagation()}},true);
 })();
+
+// ===== Profissional (barbeiro): agenda horário só na própria agenda; não fecha comanda nem vê caixa =====
+if(!window._barberAg){window._barberAg=true;
+ const ownPro=()=>actor().professionalId||actor().professional?.id||'';
+ const baseCCA=canCreateAppointment;
+ canCreateAppointment=function(){if(isBarber())return !billingLocked()&&!!ownPro();return baseCCA.apply(this,arguments)};
+ const onlyOwn=sel=>{const s=$(sel);if(!s||!isBarber())return;[...s.options].filter(o=>o.value!==ownPro()).forEach(o=>s.removeChild(o));s.value=ownPro()};
+ if(typeof agdNewModal==='function'){const baseNew=agdNewModal;
+  agdNewModal=function(preset={},tab){
+   if(isBarber()){
+    if(preset?.professionalId&&preset.professionalId!==ownPro())return toast('Você só pode agendar na sua própria agenda.');
+    preset={...(preset||{}),professionalId:ownPro()};if(tab!=='recorrente')tab='agendar';
+   }
+   const r=baseNew.call(this,preset,tab);onlyOwn('#agdPro');return r}}
+ if(typeof appointmentModal==='function'){const baseAppt=appointmentModal;
+  appointmentModal=function(id,preset={}){
+   if(isBarber()){
+    const a=id&&(tenant().appointments||[]).find(x=>x.id===id);
+    if(a&&a.professionalId!==ownPro())return toast('Esse agendamento pertence a outro profissional.');
+    if(!a&&preset?.professionalId&&preset.professionalId!==ownPro())return toast('Você só pode agendar na sua própria agenda.');
+   }
+   const r=baseAppt.apply(this,arguments);onlyOwn('#aPro');return r}}
+}

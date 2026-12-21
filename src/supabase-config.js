@@ -15,15 +15,15 @@ window.BARBEONE_SUPABASE = {
   }
   const css = document.createElement('link');
   css.rel = 'stylesheet';
-  css.href = 'ui-pro.css?v=4.9.28';
+  css.href = 'ui-pro.css?v=4.9.29';
   document.head.appendChild(css);
   const css2 = document.createElement('link');
   css2.rel = 'stylesheet';
-  css2.href = 'app-mobile.css?v=4.9.28';
+  css2.href = 'app-mobile.css?v=4.9.29';
   document.head.appendChild(css2);
   document.addEventListener('DOMContentLoaded', () => {
     if (!window.BarbeCloud) return;
-    ['signup.js?v=4.8.48', 'ui-pro.js?v=4.9.28', 'app-mobile.js?v=4.9.28'].forEach(src => {
+    ['signup.js?v=4.8.48', 'ui-pro.js?v=4.9.29', 'app-mobile.js?v=4.9.29'].forEach(src => {
       const s = document.createElement('script');
       s.src = src;
       s.async = false;
