@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"/>
   <script src="auth-redirect.js?v=4.8.45"></script>
-  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
   <title>Sistema de Agendamento e Gestão para Barbearias | BarbeOne + Iara IA</title>
   <meta name="description" content="BarbeOne é o sistema de gestão para barbearias com agenda, comandas, caixa, comissões e Iara IA no WhatsApp para atender, agendar, remarcar e cancelar horários."/>
   <meta name="theme-color" content="#1a6bff"/>
@@ -18,9 +18,74 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml"/>
   <link rel="stylesheet" href="landing-v5.css?v=5.0.0"/>
+<link rel="stylesheet" href="landing-mobile.css?v=1.0.0"/>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BarbeOne","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://www.barbeone.com.br/","description":"Sistema de gestão para barbearias com agenda, comandas, caixa, comissões e recepcionista IA no WhatsApp."}</script>
 </head>
 <body data-page="index">
+<!-- Página de venda no celular (até 760px). No computador continua a página abaixo. -->
+<div class="ml" id="ml">
+ <header class="ml-top"><a class="ml-logo" href="#ml"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></a><a class="ml-in" href="auth.html?mode=login">Entrar</a></header>
+ <section class="ml-hero">
+  <img class="ml-photo" src="hero-barbeiro.jpg" alt="Barbeiro atendendo cliente na barbearia" width="819" height="207">
+  <h1>Sua barbearia no controle, direto do celular.</h1>
+  <p>Agenda, comandas, caixa e comissões. Seu barbeiro vê só o que é dele.</p>
+  <a class="ml-cta" href="auth.html?mode=signup">Testar 7 dias grátis</a>
+  <small>Sem cartão de crédito · Cancele quando quiser</small>
+ </section>
+
+ <section class="ml-phone-wrap" aria-label="Agenda do BarbeOne no celular">
+  <div class="ml-phone"><div class="ml-screen">
+   <div class="mp-bar"><span>10:24</span><i></i></div>
+   <div class="mp-head"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></div>
+   <div class="mp-title">Agenda</div>
+   <div class="mp-week"><span><small>Dom</small>20</span><span><small>Seg</small>21</span><span><small>Ter</small>22</span><span class="on"><small>Qua</small>23</span><span><small>Qui</small>24</span><span><small>Sex</small>25</span><span><small>Sáb</small>26</span></div>
+   <div class="mp-day">
+    <div class="mp-row"><em>09:00</em><div class="b"><b>Corte</b>Lucas</div></div>
+    <div class="mp-row"><em>10:15</em><div class="g"><b>Corte + Barba</b>Thiago</div></div>
+    <div class="mp-now"><em>10:24</em><i></i></div>
+    <div class="mp-row"><em>11:00</em><div class="b"><b>Corte</b>Rafael</div></div>
+    <div class="mp-row"><em>12:00</em><div class="g"><b>Barba</b>Matheus</div></div>
+   </div>
+   <div class="mp-tabs"><span>Comissões</span><span>Comandas</span><span class="on">Agenda</span><span>Clientes</span><span>Menu</span></div>
+  </div></div>
+ </section>
+
+ <section class="ml-ben">
+  <div><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><p><b>Agenda sem conflito</b>Organize os horários da equipe e evite encaixes duplicados.</p></div>
+  <div><i><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i><p><b>Comanda em segundos</b>Lance serviços e produtos; o caixa recebe no Pix, cartão ou dinheiro.</p></div>
+  <div><i><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></i><p><b>Comissão calculada sozinha</b>O sistema apura o valor de cada barbeiro, sem planilha.</p></div>
+ </section>
+
+ <section class="ml-two">
+  <div><h3>Para o dono</h3><ul><li>Controle total da barbearia</li><li>Relatórios de vendas e caixa</li><li>Acompanhamento da equipe</li><li>Permissões por perfil</li></ul></div>
+  <div class="bl"><h3>Para o barbeiro</h3><ul><li>Agenda só com os seus horários</li><li>Comissões no próprio celular</li><li>Lança a comanda na hora</li><li>App na tela inicial</li></ul></div>
+ </section>
+
+ <section class="ml-plans">
+  <h2>Planos que crescem com a sua barbearia</h2>
+  <p>Teste qualquer plano por 7 dias grátis. Cobrança mensal pelo Mercado Pago.</p>
+  <a class="ml-plan" href="auth.html?mode=signup"><div><b>Start</b><span>Para barbearias começando a se organizar.</span></div><div><em>R$ 49,99<small>/mês</small></em><span>Até 3 profissionais</span></div></a>
+  <a class="ml-plan top" href="auth.html?mode=signup"><i>Mais escolhido</i><div><b>Pro</b><span>Mais controle, relatórios e personalização.</span></div><div><em>R$ 89,99<small>/mês</small></em><span>Até 8 profissionais</span></div></a>
+  <a class="ml-plan" href="auth.html?mode=signup"><div><b>Business</b><span>Operação completa, com permissões de acesso.</span></div><div><em>R$ 129,99<small>/mês</small></em><span>Profissionais ilimitados</span></div></a>
+ </section>
+
+ <section class="ml-faq">
+  <h2>Perguntas frequentes</h2>
+  <details><summary>Preciso de cartão de crédito para testar?</summary><p>Não. O teste de 7 dias é grátis e não pede cartão.</p></details>
+  <details><summary>Funciona no celular?</summary><p>Sim. Agenda, comandas e comissões funcionam no celular, e o barbeiro pode colocar o BarbeOne na tela inicial como um aplicativo.</p></details>
+  <details><summary>Consigo adicionar mais barbeiros depois?</summary><p>Sim. Você cadastra a equipe quando quiser, dentro do limite do plano. Se precisar de mais, é só mudar de plano.</p></details>
+  <details><summary>Meus dados ficam seguros?</summary><p>Os dados ficam na nuvem, com login e permissões por perfil: cada pessoa da equipe só vê e altera o que você liberar.</p></details>
+  <details><summary>Posso cancelar a qualquer momento?</summary><p>Sim. A cobrança é mensal pelo Mercado Pago e você pode cancelar pelo sistema, pelo Mercado Pago ou pelo suporte.</p></details>
+ </section>
+
+ <section class="ml-final">
+  <h2>Comece hoje. Leva 2 minutos.</h2>
+  <a href="auth.html?mode=signup">Criar minha conta grátis</a>
+  <nav><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a><a href="tratamento-dados.html">Tratamento de dados</a><a href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <small>© 2026 BarbeOne · <span data-legal-field="providerName">Fornecedor</span> · <span data-legal-field="taxId">CPF/CNPJ</span></small>
+ </section>
+</div>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <defs>
   <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0"/><path d="M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></symbol>
