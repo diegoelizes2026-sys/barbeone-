@@ -70,29 +70,35 @@ Object.assign(AP_ICONS,{
 /* ================= MENU LATERAL ================= */
 const AP_MENU=[
  {route:'agenda',icon:'calendar',label:'Agenda'},
- {label:'Cadastros',icon:'users',routes:['clientes','profissionais','servicos','produtos','estoque','categorias','pacotes']},
- {label:'Comandas',icon:'receipt',routes:['comandas','caixa']},
- {label:'Financeiro',icon:'dollar',routes:['despesas','comissoes','folha','assinaturas']},
+ {label:'Cadastros',icon:'users',routes:[{r:'clientes',l:'Clientes'},{r:'profissionais',l:'Profissionais'},{r:'servicos',l:'Serviços'},{r:'pacotes',l:'Pacotes'},{r:'categorias',l:'Categorias'},{r:'produtos',l:'Produtos'},{r:'mensagens',l:'Mensagens p/ Clientes'},{r:'promocoes',l:'Notícias/Promoções'},{r:'satisfacao',l:'Pesquisa de Satisfação'},{r:'lembretes',l:'Lembretes'},{r:'clube',l:'Clube de Clientes'},{r:'cupons',l:'Cupons de Desconto'},{r:'assinaturas',l:'Clubes de Assinatura'}]},
+ {label:'Comandas',icon:'receipt',routes:[{r:'comandas',l:'Comandas'},{act:'novaComanda',l:'Nova Comanda'}]},
+ {label:'Financeiro',icon:'dollar',routes:[{r:'caixa',l:'Caixa'},{act:'historicoCaixa',l:'Histórico de Caixa'},{r:'despesas',l:'Entrada / Saída'},{r:'comissoes',l:'Comissões'},{r:'estoque',l:'Estoque'},{r:'folha',l:'Conta do Profissional'}]},
  {route:'dashboard',icon:'gauge',label:'Dashboard',badge:'NOVO'},
- {label:'Relatórios',icon:'chart',routes:['relatorios','analitico','crescimento','metas','satisfacao']},
- {label:'Configurações',icon:'settings',routes:['configuracoes','ia-recepcionista','lembretes','mensagens','promocoes','cupons','clube','planos']},
+ {label:'Relatórios',icon:'chart',routes:[{r:'relatorios',l:'Relatórios'},{r:'analitico',l:'Analítico'},{r:'crescimento',l:'Crescimento'},{r:'metas',l:'Metas'}]},
+ {label:'Configurações',icon:'settings',routes:[{r:'configuracoes',l:'Parâmetros'},{act:'listaEspera',l:'Lista de Espera'},{r:'ia-recepcionista',l:'Iara (WhatsApp)'},{r:'planos',l:'Planos'}]},
  {route:'suporte',icon:'help',label:'Ajuda'}
 ];
+const AP_MENU_ACTS={
+ novaComanda:{can:()=>typeof canOpenOrder!=='function'||canOpenOrder(),run:()=>orderModal()},
+ historicoCaixa:{can:()=>canRoute('caixa'),run:()=>{routeTo('caixa');const d=todayISO();setTimeout(()=>{try{openCashReportModal(addDaysISO(d,-30),d)}catch(e){}},60)}},
+ listaEspera:{can:()=>canRoute('agenda'),run:()=>{if(state.route!=='agenda')routeTo('agenda');setTimeout(()=>{try{waitingListModal()}catch(e){}},60)}}
+};
 window._apOpenGroups=window._apOpenGroups||new Set();
 function apNavLabel(r){return (NAV.find(n=>n[0]===r)||[])[2]||r}
 function renderNav(){
  const menu=$('#navMenu');if(!menu)return;
- const listed=new Set(AP_MENU.flatMap(g=>g.routes||[g.route]));
+ const listed=new Set(AP_MENU.flatMap(g=>g.routes?g.routes.map(x=>x.r).filter(Boolean):[g.route]));
  const extra=NAV.map(n=>n[0]).filter(r=>!listed.has(r)&&canRoute(r));
  const html=AP_MENU.map((g,gi)=>{
   if(g.route){if(!canRoute(g.route))return '';return `<button class="ap-nav-item ${state.route===g.route?'active':''}" data-route="${g.route}">${apIcon(g.icon)}<span>${g.label}</span>${g.badge?`<em class="ap-new">${g.badge}</em>`:''}${state.route===g.route?apIcon('right','ap-nav-chev'):''}</button>`}
-  const routes=[...g.routes,...(g.label==='Configurações'?extra:[])].filter(r=>canRoute(r));if(!routes.length)return '';
-  const hasActive=routes.includes(state.route);if(hasActive)window._apOpenGroups.add(gi);const open=window._apOpenGroups.has(gi);
-  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${routes.map(r=>`<button class="ap-nav-subitem ${state.route===r?'active':''}" data-route="${r}">${apNavLabel(r)}</button>`).join('')}</div></div>`;
+  const items=[...g.routes,...(g.label==='Configurações'?extra.map(r=>({r,l:apNavLabel(r)})):[])].filter(x=>x.act?AP_MENU_ACTS[x.act]?.can():canRoute(x.r));if(!items.length)return '';
+  const hasActive=items.some(x=>x.r&&x.r===state.route);if(hasActive&&!window._apNavUserToggled)window._apOpenGroups=new Set([gi]);const open=window._apOpenGroups.has(gi);
+  return `<div class="ap-nav-group ${open?'open':''} ${hasActive?'has-active':''}"><button class="ap-nav-item" data-ap-group="${gi}">${apIcon(g.icon)}<span>${g.label}</span>${apIcon(open?'caretDown':'left','ap-nav-chev')}</button><div class="ap-nav-sub">${items.map(x=>x.act?`<button class="ap-nav-subitem" data-ap-act="${x.act}">${esc(x.l)}</button>`:`<button class="ap-nav-subitem ${state.route===x.r?'active':''}" data-route="${x.r}">${esc(x.l)}</button>`).join('')}</div></div>`;
  }).join('');
  menu.innerHTML=html;
- $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
- $$('#navMenu [data-ap-group]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.apGroup);window._apOpenGroups.has(i)?window._apOpenGroups.delete(i):window._apOpenGroups.add(i);renderNav()});
+ $$('#navMenu [data-route]').forEach(b=>b.onclick=()=>{window._apNavUserToggled=false;routeTo(b.dataset.route);$('#sidebar')?.classList.remove('open')});
+ $$('#navMenu [data-ap-act]').forEach(b=>b.onclick=()=>{AP_MENU_ACTS[b.dataset.apAct]?.run();$('#sidebar')?.classList.toggle('open',false)});
+ $$('#navMenu [data-ap-group]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.apGroup);const was=window._apOpenGroups.has(i);window._apOpenGroups=new Set(was?[]:[i]);window._apNavUserToggled=true;renderNav()});
  apSidebarBrand();
 }
 function apSidebarBrand(){

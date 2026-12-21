@@ -785,3 +785,17 @@ body.ap-theme #apCashDrawer .cxd-panel{width:min(900px,calc(100vw / var(--apz,1)
 .cli-foot{padding-top:12px;margin-top:12px}
 .cli-foot .cmd-close-btn,.cli-foot .cmd-ok{height:36px;font-size:14px}
 .cli-foot .cmd-ok{min-width:140px}
+
+/* ===== Menu lateral compacto (padrão AppBarber) ===== */
+.ap-nav-item{gap:10px;padding:8px 10px;font:500 15px Inter,system-ui,sans-serif;border-radius:4px}
+.ap-nav-item .ap-ico{width:19px;height:19px}
+.ap-nav-item .ap-nav-chev{width:15px;height:15px;opacity:.75}
+.ap-new{font-size:10px;padding:2px 6px;border-radius:4px}
+.ap-nav-sub{padding:2px 0 6px 18px;gap:0}
+.ap-nav-subitem{padding:6px 10px 6px 14px;font:400 13.5px Inter,system-ui,sans-serif;color:#b8c2cc;border-radius:4px;position:relative}
+.ap-nav-subitem::before{content:'»';margin-right:8px;color:#7d8894}
+.ap-nav-subitem.active::before,.ap-nav-subitem:hover::before{color:#fff}
+.ap-nav-group.open>.ap-nav-item{background:#2b3239}
+.ap-nav-group.open .ap-nav-sub{background:#1b2026;border-radius:0 0 4px 4px}
+.ap-shop-logo{width:150px;height:130px}
+#apShopBrand{gap:8px;padding:2px 4px 10px}
