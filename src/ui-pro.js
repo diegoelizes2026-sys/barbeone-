@@ -550,10 +550,63 @@ function cmdDecorateCheckout(id){
 function cmdPrintOrder(id){
  const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return;const p=(t.professionals||[]).find(x=>x.id===o.professionalId),shop=cmdShop();
  const rows=(o.items||[]).map(i=>`<tr><td>${esc(i.name||'-')}</td><td style="text-align:center">${Number(i.qty||1)}</td><td style="text-align:right">${fmtBRL(orderItemTotal(i))}</td></tr>`).join('');
- const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comanda ${cmdPad(o.number)}</title><style>body{font:13px Arial,sans-serif;width:300px;margin:10px auto;color:#000}h1{font-size:16px;margin:0 0 4px;text-align:center}p{margin:2px 0;text-align:center}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:4px 2px;border-bottom:1px dashed #999;text-align:left}.tot{font-size:16px;font-weight:bold;text-align:right}</style></head><body><h1>${esc(shop.name)}</h1>${shop.address?`<p>${esc(shop.address)}</p>`:''}${shop.phone?`<p>${esc(shop.phone)}</p>`:''}<hr><p><b>Comanda Nº ${cmdPad(o.number)}</b> · ${fmtDate(o.date||todayISO())}</p><p>Cliente: ${esc(o.clientId||o.clientName?clientNameFor(o):'Sem cadastro')}</p><p>Profissional: ${esc(p?.name||'-')}</p><table><thead><tr><th>Item</th><th style="text-align:center">Qtd</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows||'<tr><td colspan="3">Sem itens</td></tr>'}</tbody></table><p class="tot">Total: ${fmtBRL(orderTotal(o))}</p></body></html>`;
+ const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Comanda ${cmdPad(o.number)}</title><style>body{font:13px Arial,sans-serif;width:300px;margin:10px auto;color:#000}h1{font-size:16px;margin:0 0 4px;text-align:center}p{margin:2px 0;text-align:center}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{padding:4px 2px;border-bottom:1px dashed #999;text-align:left}.tot{font-size:16px;font-weight:bold;text-align:right}</style></head><body><h1>${esc(shop.name)}</h1>${shop.address?`<p>${esc(shop.address)}</p>`:''}${shop.phone?`<p>${esc(shop.phone)}</p>`:''}<hr><p><b>Comanda Nº ${cmdPad(o.number)}</b> · ${fmtDate(o.date||todayISO())}</p><p>Cliente: ${esc(o.clientId||o.clientName?clientNameFor(o):'Sem cadastro')}</p><p>Profissional: ${esc(p?.name||'-')}</p><table><thead><tr><th>Item</th><th style="text-align:center">Qtd</th><th style="text-align:right">Valor</th></tr></thead><tbody>${rows||'<tr><td colspan="3">Sem itens</td></tr>'}</tbody></table>${(()=>{const b=orderBreakdown(o);return `${b.discount>0?`<p style="text-align:right">Desconto: − ${fmtBRL(b.discount)}</p>`:''}${b.tip>0?`<p style="text-align:right">Gorjeta: + ${fmtBRL(b.tip)}</p>`:''}`})()}<p class="tot">Total: ${fmtBRL(orderTotal(o))}</p>${o.cardNumber?`<p>Cartão: ${esc(o.cardNumber)}</p>`:''}</body></html>`;
  const w=window.open('','_blank','width=420,height=640');if(!w)return toast('O navegador bloqueou a janela de impressão. Libere pop-ups para imprimir.');w.document.open();w.document.write(html);w.document.close();setTimeout(()=>{try{w.focus();w.print()}catch(_){}},200);
 }
 if(!window._cmdWrapped){window._cmdWrapped=true;
  const oOrder=orderModal;orderModal=function(id,apptId){const r=oOrder.apply(this,arguments);try{cmdDecorateOrder(id,apptId)}catch(err){console.error('Comanda visual:',err)}return r};
  const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdDecorateCheckout(id)}catch(err){console.error('Comanda visual:',err)}return r};
+}
+
+/* ================= COMANDA: DESCONTO, GORJETA E Nº DO CARTÃO ================= */
+// Desconto reduz o valor dos itens (e a comissão) na proporção; a gorjeta entra no total cobrado e vai inteira para o profissional.
+if(!window._cmdMoneyWrapped){window._cmdMoneyWrapped=true;
+ const baseBreakdown=orderBreakdown;
+ orderBreakdown=function(o){const b=baseBreakdown(o),gross=b.service+b.product,discount=Math.min(gross,Math.max(0,Number(o?.discount||0))),f=gross>0?(gross-discount)/gross:1,tip=Math.max(0,Number(o?.tip||0));return {...b,service:b.service*f,product:b.product*f,total:gross-discount,itemsGross:gross,discount,tip}};
+ orderTotal=function(o){const b=orderBreakdown(o);return b.total+b.tip};
+ const baseCommission=orderCommissionData;
+ orderCommissionData=function(o,p){const d=baseCommission(o,p),tip=Math.max(0,Number(o?.tip||0));return {...d,tip,serviceCommission:d.serviceCommission+tip,totalCommission:d.totalCommission+tip}};
+}
+function cmdRound(v){return Math.round(Number(v||0)*100)/100}
+function cmdTotalsHtml(o){const b=orderBreakdown(o);return `<p><span>Itens:</span><b>${fmtBRL(b.itemsGross)}</b></p>${b.discount>0?`<p><span>Desconto${o.discountPercent?` (${Number(o.discountPercent)}%)`:''}:</span><b class="r">− ${fmtBRL(b.discount)}</b></p>`:''}${b.tip>0?`<p><span>Gorjeta:</span><b class="g">+ ${fmtBRL(b.tip)}</b></p>`:''}<p class="big"><span>Total da comanda:</span><b>${fmtBRL(orderTotal(o))}</b></p>`}
+function cmdExtrasCheckout(id){
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===id),wrap=$('.cmd-co');if(!o||!wrap||wrap.dataset.extras)return;wrap.dataset.extras='1';
+ // Nº do cartão no cabeçalho
+ const num=wrap.querySelector('.cmd-num');
+ num.insertAdjacentHTML('beforeend',`<div class="cmd-card-row"><label for="cmdCardNo">Cartão</label><input id="cmdCardNo" value="${esc(o.cardNumber||'')}" placeholder="Número do cartão" maxlength="30"><button type="button" id="cmdCardSave">Salvar</button></div>`);
+ $('#cmdCardSave').onclick=()=>{o.cardNumber=$('#cmdCardNo').value.trim();saveAccount();toast(o.cardNumber?`Cartão ${o.cardNumber} salvo na comanda.`:'Cartão removido da comanda.')};
+ $('#cmdCardNo').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#cmdCardSave').click()}});
+ // botões de desconto e gorjeta
+ const tools=wrap.querySelector('.cmd-tools'),print=$('#cmdPrint');
+ print.insertAdjacentHTML('afterend',`<button type="button" class="cmd-tool teal" id="cmdDiscBtn">${apIcon('percent')}Desconto</button><button type="button" class="cmd-tool green" id="cmdTipBtn">${apIcon('plus')}Gorjeta</button>`);
+ wrap.querySelector('.cmd-client-line').insertAdjacentHTML('afterend',`<div class="cmd-extra hidden" id="cmdDiscBox"><b>Desconto</b><div class="cmd-seg"><button type="button" data-disc-mode="value" class="${o.discountPercent?'':'on'}">R$</button><button type="button" data-disc-mode="percent" class="${o.discountPercent?'on':''}">%</button></div><input id="cmdDiscValue" type="number" min="0" step="0.01" inputmode="decimal" value="${o.discountPercent?Number(o.discountPercent):Number(o.discount||0)||''}" placeholder="0,00"><button type="button" class="cmd-apply" id="cmdDiscApply">Aplicar</button><button type="button" class="cmd-remove" id="cmdDiscRemove">Remover</button><small class="muted">Itens: ${fmtBRL(orderBreakdown(o).itemsGross)}. A comissão é calculada sobre o valor com desconto.</small></div>
+ <div class="cmd-extra hidden" id="cmdTipBox"><b>Gorjeta</b><input id="cmdTipValue" type="number" min="0" step="0.01" inputmode="decimal" value="${Number(o.tip||0)||''}" placeholder="0,00"><button type="button" class="cmd-apply" id="cmdTipApply">Aplicar</button><button type="button" class="cmd-remove" id="cmdTipRemove">Remover</button><small class="muted">A gorjeta entra no valor cobrado e vai inteira para ${esc((t.professionals||[]).find(p=>p.id===o.professionalId)?.name||'o profissional')}.</small></div>`);
+ let mode=o.discountPercent?'percent':'value';
+ $$('[data-disc-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.discMode;$$('[data-disc-mode]').forEach(x=>x.classList.toggle('on',x===b));$('#cmdDiscValue').placeholder=mode==='percent'?'0':'0,00'});
+ $('#cmdDiscBtn').onclick=()=>{$('#cmdDiscBox').classList.toggle('hidden');$('#cmdTipBox').classList.add('hidden');$('#cmdDiscValue').focus()};
+ $('#cmdTipBtn').onclick=()=>{$('#cmdTipBox').classList.toggle('hidden');$('#cmdDiscBox').classList.add('hidden');$('#cmdTipValue').focus()};
+ // totais
+ const totals=document.createElement('div');totals.id='cmdTotals';
+ const payBody=wrap.querySelectorAll('.cmd-box')[1].querySelector('.cmd-box-body');
+ [...payBody.querySelectorAll(':scope>p')].filter(p=>!p.querySelector('#clubAmountDue')).forEach(p=>p.remove());payBody.prepend(totals);
+ const pro=(t.professionals||[]).find(p=>p.id===o.professionalId);const refresh=()=>{totals.innerHTML=cmdTotalsHtml(o);const cb=wrap.querySelector('.cmd-commission b');if(cb)cb.textContent=`Comissão prevista: ${fmtBRL(orderCommissionData(o,pro).totalCommission)}${Number(o.tip||0)>0?' (com gorjeta)':''}`;$('#coClient')?.dispatchEvent(new Event('change'));$('#cmdReceived')?.dispatchEvent(new Event('input'));$('#cmdDiscBtn').classList.toggle('active',Number(o.discount||0)>0);$('#cmdTipBtn').classList.toggle('active',Number(o.tip||0)>0)};
+ const save=msg=>{o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;saveAccount();refresh();toast(msg)};
+ $('#cmdDiscApply').onclick=()=>{const gross=orderBreakdown(o).itemsGross,v=Number($('#cmdDiscValue').value||0);if(!(v>0))return toast('Informe o valor do desconto.');if(mode==='percent'){if(v>100)return toast('O desconto não pode passar de 100%.');o.discountPercent=cmdRound(v);o.discount=cmdRound(gross*v/100)}else{if(v>gross)return toast(`O desconto não pode passar do valor dos itens (${fmtBRL(gross)}).`);o.discountPercent=0;o.discount=cmdRound(v)}o.discountBy=actor().name;save(`Desconto de ${fmtBRL(o.discount)} aplicado.`);$('#cmdDiscBox').classList.add('hidden')};
+ $('#cmdDiscRemove').onclick=()=>{o.discount=0;o.discountPercent=0;$('#cmdDiscValue').value='';save('Desconto removido.')};
+ $('#cmdTipApply').onclick=()=>{const v=Number($('#cmdTipValue').value||0);if(!(v>0))return toast('Informe o valor da gorjeta.');o.tip=cmdRound(v);o.tipBy=actor().name;save(`Gorjeta de ${fmtBRL(o.tip)} adicionada.`);$('#cmdTipBox').classList.add('hidden')};
+ $('#cmdTipRemove').onclick=()=>{o.tip=0;$('#cmdTipValue').value='';save('Gorjeta removida.')};
+ [['#cmdDiscValue','#cmdDiscApply'],['#cmdTipValue','#cmdTipApply']].forEach(([i,b])=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(b).click()}}));
+ refresh();
+}
+function cmdExtrasOrder(id){
+ const form=$('#orderForm');if(!form||form.dataset.extras)return;form.dataset.extras='1';
+ const o=id?(tenant().orders||[]).find(x=>x.id===id):null,notes=$('#oNotes')?.closest('label');if(!notes)return;
+ notes.insertAdjacentHTML('afterend',`<label class="field full">Nº do cartão<input id="cmdCard" maxlength="30" value="${esc(o?.cardNumber||'')}" placeholder="Número do cartão de controle da barbearia"></label>`);
+ const original=form.onsubmit;if(typeof original!=='function')return;
+ form.onsubmit=async function(e){const card=$('#cmdCard')?.value.trim()||'',before=new Set((tenant().orders||[]).map(x=>x.id));const out=await original.call(this,e);const list=tenant().orders||[],target=o?list.find(x=>x.id===o.id):list.find(x=>!before.has(x.id));if(target&&(target.cardNumber||'')!==card){target.cardNumber=card;saveAccount()}return out};
+}
+Object.assign(AP_ICONS,{percent:'<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>'});
+if(!window._cmdExtrasWrapped){window._cmdExtrasWrapped=true;
+ const oOrder=orderModal;orderModal=function(id){const r=oOrder.apply(this,arguments);try{cmdExtrasOrder(id)}catch(err){console.error('Comanda cartão:',err)}return r};
+ const oClose=closeOrderModal;closeOrderModal=function(id){const r=oClose.apply(this,arguments);try{cmdExtrasCheckout(id)}catch(err){console.error('Comanda extras:',err)}return r};
 }
