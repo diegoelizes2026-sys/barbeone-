@@ -589,8 +589,10 @@
     return {
       ...data,
       ready,
-      message: ready ? '' : data.mode === 'test'
-        ? 'A credencial do Mercado Pago ainda é de teste. Troque MERCADOPAGO_ACCESS_TOKEN pela credencial de produção.'
+      message: ready ? '' : data.mode === 'missing'
+        ? 'A credencial do Mercado Pago ainda não foi cadastrada (BARBEONE_MP_ACCESS_TOKEN).'
+        : data.mode === 'test'
+        ? 'A credencial do Mercado Pago ainda é de teste. Troque BARBEONE_MP_ACCESS_TOKEN pela credencial de produção.'
         : !data.webhookSecret
           ? 'O segredo do webhook do Mercado Pago ainda não está configurado.'
           : !data.apiOk
