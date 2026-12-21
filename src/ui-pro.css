@@ -529,3 +529,54 @@ body.cxd-open #apCashTab{display:none!important}
 .cmd-opt input{margin-top:4px;width:18px;height:18px;min-height:0!important}
 .cmd-opt b{display:block;font:800 17px Inter,system-ui,sans-serif;color:#111}
 .cmd-opt small{display:block;font:500 14px Inter,system-ui,sans-serif;color:#5c636b}
+
+/* Consumo de profissional: fechamento igual à comanda */
+.cmd-staff-pro>b{display:block;font:800 26px Inter,system-ui,sans-serif;color:#111;letter-spacing:-.01em}
+.cmd-saldo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.cmd-saldo span{font:800 18px Inter,system-ui,sans-serif}
+.cmd-saldo .neg{color:#e01e1e}.cmd-saldo .pos{color:#1f9d55}
+.cmd-mini{height:32px;border:0;border-radius:5px;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:0 10px;cursor:pointer}
+.cmd-mini.blue{background:#2f80ed}.cmd-mini.orange{background:#f59e0b}
+.cmd-items7 .cmd-items-head,.cmd-items7 .cmd-items-row{grid-template-columns:110px 120px 120px 60px minmax(0,2fr) minmax(0,1.2fr) 80px}
+.cmd-uso{font-style:normal;background:#fff4e5;color:#a15c00;border-radius:4px;padding:2px 8px;font:700 13px Inter,system-ui,sans-serif}
+.cmd-staff-pay{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}
+.cmd-staff-pay small{grid-column:1/-1}
+.cmd-staff-pay .field{font:700 16px Inter,system-ui,sans-serif;color:#111}
+.cmd-staff-pay select:disabled{background:#eef0f3!important;color:#8a9099}
+.cmd-chk{display:flex!important;align-items:center;justify-content:space-between;font:700 16px Inter,system-ui,sans-serif;color:#111;padding:6px 0}
+.cmd-chk input{width:20px;height:20px;accent-color:#1463ff}
+.cmd-q{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#8a9099;color:#fff;font:800 12px Inter,system-ui,sans-serif;cursor:help}
+.cmd-staff-note{background:#f3f7ff;border:1px solid #d6e4ff;border-radius:6px;padding:8px 10px;font:500 14px Inter,system-ui,sans-serif;color:#33404d;margin:4px 0 10px}
+.cmd-staff-foot{margin:12px 0 0}
+@media(max-width:1100px){.cmd-staff-pay{grid-template-columns:1fr}}
+
+/* Cadastro de cliente */
+.ap-theme #modal .modal-card.cli-card{width:min(1120px,calc(100vw - 24px))}
+.cli-form{padding:18px 22px 22px}
+.cli-sec{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dfe3e8;padding-bottom:12px;margin-bottom:16px}
+.cli-sec h3{margin:0;font:800 22px Inter,system-ui,sans-serif;color:#111}
+.cli-save{height:42px;border:0;border-radius:6px;background:#1f9d55;color:#fff;font:700 16px Inter,system-ui,sans-serif;padding:0 18px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.cli-save .ap-ico{width:20px;height:20px;stroke-width:2.6}
+.cli-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px}
+.cli-f{display:flex;flex-direction:column;gap:6px;font:700 15px Inter,system-ui,sans-serif;color:#111;min-width:0}
+.cli-f i{font-style:normal;color:#e01e1e}
+.cli-f small{font:500 13px Inter,system-ui,sans-serif;color:#b45309;min-height:0}
+.cli-f small:empty{display:none}
+.cli-f input,.cli-f select,.cli-f textarea{width:100%}
+.cli-card .cli-f textarea{min-height:46px}
+.cli-q{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#8a9099;color:#fff;font:800 12px Inter,system-ui,sans-serif;margin-left:4px;cursor:help;vertical-align:middle}
+.cli-phone{display:flex;align-items:stretch}
+.cli-flag{display:flex;align-items:center;gap:4px;padding:0 10px;border:1px solid #c9ced5;border-right:0;border-radius:6px 0 0 6px;background:#f5f6f8;font:600 14px Inter,system-ui,sans-serif;white-space:nowrap}
+.ap-theme .cli-card .cli-phone input{border-radius:0 6px 6px 0!important;flex:1;min-width:0}
+.cli-check{display:flex;align-items:center;gap:10px;margin:18px 0 4px;font:500 15px Inter,system-ui,sans-serif;color:#33404d}
+.cli-check input{width:18px;height:18px;accent-color:#1463ff}
+.cli-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px;border-top:1px solid #dfe3e8;margin-top:16px;padding-top:16px;flex-wrap:wrap}
+.cli-foot #cliDelSlot{margin-right:auto}
+
+.cli-foot .cmd-close-btn,.cli-foot .cmd-ok{height:50px;font-size:18px}
+.cli-foot .cmd-ok{min-width:200px}
+@media(max-width:760px){.cli-grid{grid-template-columns:1fr}.cli-foot .cmd-ok,.cli-foot .cmd-close-btn{width:100%}}
+.cmd-card .cmd-box .cmd-col{display:flex!important;flex-direction:column;align-items:stretch!important;gap:6px;font:700 16px Inter,system-ui,sans-serif;color:#111}
+.cmd-card .cmd-box .cmd-col select,.cmd-card .cmd-box .cmd-col input,.cmd-card .cmd-box .cmd-col textarea{width:100%!important;max-width:none!important}
+.cmd-staff-note b{display:inline}
+.cli-l{display:flex;align-items:center;gap:4px}

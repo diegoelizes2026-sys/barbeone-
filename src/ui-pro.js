@@ -636,39 +636,74 @@ function cmdStaffTypeField(form,o){
 }
 function cmdStaffCheckout(id){
  const t=tenant(),o=(t.orders||[]).find(x=>x.id===id);if(!o)return;
- const pro=(t.professionals||[]).find(x=>x.id===o.professionalId),total=orderTotal(o),b=orderBreakdown(o);
- openModal(`<div class="cmd-head">${apIcon('barcode')}<b>Consumo de Profissional #${cmdPad(o.number)}</b><button type="button" class="cmd-x" data-cmd-close aria-label="Fechar">${apIcon('x')}</button></div>
- <form id="cmdStaffForm" class="cmd-staff">
-  <div class="cmd-staff-who"><span>Profissional</span><b>${esc(pro?.name||'-')}</b><small>${fmtDate(o.date||todayISO())}${o.cardNumber?` · Cartão ${esc(o.cardNumber)}`:''}</small></div>
-  <div class="cmd-items"><div class="cmd-items-head"><span>Tipo</span><span>Valor</span><span>Valor un.</span><span>Qtd</span><span>Item</span><span></span></div>
-   ${(o.items||[]).map(i=>`<div class="cmd-items-row"><span><i class="cmd-type ${i.type==='product'||i.productId?'prod':'serv'}">${i.type==='product'||i.productId?'Produto':'Serviço'}</i></span><span><b>${fmtBRL(orderItemTotal(i))}</b></span><span>${fmtBRL(i.unitPrice)}</span><span>${Number(i.qty||1)}</span><span>${esc(i.name||'-')}</span><span></span></div>`).join('')}
-  </div>
-  ${b.discount>0?`<p class="cmd-staff-line"><span>Desconto</span><b class="r">− ${fmtBRL(b.discount)}</b></p>`:''}
-  <p class="cmd-staff-line big"><span>Total do consumo</span><b>${fmtBRL(total)}</b></p>
-  <div class="cmd-staff-opts">
-   <label class="cmd-opt"><input type="radio" name="cmdStaffPay" value="vale" checked><span><b>Descontar da comissão</b><small>Vira um vale de ${esc(pro?.name||'profissional')} e sai do saldo dele no fechamento das comissões. Não mexe no dinheiro do caixa.</small></span></label>
-   <label class="cmd-opt"><input type="radio" name="cmdStaffPay" value="paid"><span><b>Pago agora</b><small>O profissional pagou no caixa.</small></span></label>
-   <label class="field cmd-hide" id="cmdStaffMethodBox">Forma de pagamento<select id="cmdStaffMethod"><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>Transferência</option></select></label>
-  </div>
-  <p class="muted small">O estoque dos produtos é baixado ao finalizar. Consumo de profissional não gera comissão.</p>
-  <div class="cmd-foot2"><div class="cmd-foot-left"><button type="button" class="cmd-small red" id="cmdStaffCancel">Cancelar comanda</button></div><div class="cmd-foot-right"><button type="button" class="cmd-close-btn" data-cmd-close>${apIcon('x')}Fechar</button><button type="submit" class="cmd-ok">${apIcon('checkMark')}Finalizar Comanda</button></div></div>
+ const pro=(t.professionals||[]).find(x=>x.id===o.professionalId),total=orderTotal(o),b=orderBreakdown(o),shop=cmdShop();
+ const created=o.createdAt?new Date(o.createdAt):null,when=`${fmtDate(o.date||todayISO())}${created?' '+created.toTimeString().slice(0,5):''}`;
+ let saldo=0;try{saldo=professionalPeriodData(o.professionalId,todayISO().slice(0,8)+'01',todayISO()).balance||0}catch(e){}
+ const canAdd=typeof canEditOrder==='function'&&canEditOrder(o),canPay=typeof canRoute==='function'&&canRoute('folha'),canSee=typeof canRoute!=='function'||canRoute('comissoes');
+ const isProd=i=>i.type==='product'||i.productId;
+ openModal(`<form id="cmdStaffForm" class="cmd-co cmd-staff2">
+ <button type="button" class="cmd-x dark" data-cmd-close aria-label="Fechar">${apIcon('x')}</button>
+ <div class="cmd-shop">
+  <div class="cmd-logo">${shop.logo?`<img src="${esc(shop.logo)}" alt="">`:`<span>${esc(apInitials(shop.name))}</span>`}</div>
+  <div class="cmd-shop-info"><b>${esc(shop.name.toUpperCase())}</b>${shop.address?`<span>${apIcon('pin')}${esc(shop.address)}</span>`:''}${shop.phone?`<span>${apIcon('phone')}Telefone: ${esc(shop.phone)}</span>`:''}${shop.email?`<span>${apIcon('mail')}E-mail: ${esc(shop.email)}</span>`:''}${shop.doc?`<span>${apIcon('report')}CNPJ: ${esc(shop.doc)}</span>`:''}</div>
+  <div class="cmd-num"><b>Nº: ${cmdPad(o.number)}</b><span>${esc(when)}</span><div class="cmd-card-row"><input id="cmdStaffCard" placeholder="Cartão" value="${esc(o.cardNumber||'')}"><button type="button" id="cmdStaffCardSave">Salvar</button></div></div>
+ </div>
+ <div class="cmd-client-line">
+  <div class="cmd-staff-pro"><b>Profissional: ${esc(pro?.name||'-')}</b>
+   <div class="cmd-saldo"><span class="${saldo<0?'neg':'pos'}">Saldo na conta do profissional: ${fmtBRL(saldo)}</span>${canSee?'<button type="button" class="cmd-mini blue" id="cmdStaffDetails">Ver detalhes</button>':''}${canPay?'<button type="button" class="cmd-mini orange" id="cmdStaffPayPro">Pagar</button>':''}</div></div>
+  <div class="cmd-tools"><button type="button" class="cmd-tool blue" id="cmdPrint" title="Imprimir comanda" aria-label="Imprimir comanda">${apIcon('printer')}</button>${canAdd?`<button type="button" class="cmd-tool brown" id="cmdAddService">${apIcon('plus')}Serviço</button><button type="button" class="cmd-tool purple" id="cmdAddProduct">${apIcon('plus')}Produto</button>`:''}</div>
+ </div>
+ <div class="cmd-items cmd-items7"><div class="cmd-items-head"><span>Tipo</span><span>Valor</span><span>Valor un.</span><span>Qtd</span><span>Item</span><span>Profissional</span><span>P/ Uso</span></div>
+  ${(o.items||[]).length?(o.items||[]).map(i=>`<div class="cmd-items-row"><span><i class="cmd-type ${isProd(i)?'prod':'serv'}">${isProd(i)?'Produto':'Serviço'}</i></span><span><b>${fmtBRL(orderItemTotal(i))}</b></span><span>${fmtBRL(i.unitPrice)}</span><span>${Number(i.qty||1)}</span><span>${esc(i.name||'-')}</span><span>${esc(pro?.name||'-')}</span><span>${isProd(i)?'<i class="cmd-uso">Uso</i>':'—'}</span></div>`).join(''):`<div class="cmd-none">${apIcon('report')}<span>Nenhum registro encontrado</span></div>`}
+ </div>
+ <div class="cmd-boxes">
+  <section class="cmd-box"><h4>${apIcon('card')}Formas de Pagamento</h4><div class="cmd-box-body cmd-staff-pay">
+   <label class="field cmd-col">Tipo de Pagamento<select id="cmdStaffMethod"><option value="">Pagamento</option><option>Dinheiro</option><option>Pix</option><option>Débito</option><option>Crédito</option><option>Transferência</option></select></label>
+   <label class="field cmd-col">Valor Pago<input id="cmdStaffAmount" value="${total.toFixed(2)}" readonly tabindex="-1"></label>
+   <small class="muted" id="cmdStaffPayHint"></small></div></section>
+  <section class="cmd-box"><h4>${apIcon('coins')}Pagamento</h4><div class="cmd-box-body">
+   ${b.discount>0?`<p><span>Desconto:</span><b>− ${fmtBRL(b.discount)}</b></p>`:''}
+   <p class="big"><span>Total da Comanda:</span><b>${fmtBRL(total)}</b></p>
+   <p class="big"><span>Valor Pagamento:</span><b class="g" id="cmdStaffDue">${fmtBRL(total)}</b></p>
+   <label class="cmd-chk"><span>Inserir no Caixa? <i class="cmd-q" title="Marcado: o profissional paga agora e o valor entra no caixa. Desmarcado: o valor é descontado do saldo (comissão) dele.">?</i></span><input type="checkbox" id="cmdStaffInsert" checked></label>
+   <div class="cmd-staff-note" id="cmdStaffNote"></div>
+   <label class="field cmd-col">Observação<textarea id="cmdStaffNotes" rows="2">${esc(o.notes||'')}</textarea></label></div></section>
+  <section class="cmd-box"><h4>${apIcon('banknote')}Troco</h4><div class="cmd-box-body cmd-troco">
+   <label>Recebido<input id="cmdReceived" type="number" min="0" step="0.01" placeholder="0,00" inputmode="decimal"></label>
+   <label>Troco<input id="cmdChange" readonly tabindex="-1"></label>
+   <small class="muted">Informe quanto o profissional entregou em dinheiro.</small></div></section>
+ </div>
+ <p class="muted small cmd-staff-foot">O estoque dos produtos é baixado ao finalizar. Consumo de profissional não gera comissão.</p>
+ <div class="cmd-foot2"><div class="cmd-foot-left"><button type="button" class="cmd-small red" id="cmdStaffCancel">Cancelar comanda</button></div><div class="cmd-foot-right"><button type="button" class="cmd-close-btn" data-cmd-close>${apIcon('x')}Fechar</button><button type="submit" class="cmd-ok">${apIcon('checkMark')}Finalizar Comanda</button></div></div>
  </form>`);
- $('#modal .modal-card').classList.add('cmd-card');
+ $('#modal .modal-card').classList.add('cmd-card','cmd-wide');
  $$('[data-cmd-close]').forEach(x=>x.onclick=closeModal);
- $$('[name="cmdStaffPay"]').forEach(r=>r.onchange=()=>$('#cmdStaffMethodBox').classList.toggle('cmd-hide',$('[name="cmdStaffPay"]:checked').value!=='paid'));
+ const sync=()=>{const ins=$('#cmdStaffInsert').checked;$('#cmdStaffMethod').disabled=!ins;$('#cmdStaffPayHint').textContent=ins?'':'Sem pagamento agora: o valor sai do saldo do profissional.';
+  $('#cmdStaffNote').innerHTML=ins?`O profissional paga <b>${fmtBRL(total)}</b> agora e o valor entra no caixa.`:`<b>${fmtBRL(total)}</b> será descontado do saldo de ${esc(pro?.name||'profissional')} (vale). Não mexe no dinheiro do caixa.`;
+  $('#cmdStaffDue').textContent=fmtBRL(ins?total:0)};
+ const troco=()=>{const r=Number($('#cmdReceived').value||0);$('#cmdChange').value=r>0?fmtBRL(Math.max(0,r-total)):''};
+ $('#cmdStaffInsert').onchange=sync;$('#cmdReceived').oninput=troco;sync();
+ $('#cmdStaffCardSave').onclick=()=>{o.cardNumber=$('#cmdStaffCard').value.trim();saveAccount();toast(o.cardNumber?'Cartão salvo.':'Cartão removido.')};
+ $('#cmdPrint').onclick=()=>cmdPrintOrder(o.id);
+ $('#cmdAddService')?.addEventListener('click',()=>orderModal(o.id));$('#cmdAddProduct')?.addEventListener('click',()=>orderModal(o.id));
+ $('#cmdStaffDetails')?.addEventListener('click',()=>{closeModal();routeTo('comissoes')});
+ $('#cmdStaffPayPro')?.addEventListener('click',()=>{closeModal();routeTo('folha')});
  $('#cmdStaffCancel').onclick=()=>resolveOrderWithoutPayment(o,'cancelled','');
  $('#cmdStaffForm').onsubmit=async e=>{
-  e.preventDefault();if(!isOrderOpen(o))return toast('Essa comanda já foi resolvida.');if(!requireOpenCash()){closeModal();return}
-  const mode=$('[name="cmdStaffPay"]:checked').value,method=$('#cmdStaffMethod').value,stock=applyOrderProductStock(o);if(stock!==true)return toast(stock);
+  e.preventDefault();if(!isOrderOpen(o))return toast('Essa comanda já foi resolvida.');
+  const ins=$('#cmdStaffInsert').checked,mode=ins?'paid':'vale',method=$('#cmdStaffMethod').value;
+  if(ins&&!method)return toast('Escolha o tipo de pagamento ou desmarque "Inserir no Caixa?" para descontar do saldo do profissional.');
+  if(!requireOpenCash()){closeModal();return}
+  const stock=applyOrderProductStock(o);if(stock!==true)return toast(stock);
   const now=new Date().toISOString(),date=todayISO(),label=`Consumo #${cmdPad(o.number)} · ${pro?.name||'Profissional'}`;
-  Object.assign(o,{status:'closed',closedAt:now,closedDate:date,closedBy:actor().name,closedByRole:actorRole(),paymentMethod:mode==='vale'?'Desconto na comissão':method,paymentParts:[],serviceCommissionRate:0,productCommissionRate:0,commissionAmount:0,chargedAmount:total,staffSettlement:mode});
+  Object.assign(o,{status:'closed',closedAt:now,closedDate:date,closedBy:actor().name,closedByRole:actorRole(),paymentMethod:mode==='vale'?'Desconto na comissão':method,paymentParts:[],serviceCommissionRate:0,productCommissionRate:0,commissionAmount:0,chargedAmount:total,staffSettlement:mode,notes:$('#cmdStaffNotes').value.trim(),cardNumber:$('#cmdStaffCard').value.trim()});
   t.cash=(t.cash||[]).filter(c=>c.orderId!==o.id);
   if(total>0){
    t.cash.push({id:uid(),orderId:o.id,type:'entry',description:label,amount:total,date,category:'Consumo profissional',method:mode==='vale'?'Desconto na comissão':method,createdBy:actor().name,createdByRole:actorRole(),createdAt:now});
    if(mode==='vale')t.cash.push({id:uid(),orderId:o.id,type:'expense',description:`Vale por consumo #${cmdPad(o.number)} · ${pro?.name||''}`,amount:total,date,category:'Vale',method:'Desconto na comissão',professionalId:o.professionalId,professionalName:pro?.name||'',isProfessionalVale:true,createdBy:actor().name,createdByRole:actorRole(),createdAt:now});
   }
   const btn=e.submitter||$('#cmdStaffForm .cmd-ok');if(btn)btn.disabled=true;
-  try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();closeModal();toast(mode==='vale'?`Consumo de ${fmtBRL(total)} lançado como vale de ${pro?.name||'profissional'}.`:`Consumo de ${fmtBRL(total)} recebido em ${method}.`);routeTo(state.route==='caixa'?'caixa':state.route==='agenda'?'agenda':'comandas')}
+  try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();closeModal();toast(mode==='vale'?`Consumo de ${fmtBRL(total)} descontado do saldo de ${pro?.name||'profissional'}.`:`Consumo de ${fmtBRL(total)} recebido em ${method}.`);routeTo(state.route==='caixa'?'caixa':state.route==='agenda'?'agenda':'comandas')}
   catch(err){console.error('Consumo profissional:',err);toast(err?.message||'Não foi possível finalizar.');if(btn)btn.disabled=false}
  };
 }
@@ -678,3 +713,83 @@ if(!window._cmdStaffWrapped){window._cmdStaffWrapped=true;
  const oClosed=closedOrders;closedOrders=function(){const l=oClosed.apply(this,arguments);return window._cmdNoStaff?l.filter(o=>!cmdIsStaff(o)):l};
  const oPeriod=professionalPeriodData;professionalPeriodData=function(){window._cmdNoStaff=true;try{return oPeriod.apply(this,arguments)}finally{window._cmdNoStaff=false}};
 }
+
+/* ===== Cadastro de cliente (estilo Novo Cadastro) ===== */
+const CLI_UFS=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
+const CLI_EXTRA=['tel','cpf','rg','sex','cep','address','state','city','district','number','complement'];
+const cliCityCache={};
+function cliDigits(v){return String(v||'').replace(/\D/g,'')}
+function cliMask(kind,v){const d=cliDigits(v);
+ if(kind==='cpf'){const x=d.slice(0,11);return x.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+ if(kind==='cep'){const x=d.slice(0,8);return x.length>5?x.slice(0,5)+'-'+x.slice(5):x}
+ if(kind==='phone'){const x=d.slice(0,11);if(x.length<=2)return x.length?'('+x:'';if(x.length<=6)return `(${x.slice(0,2)}) ${x.slice(2)}`;if(x.length<=10)return `(${x.slice(0,2)}) ${x.slice(2,6)}-${x.slice(6)}`;return `(${x.slice(0,2)}) ${x.slice(2,7)}-${x.slice(7)}`}
+ return v}
+async function cliLoadCities(uf,selected){const box=$('#cCityBox');if(!box)return;
+ const asInput=()=>{box.innerHTML=`<input id="cCity" placeholder="Digite a cidade" value="${esc(selected||'')}">`};
+ if(!uf){box.innerHTML='<select id="cCity" disabled><option value="">Selecione o estado</option></select>';return}
+ box.innerHTML='<select id="cCity" disabled><option value="">Carregando cidades…</option></select>';
+ try{let list=cliCityCache[uf];if(!list){const r=await fetch(`https://servicodados.ibge.gov.br/api/v1/localidades/estados/${uf}/municipios?orderBy=nome`);if(!r.ok)throw 0;list=(await r.json()).map(m=>m.nome);cliCityCache[uf]=list}
+  if($('#cState')?.value!==uf)return;
+  const has=selected&&list.some(n=>n.toLowerCase()===String(selected).toLowerCase());
+  box.innerHTML=`<select id="cCity"><option value="">Selecione</option>${selected&&!has?`<option selected>${esc(selected)}</option>`:''}${list.map(n=>`<option ${has&&n.toLowerCase()===String(selected).toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select>`}
+ catch(e){if($('#cState')?.value===uf)asInput()}}
+async function cliLookupCep(){const cep=cliDigits($('#cCep')?.value),st=$('#cCepStatus');if(cep.length!==8)return;
+ if(st)st.textContent='Buscando CEP…';
+ try{const r=await fetch(`https://viacep.com.br/ws/${cep}/json/`);const j=await r.json();if(j.erro)throw 0;
+  if(cliDigits($('#cCep')?.value)!==cep)return;
+  if(j.logradouro&&!$('#cAddress').value.trim())$('#cAddress').value=j.logradouro;
+  if(j.bairro&&!$('#cDistrict').value.trim())$('#cDistrict').value=j.bairro;
+  if(j.uf){$('#cState').value=j.uf;await cliLoadCities(j.uf,j.localidade||'')}
+  if(st)st.textContent='';$('#cNumber')?.focus()}
+ catch(e){if(st)st.textContent='CEP não encontrado. Preencha o endereço manualmente.'}}
+if(typeof clientModal==='function'&&!window._cliModalWrapped){window._cliModalWrapped=true;const original=clientModal;
+ clientModal=function(id){original.apply(this,arguments);
+  const form=$('#clientForm');if(!form)return;const handler=form.onsubmit,del=$('#deleteClient');
+  const t=tenant(),c=id?t.clients.find(x=>x.id===id):null,v=k=>esc(c?.[k]||'');
+  const name=$('#cName').value,phone=$('#cPhone').value,email=$('#cEmail').value,birth=$('#cBirth').value,notes=$('#cNotes').value,mk=$('#cMarketing').checked;
+  $('#modal .modal-card')?.classList.add('cmd-card','cli-card');
+  $('#modalContent').innerHTML=`<div class="cmd-head">${apIcon('user')}<b>${c?'Editar Cadastro':'Novo Cadastro'}</b><button type="button" class="cmd-x" id="cliX" aria-label="Fechar">${apIcon('x')}</button></div>
+  <form id="clientForm" class="cli-form" novalidate>
+   <div class="cli-sec"><h3>Dados Pessoais</h3><button class="cli-save">${apIcon('check')}${c?'Salvar':'Cadastrar'}</button></div>
+   <div class="cli-grid">
+    <label class="cli-f"><span class="cli-l">Nome Completo <i>*</i></span><input id="cName" autocomplete="off" value="${esc(name)}" placeholder="Nome e sobrenome"></label>
+    <label class="cli-f"><span class="cli-l">Celular <i>*</i></span><span class="cli-phone"><span class="cli-flag" title="Brasil">🇧🇷 +55</span><input id="cPhone" inputmode="tel" value="${esc(phone)}" placeholder="(85) 99999-9999"></span></label>
+    <label class="cli-f"><span class="cli-l">E-mail <span class="cli-q" title="Usado para enviar lembretes e comprovantes">?</span></span><input id="cEmail" type="email" value="${esc(email)}" placeholder="cliente@email.com"></label>
+    <label class="cli-f">Telefone<input id="cTel" inputmode="tel" value="${v('tel')}" placeholder="Fixo ou recado"></label>
+    <label class="cli-f">CPF<input id="cCpf" inputmode="numeric" value="${v('cpf')}" placeholder="000.000.000-00"></label>
+    <label class="cli-f">RG<input id="cRg" value="${v('rg')}"></label>
+    <label class="cli-f">Sexo<select id="cSex">${['','Masculino','Feminino','Outro','Prefiro não informar'].map(o=>`<option value="${o}" ${(c?.sex||'')===o?'selected':''}>${o||'Selecione'}</option>`).join('')}</select></label>
+    <label class="cli-f">Data Nascimento<input id="cBirth" type="date" value="${esc(birth)}"></label>
+    <label class="cli-f">CEP<input id="cCep" inputmode="numeric" value="${v('cep')}" placeholder="00000-000"><small id="cCepStatus"></small></label>
+    <label class="cli-f">Endereço Completo<input id="cAddress" value="${v('address')}" placeholder="Rua, avenida…"></label>
+    <label class="cli-f">Estado<select id="cState"><option value="">Selecione</option>${CLI_UFS.map(([u,n])=>`<option value="${u}" ${c?.state===u?'selected':''}>${n}</option>`).join('')}</select></label>
+    <label class="cli-f">Cidade<span id="cCityBox"></span></label>
+    <label class="cli-f">Bairro<input id="cDistrict" value="${v('district')}"></label>
+    <label class="cli-f">Número<input id="cNumber" value="${v('number')}"></label>
+    <label class="cli-f">Complemento<input id="cComplement" value="${v('complement')}" placeholder="Apto, bloco, referência…"></label>
+    <label class="cli-f">Observações<textarea id="cNotes" rows="2">${esc(notes)}</textarea></label>
+   </div>
+   <label class="cli-check"><input id="cMarketing" type="checkbox" ${mk?'checked':''}> O cliente autorizou receber promoções pelo WhatsApp da barbearia</label>
+   <div class="cli-foot"><span id="cliDelSlot"></span><button type="button" class="cmd-close-btn" id="cliCancel">${apIcon('x')}Fechar</button><button class="cmd-ok">${apIcon('check')}${c?'Salvar Cadastro':'Cadastrar'}</button></div>
+  </form>`;
+  if(del){del.className='cmd-del-btn';$('#cliDelSlot').appendChild(del)}
+  cliLoadCities(c?.state||'',c?.city||'');
+  $('#cliX').onclick=$('#cliCancel').onclick=()=>closeModal();
+  $('#cPhone').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
+  $('#cTel').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
+  $('#cCpf').oninput=e=>{e.target.value=cliMask('cpf',e.target.value)};
+  $('#cCep').oninput=e=>{e.target.value=cliMask('cep',e.target.value);if(cliDigits(e.target.value).length===8)cliLookupCep()};
+  $('#cState').onchange=e=>cliLoadCities(e.target.value,'');
+  setTimeout(()=>$('#cName')?.focus(),30);
+  const nf=$('#clientForm');
+  nf.onsubmit=function(e){e.preventDefault();
+   const cpf=cliDigits($('#cCpf').value);if(cpf&&cpf.length!==11)return toast('CPF incompleto. Confira os 11 números.');
+   const email=$('#cEmail').value.trim();if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast('E-mail inválido.');
+   const extra={tel:$('#cTel').value.trim(),cpf:cpf?cliMask('cpf',cpf):'',rg:$('#cRg').value.trim(),sex:$('#cSex').value,cep:$('#cCep').value.trim(),address:$('#cAddress').value.trim(),state:$('#cState').value,city:($('#cCity')?.value||'').trim(),district:$('#cDistrict').value.trim(),number:$('#cNumber').value.trim(),complement:$('#cComplement').value.trim()};
+   if(cpf){const n=normalizePhone($('#cPhone').value),dup=tenant().clients.find(x=>x.id!==c?.id&&normalizePhone(x.phone||'')!==n&&cliDigits(x.cpf)===cpf);if(dup)return toast(`Esse CPF já pertence a ${dup.name}.`)}
+   const n=normalizePhone($('#cPhone').value);
+   handler.call(this,e);
+   if($('#clientForm'))return;
+   const saved=(c&&tenant().clients.find(x=>x.id===c.id))||tenant().clients.find(x=>normalizePhone(x.phone||'')===n);
+   if(saved){Object.assign(saved,extra,{updatedAt:new Date().toISOString()});saveAccount()}};
+ }}
