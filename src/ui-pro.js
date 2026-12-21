@@ -473,7 +473,7 @@ function cmdShop(){
  const name=(b.displayName||'').trim()||t.name||'Minha barbearia',logo=b.enabled&&typeof brandLogoSrc==='function'?brandLogoSrc(b):'';
  return {name,logo,address:[t.address,t.city].filter(Boolean).join(' | '),phone:t.phone||'',email:t.email||state.account?.email||'',doc:t.cnpj||t.document||''};
 }
-function cmdCardReset(){$('#modal .modal-card')?.classList.remove('cmd-card','cmd-wide')}
+function cmdCardReset(){$('#modal .modal-card')?.classList.remove('cmd-card','cmd-wide','cmd-item-card','cli-card');const mc=$('#modalContent');if(mc)delete mc.dataset.orderId}
 if(typeof openModal==='function'&&!window._cmdOpenWrapped){const original=openModal;window._cmdOpenWrapped=true;openModal=function(){cmdCardReset();return original.apply(this,arguments)}}
 
 function cmdDecorateOrder(id,apptId){
@@ -541,7 +541,7 @@ function cmdDecorateCheckout(id){
  $$('[data-cmd-close]').forEach(x=>x.onclick=closeModal);
  $('#cmdAssoc').onclick=()=>$('#cmdAssocBox').classList.toggle('hidden');
  $('#cmdPrint').onclick=()=>cmdPrintOrder(o.id);
- $('#cmdAddService')?.addEventListener('click',()=>orderModal(o.id));$('#cmdAddProduct')?.addEventListener('click',()=>orderModal(o.id));
+ $('#cmdAddService')?.addEventListener('click',()=>cmdAddItemModal(o.id,'service'));$('#cmdAddProduct')?.addEventListener('click',()=>cmdAddItemModal(o.id,'product'));
  const troco=()=>{const rec=Number($('#cmdReceived').value||0),m1=$('#coMethod').value,m2=$('#coMethod2')?.value,split=$('#coUseSplit').checked;
   let cash=0;if(m1==='Dinheiro')cash+=Number($('#coAmount1').value||0);if(split&&m2==='Dinheiro')cash+=Number($('#coAmount2').value||0);
   const base=cash>0?cash:cmdParseBRL($('#clubAmountDue').textContent);$('#cmdChange').value=rec>0?fmtBRL(Math.max(0,rec-base)):'';$('#cmdChange').classList.toggle('short',rec>0&&rec<base)};
@@ -707,7 +707,7 @@ function cmdStaffCheckout(id){
  $('#cmdStaffInsert').onchange=sync;$('#cmdStaffMethod').onchange=sync;$('#cmdStaffAmount').oninput=sync;$('#cmdReceived').oninput=troco;sync();
  $('#cmdStaffCardSave').onclick=()=>{o.cardNumber=$('#cmdStaffCard').value.trim();saveAccount();toast(o.cardNumber?'Cartão salvo.':'Cartão removido.')};
  $('#cmdPrint').onclick=()=>cmdPrintOrder(o.id);
- $('#cmdAddService')?.addEventListener('click',()=>orderModal(o.id));$('#cmdAddProduct')?.addEventListener('click',()=>orderModal(o.id));
+ $('#cmdAddService')?.addEventListener('click',()=>cmdAddItemModal(o.id,'service'));$('#cmdAddProduct')?.addEventListener('click',()=>cmdAddItemModal(o.id,'product'));
  $('#cmdStaffDetails')?.addEventListener('click',()=>{closeModal();routeTo('comissoes')});
  $('#cmdStaffPayPro')?.addEventListener('click',()=>{closeModal();routeTo('folha')});
  $$('[data-staff-edit]').forEach(x=>x.onclick=()=>orderModal(o.id));
@@ -880,3 +880,100 @@ function apBootHide(){const d=$('#apBoot');if(!d||d.hidden)return;d.classList.ad
 (()=>{const d=$('#apBoot');if(!d||d.hidden)return;const p=d.querySelector('.apb-phrase');if(p&&!p.textContent.trim())p.textContent=AP_PHRASES[Math.floor(Math.random()*AP_PHRASES.length)];
  const started=Date.now(),vis=el=>el&&!el.classList.contains('hidden')&&el.offsetParent!==null,ready=()=>vis($('#appView'))||[...document.querySelectorAll('#authView,.auth-shell,#onboardingView,.onboarding')].some(vis);
  const tick=()=>{const el=Date.now()-started;if((ready()&&el>900)||el>8000)apBootHide();else setTimeout(tick,120)};tick()})();
+
+/* ===== Nova Comanda simples (abre primeiro, itens depois) ===== */
+function cmdTimeOptions(sel){const out=[];for(let h=6;h<=23;h++)for(let m=0;m<60;m+=15){const v=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;out.push(`<option ${v===sel?'selected':''}>${v}</option>`)}return out.join('')}
+function cmdNowSlot(){const d=new Date(),m=Math.floor(d.getMinutes()/15)*15;return `${String(d.getHours()).padStart(2,'0')}:${String(m).padStart(2,'0')}`}
+function cmdNewOrderSimple(kind){
+ const t=tenant();if(!canOpenOrder())return toast('Seu perfil não tem permissão para lançar comandas.');
+ const pros=isBarber()?t.professionals.filter(p=>p.id===actor().professionalId&&p.active!==false):t.professionals.filter(p=>p.active!==false);
+ if(!pros.length)return toast('Cadastre ou ative um profissional antes de abrir comandas.');
+ const staff=kind==='staff',slot=cmdNowSlot();
+ openModal(`<div class="cmd-head">${apIcon('barcode')}<b>Nova Comanda</b><button type="button" class="cmd-x" data-cmd-close aria-label="Fechar">${apIcon('x')}</button></div>
+ <form id="cmdNewForm" class="cmd-new" autocomplete="off">
+  <label class="cmd-f">Tipo:<select id="cmdType"><option value="client" ${staff?'':'selected'}>Cliente (Atendimento/Venda)</option><option value="staff" ${staff?'selected':''}>Consumo de Profissional</option></select></label>
+  <div class="cmd-f ${staff?'cmd-hide':''}" id="cmdClientBox"><span>Cliente:</span>
+   <div class="cmd-client-pick"><div class="cmd-combo"><input id="cmdClientQ" placeholder="Sem Cadastro — digite nome ou celular"><input type="hidden" id="cmdClientId"><div class="cmd-combo-list" id="cmdClientList" hidden></div></div><button type="button" class="cmd-new-btn" id="cmdNewClient">${apIcon('plus')}Novo</button></div>
+   <div class="cmd-newcli cmd-hide" id="cmdNewCliBox"><label>Nome<input id="cmdNewCliName" placeholder="Nome completo"></label><label>Celular<input id="cmdNewCliPhone" inputmode="tel" placeholder="(85) 99999-9999"></label><button type="button" class="cmd-link" id="cmdNewCliCancel">Cancelar</button></div>
+  </div>
+  <label class="cmd-f">${staff?'Profissional (quem consumiu):':'Profissional:'}<select id="cmdPro" ${isBarber()?'disabled':''}>${pros.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
+  <div class="cmd-row2"><label class="cmd-f">Data da Comanda<input id="cmdDate" type="date" value="${todayISO()}"></label><label class="cmd-f">Hora*<select id="cmdTime">${cmdTimeOptions(slot)}</select></label></div>
+  <label class="cmd-f">Observação<textarea id="cmdNotes" rows="3"></textarea></label>
+  <label class="cmd-f">Nº Cartão<input id="cmdCardNew" placeholder="Número do Cartão de Controle do seu Estabelecimento"></label>
+  <div class="cmd-new-foot"><button type="submit" class="cmd-open">Abrir Comanda</button><button type="button" class="cmd-reset" id="cmdNewReset">Limpar</button></div>
+ </form>`);
+ $('#modal .modal-card').classList.add('cmd-card');
+ $$('[data-cmd-close]').forEach(x=>x.onclick=closeModal);
+ $('#cmdType').onchange=e=>cmdNewOrderSimple(e.target.value);
+ $('#cmdNewReset').onclick=()=>cmdNewOrderSimple($('#cmdType').value);
+ const q=$('#cmdClientQ'),list=$('#cmdClientList'),hid=$('#cmdClientId');
+ const pick=c=>{hid.value=c?c.id:'';q.value=c?`${c.name}${c.phone?' · '+c.phone:''}`:'';list.hidden=true};
+ const search=()=>{const s=q.value.trim().toLowerCase(),d=s.replace(/\D/g,'');hid.value='';if(!s){list.hidden=true;return}
+  const found=t.clients.filter(c=>String(c.name||'').toLowerCase().includes(s)||(d.length>=3&&String(c.phoneNormalized||c.phone||'').replace(/\D/g,'').includes(d))).slice(0,8);
+  list.innerHTML=found.length?found.map(c=>`<button type="button" data-cid="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.phone||'')}</span></button>`).join(''):`<div class="cmd-combo-empty">Nenhum cliente encontrado. Use <b>+ Novo</b>.</div>`;list.hidden=false;
+  list.querySelectorAll('[data-cid]').forEach(b=>b.onmousedown=ev=>{ev.preventDefault();pick(t.clients.find(c=>c.id===b.dataset.cid))})};
+ let tm;q.oninput=()=>{clearTimeout(tm);tm=setTimeout(search,120)};q.onblur=()=>setTimeout(()=>{list.hidden=true},150);
+ q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();list.querySelector('[data-cid]')?.dispatchEvent(new MouseEvent('mousedown'))}};
+ $('#cmdNewClient').onclick=()=>{pick(null);$('#cmdNewCliBox').classList.remove('cmd-hide');$('#cmdNewCliName').focus()};
+ $('#cmdNewCliCancel').onclick=()=>{$('#cmdNewCliBox').classList.add('cmd-hide');$('#cmdNewCliName').value='';$('#cmdNewCliPhone').value=''};
+ $('#cmdNewCliPhone').oninput=e=>{e.target.value=cliMask('phone',e.target.value)};
+ setTimeout(()=>(staff?$('#cmdPro'):q)?.focus(),40);
+ $('#cmdNewForm').onsubmit=async e=>{e.preventDefault();
+  const type=$('#cmdType').value,proId=isBarber()?actor().professionalId:$('#cmdPro').value,pro=t.professionals.find(p=>p.id===proId);
+  let clientId='',clientName='',clientPhone='';
+  if(type==='client'){
+   const nn=$('#cmdNewCliName').value.trim(),np=$('#cmdNewCliPhone').value.trim(),newOpen=!$('#cmdNewCliBox').classList.contains('cmd-hide');
+   if(newOpen&&(nn||np)){if(!nn)return toast('Informe o nome do novo cliente.');if(normalizePhone(np).length<10)return toast('Informe o celular do novo cliente com DDD.');const crm=upsertCRMClient(nn,np,{source:'Comanda'});if(!crm)return toast('Não foi possível cadastrar o cliente.');clientId=crm.id}
+   else clientId=hid.value;
+  }else clientName=`Consumo · ${pro?.name||'Profissional'}`;
+  const now=new Date().toISOString();
+  const o={id:uid(),number:nextOrderNumber(),clientId,clientName,clientPhone,professionalId:proId,date:$('#cmdDate').value||todayISO(),time:$('#cmdTime').value,notes:$('#cmdNotes').value.trim(),cardNumber:$('#cmdCardNew').value.trim(),items:[],status:'open',appointmentId:'',orderType:type==='staff'?'staff':'client',createdAt:now,createdBy:actor().name,createdByRole:actorRole(),updatedBy:actor().name,updatedAt:now};
+  t.orders.push(o);
+  const btn=$('#cmdNewForm .cmd-open');if(btn){btn.disabled=true;btn.textContent='Abrindo...'}
+  try{if(CLOUD_MODE)await syncAccountNow();else saveAccount()}catch(err){console.error('Abrir comanda:',err)}
+  toast(`Comanda #${cmdPad(o.number)} aberta. Agora adicione os serviços e produtos.`);
+  if(state.route==='comandas'&&typeof renderOrders==='function')renderOrders();
+  closeOrderModal(o.id)};
+}
+function cmdAddItemModal(orderId,kind){
+ const t=tenant(),o=(t.orders||[]).find(x=>x.id===orderId);if(!o||!isOrderOpen(o))return toast('Comanda não está aberta.');
+ if(typeof canEditOrder==='function'&&!canEditOrder(o))return toast('Sem permissão para alterar esta comanda.');
+ const prod=kind==='product',pro=t.professionals.find(p=>p.id===o.professionalId),staff=o.orderType==='staff';
+ const opts=prod?t.products.filter(p=>p.active!==false):t.services.filter(s=>s.active!==false);
+ if(!opts.length)return toast(prod?'Nenhum produto ativo cadastrado.':'Nenhum serviço ativo cadastrado.');
+ const rate=prod?Number(pro?.productCommission||0):Number(pro?.serviceCommission||0);
+ openModal(`<form id="cmdItemForm" class="cmd-item-form"><h3>Inserir Novo ${prod?'Produto':'Serviço'}</h3>
+  <label class="cmd-f full">${prod?'Produto':'Serviço'}*<select id="ciItem">${opts.map(x=>`<option value="${x.id}" data-price="${Number(x.price||0)}" data-stock="${prod?Number(x.stock||0):''}">${esc(x.name)}${prod?` · estoque ${Number(x.stock||0)}`:''}</option>`).join('')}</select></label>
+  <label class="cmd-f">Valor Unitário<input id="ciUnit" type="number" min="0" step="0.01" inputmode="decimal"></label>
+  <label class="cmd-f">Valor Total<input id="ciTotal" readonly tabindex="-1"></label>
+  <label class="cmd-f">Quantidade<input id="ciQty" type="number" min="1" step="1" value="1"></label>
+  <label class="cmd-f">Comissão<input value="${staff?'0':rate}% ${staff?'(consumo)':''}" readonly tabindex="-1"></label>
+  <label class="cmd-f full">Profissional<input value="${esc(pro?.name||'-')}" readonly tabindex="-1"></label>
+  ${prod?`<label class="cmd-chk2 full"><input type="checkbox" id="ciUse" ${staff?'checked':''}> Para uso <small>Produto marcado como uso não será cobrado na comanda (só baixa o estoque).</small></label>`:''}
+  <label class="cmd-chk2 full"><input type="checkbox" id="ciCourtesy"> Cortesia <small>Item sem cobrança.</small></label>
+  <div class="cmd-item-foot full"><button type="submit" class="cmd-open">Salvar</button><button type="button" class="cmd-back" id="ciBack">Voltar</button></div>
+ </form>`);
+ $('#modal .modal-card').classList.add('cmd-card','cmd-item-card');
+ const sel=$('#ciItem'),unit=$('#ciUnit'),qty=$('#ciQty'),tot=$('#ciTotal');
+ const free=()=>($('#ciUse')?.checked)||$('#ciCourtesy').checked;
+ const calc=()=>{const v=free()?0:Number(unit.value||0)*Math.max(1,Number(qty.value||1));tot.value=fmtBRL(v);unit.disabled=free()};
+ const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);calc()};
+ sel.onchange=fill;unit.oninput=calc;qty.oninput=calc;$('#ciCourtesy').onchange=calc;if($('#ciUse'))$('#ciUse').onchange=calc;fill();
+ const back=()=>closeOrderModal(o.id);$('#ciBack').onclick=back;
+ $('#cmdItemForm').onsubmit=e=>{e.preventDefault();
+  const x=opts.find(z=>z.id===sel.value);if(!x)return;const q=Math.max(1,Math.floor(Number(qty.value||1))),useIt=!!$('#ciUse')?.checked,court=$('#ciCourtesy').checked,price=Math.max(0,Number(unit.value||0));
+  if(prod){const inOrder=(o.items||[]).filter(i=>i.productId===x.id).reduce((n,i)=>n+Number(i.qty||0),0);if(inOrder+q>Number(x.stock||0))return toast(`Estoque insuficiente de ${x.name}. Disponível: ${Number(x.stock||0)}.`)}
+  const item={id:uid(),type:prod?'product':'service',name:x.name,qty:q,unitPrice:(useIt||court)?0:price,listPrice:Number(x.price||0),forUse:useIt,courtesy:court,professionalId:o.professionalId,addedBy:actor().name,addedAt:new Date().toISOString()};
+  if(prod)item.productId=x.id;else item.serviceId=x.id;
+  (o.items=o.items||[]).push(item);o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;saveAccount();
+  toast('Item da comanda adicionado com sucesso.');back()};
+}
+if(!window._cmdSimpleWrapped){window._cmdSimpleWrapped=true;
+ const origOrder=orderModal;
+ const origClose=closeOrderModal;
+ closeOrderModal=function(id){const r=origClose.apply(this,arguments);const mc=$('#modalContent');if(mc&&($('#closeOrderForm')||$('#cmdStaffForm')))mc.dataset.orderId=id;return r};
+ orderModal=function(id,apptId){if(!id&&!apptId)return cmdNewOrderSimple('client');return origOrder.apply(this,arguments)};
+ document.addEventListener('submit',e=>{const f=e.target;if(!f||!['closeOrderForm','cmdStaffForm'].includes(f.id))return;
+  const oid=$('#modalContent')?.dataset.orderId,o=oid&&(tenant().orders||[]).find(x=>x.id===oid);
+  if(o&&!(o.items||[]).length){e.preventDefault();e.stopImmediatePropagation();toast('Adicione pelo menos um serviço ou produto antes de finalizar.')}},true);
+}
