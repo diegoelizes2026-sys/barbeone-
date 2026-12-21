@@ -949,11 +949,11 @@ function cmdAddItemModal(orderId,kind){
  if(!opts.length)return toast(prod?'Nenhum produto ativo cadastrado.':'Nenhum serviço ativo cadastrado.');
  const rate=prod?Number(pro?.productCommission||0):Number(pro?.serviceCommission||0);
  openModal(`<form id="cmdItemForm" class="cmd-item-form"><h3>Inserir Novo ${prod?'Produto':'Serviço'}</h3>
-  <label class="cmd-f full">${prod?'Produto':'Serviço'}*<select id="ciItem">${opts.map(x=>`<option value="${x.id}" data-price="${Number(prod&&staff&&x.staffPrice!==''&&x.staffPrice!=null?x.staffPrice:x.price||0)}" data-use="${prod&&x.useOnly?1:0}" data-stock="${prod?Number(x.stock||0):''}">${esc(x.name)}${prod?` · estoque ${Number(x.stock||0)}${x.useOnly?' · uso':''}`:''}</option>`).join('')}</select></label>
+  <label class="cmd-f full">${prod?'Produto':'Serviço'}*<select id="ciItem">${opts.map(x=>`<option value="${x.id}" data-price="${Number(prod?(staff&&x.staffPrice!==''&&x.staffPrice!=null?x.staffPrice:x.price||0):(typeof svcPriceFor==='function'?svcPriceFor(x.id,o.professionalId,o.date||todayISO()):x.price||0))}" data-rate="${prod?(x.commission!==''&&x.commission!=null?Number(x.commission):rate):(typeof svcRateFor==='function'?svcRateFor(x.id,o.professionalId,rate):rate)}" data-use="${prod&&x.useOnly?1:0}" data-stock="${prod?Number(x.stock||0):''}">${esc(x.name)}${prod?` · estoque ${Number(x.stock||0)}${x.useOnly?' · uso':''}`:''}</option>`).join('')}</select></label>
   <label class="cmd-f">Valor Unitário<input id="ciUnit" type="number" min="0" step="0.01" inputmode="decimal"></label>
   <label class="cmd-f">Valor Total<input id="ciTotal" readonly tabindex="-1"></label>
   <label class="cmd-f">Quantidade<input id="ciQty" type="number" min="1" step="1" value="1"></label>
-  <label class="cmd-f">Comissão<input value="${staff?'0':rate}% ${staff?'(consumo)':''}" readonly tabindex="-1"></label>
+  <label class="cmd-f">Comissão<input id="ciRate" value="${staff?'0':rate}% ${staff?'(consumo)':''}" readonly tabindex="-1"></label>
   <label class="cmd-f full">Profissional<input value="${esc(pro?.name||'-')}" readonly tabindex="-1"></label>
   ${prod?`<label class="cmd-chk2 full"><input type="checkbox" id="ciUse" ${staff?'checked':''}> Para uso <small>Produto marcado como uso não será cobrado na comanda (só baixa o estoque).</small></label>`:''}
   <label class="cmd-chk2 full"><input type="checkbox" id="ciCourtesy"> Cortesia <small>Item sem cobrança.</small></label>
@@ -963,7 +963,7 @@ function cmdAddItemModal(orderId,kind){
  const sel=$('#ciItem'),unit=$('#ciUnit'),qty=$('#ciQty'),tot=$('#ciTotal');
  const free=()=>($('#ciUse')?.checked)||$('#ciCourtesy').checked;
  const calc=()=>{const v=free()?0:Number(unit.value||0)*Math.max(1,Number(qty.value||1));tot.value=fmtBRL(v);unit.disabled=free()};
- const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);if($('#ciUse')&&sel.selectedOptions[0]?.dataset.use==='1')$('#ciUse').checked=true;calc()};
+ const fill=()=>{unit.value=Number(sel.selectedOptions[0]?.dataset.price||0).toFixed(2);if(!staff&&$('#ciRate'))$('#ciRate').value=(sel.selectedOptions[0]?.dataset.rate??rate)+'%';if($('#ciUse')&&sel.selectedOptions[0]?.dataset.use==='1')$('#ciUse').checked=true;calc()};
  sel.onchange=fill;unit.oninput=calc;qty.oninput=calc;$('#ciCourtesy').onchange=calc;if($('#ciUse'))$('#ciUse').onchange=calc;fill();
  const back=()=>closeOrderModal(o.id);$('#ciBack').onclick=back;
  $('#cmdItemForm').onsubmit=e=>{e.preventDefault();
@@ -971,7 +971,7 @@ function cmdAddItemModal(orderId,kind){
   if(prod){const inOrder=(o.items||[]).filter(i=>i.productId===x.id).reduce((n,i)=>n+Number(i.qty||0),0);if(inOrder+q>Number(x.stock||0))return toast(`Estoque insuficiente de ${x.name}. Disponível: ${Number(x.stock||0)}.`)}
   const item={id:uid(),type:prod?'product':'service',name:x.name,qty:q,unitPrice:(useIt||court)?0:price,listPrice:Number(x.price||0),forUse:useIt,courtesy:court,professionalId:o.professionalId,addedBy:actor().name,addedAt:new Date().toISOString()};
   if(prod)item.productId=x.id;else item.serviceId=x.id;
-  (o.items=o.items||[]).push(item);o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;saveAccount();
+  (o.items=o.items||[]).push(item);if(!prod&&typeof svcAddUseProducts==='function')svcAddUseProducts(o,x.id,q);o.updatedAt=new Date().toISOString();o.updatedBy=actor().name;saveAccount();
   toast('Item da comanda adicionado com sucesso.');back()};
 }
 if(!window._cmdSimpleWrapped){window._cmdSimpleWrapped=true;
@@ -1245,7 +1245,7 @@ function agdNewModal(preset={},tab='agendar'){
  // serviços
  const readRows=()=>{st.rows=$$('#agdSvcs .agd-svc').map(r=>({s:r.querySelector('.agd-s').value,d:r.querySelector('.agd-d').value}))};
  const drawRows=()=>{$('#agdSvcs').innerHTML=st.rows.map((r,i)=>agdSvcRow(i,r.s,r.d)).join('');
-  $$('#agdSvcs .agd-svc').forEach((el,i)=>{el.querySelector('.agd-s').onchange=e=>{el.querySelector('.agd-d').value=e.target.value?String(serviceDuration(e.target.value)):''};el.querySelector('.agd-del')?.addEventListener('click',()=>{readRows();st.rows.splice(i,1);drawRows()})})};
+  $$('#agdSvcs .agd-svc').forEach((el,i)=>{el.querySelector('.agd-s').onchange=e=>{el.querySelector('.agd-d').value=e.target.value?String(typeof svcDurFor==='function'?svcDurFor(e.target.value,$('#agdPro')?.value):serviceDuration(e.target.value)):''};el.querySelector('.agd-del')?.addEventListener('click',()=>{readRows();st.rows.splice(i,1);drawRows()})})};
  drawRows();
  $('#agdPro').addEventListener('change',()=>{readRows();drawRows()});
  $('#agdAddSvc').onclick=()=>{readRows();st.rows.push({s:'',d:''});drawRows();$$('#agdSvcs .agd-s').pop()?.focus()};
@@ -1723,4 +1723,158 @@ if(!window._stkWrapped){window._stkWrapped=true;
   const gross=items.reduce((n,i)=>n+orderItemTotal(i),0),f=gross>0?d.productGross/gross:0;
   const pc=items.reduce((n,i)=>{const pr=t.products.find(x=>x.id===i.productId),rate=pr&&pr.commission!==''&&pr.commission!=null?Number(pr.commission):d.productRate;return n+orderItemTotal(i)*f*rate/100},0);
   return {...d,productCommission:pc,totalCommission:d.totalCommission-d.productCommission+pc}};
+}
+
+// ===== Cadastro de Serviço (abas: Serviço, Associar Profissional, Desconto, Produtos, Programar Alteração) =====
+const SVC_DAYS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function svcHas(v){return v!==''&&v!=null}
+function svcLinkOf(s,proId){return (s?.proLinks||[]).find(l=>l.proId===proId)}
+function svcDiscountFor(s,date){const d=date||todayISO(),dow=new Date(d+'T12:00:00').getDay();return (s?.discounts||[]).filter(x=>(!x.start||d>=x.start)&&(!x.end||d<=x.end)&&(!(x.days||[]).length||x.days.includes(dow))).reduce((m,x)=>Math.max(m,Number(x.percent||0)),0)}
+function svcPriceFor(sid,proId,date){const s=tenant().services.find(x=>x.id===sid);if(!s)return 0;const l=svcLinkOf(s,proId),base=svcHas(l?.price)?Number(l.price):Number(s.price||0),dc=Math.min(100,svcDiscountFor(s,date));return Math.round(base*(1-dc/100)*100)/100}
+function svcDurFor(sid,proId){const s=tenant().services.find(x=>x.id===sid),l=svcLinkOf(s,proId);return svcHas(l?.duration)?Number(l.duration):serviceDuration(sid)}
+function svcRateFor(sid,proId,fallback){const s=tenant().services.find(x=>x.id===sid),l=svcLinkOf(s,proId);return svcHas(l?.commission)?Number(l.commission):svcHas(s?.commission)?Number(s.commission):Number(fallback||0)}
+function svcApplyScheduled(){const t=tenant(),today=todayISO();let changed=false;(t.services||[]).forEach(s=>{const due=(s.scheduledChanges||[]).filter(c=>c.date<=today).sort((a,b)=>a.date.localeCompare(b.date));if(!due.length)return;due.forEach(c=>{if(svcHas(c.price))s.price=Number(c.price);if(svcHas(c.duration))s.duration=Number(c.duration);(s.changeLog=s.changeLog||[]).push({...c,appliedAt:new Date().toISOString()})});s.scheduledChanges=(s.scheduledChanges||[]).filter(c=>c.date>today);changed=true});if(changed)saveAccount();return changed}
+function svcAddUseProducts(o,sid,n){const t=tenant(),s=t.services.find(x=>x.id===sid);let miss=[];(s?.products||[]).forEach(l=>{const p=t.products.find(x=>x.id===l.productId);if(!p||p.active===false)return;const q=Math.max(1,Math.round(Number(l.qty||1)*Math.max(1,n||1)));const inOrder=(o.items||[]).filter(i=>i.productId===p.id).reduce((m,i)=>m+Number(i.qty||0),0);if(inOrder+q>Number(p.stock||0)){miss.push(p.name);return}
+ (o.items=o.items||[]).push({id:uid(),type:'product',productId:p.id,name:p.name,qty:q,unitPrice:0,listPrice:Number(p.price||0),forUse:true,courtesy:false,professionalId:o.professionalId,addedBy:actor().name,addedAt:new Date().toISOString(),fromServiceId:sid})});
+ if(miss.length)toast(`Estoque insuficiente para uso: ${miss.join(', ')}. Produto não lançado na comanda.`)}
+function svcDurSel(id,sel,blank){const list=[5,10,15,20,25,30,35,40,45,50,55,60,70,75,80,90,100,105,120,135,150,165,180,210,240];if(svcHas(sel)&&!list.includes(Number(sel)))list.push(Number(sel)),list.sort((a,b)=>a-b);return `<span class="agd-ig">${apIcon('clock')}<select id="${id}">${blank?`<option value="">${blank}</option>`:''}${list.map(m=>`<option value="${m}" ${svcHas(sel)&&Number(sel)===m?'selected':''}>${m<60?m+' min':Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):'')}</option>`).join('')}</select></span>`}
+
+function svcModalAB(id,startTab){
+ const t=tenant();if(!['owner','manager'].includes(actorRole()))return toast('Sem permissão para gerenciar serviços.');
+ svcApplyScheduled();
+ const sv=id?t.services.find(x=>x.id===id):null,sid=sv?.id||uid();
+ const pros=t.professionals.filter(p=>p.active!==false);
+ const doesNow=p=>sv?(typeof proDoesService==='function'?proDoesService(p,sv.id):true):!(Array.isArray(p.serviceIds)&&p.serviceIds.length);
+ const initial=new Set(pros.filter(doesNow).map(p=>p.id));
+ const d={links:pros.filter(p=>initial.has(p.id)).map(p=>({proId:p.id,commission:'',duration:'',price:'',...(svcLinkOf(sv,p.id)||{})})),
+  discounts:JSON.parse(JSON.stringify(sv?.discounts||[])),products:JSON.parse(JSON.stringify(sv?.products||[])),sched:JSON.parse(JSON.stringify(sv?.scheduledChanges||[])),photo:sv?.photo||''};
+ let editLink='';
+ const tabs=[['servico','Serviço'],['profs','Associar Profissional'],['desconto','Desconto'],['produtos','Produtos'],['programar','Programar Alteração']];
+ const cats=t.serviceCategories||[],prods=t.products.filter(p=>p.active!==false);
+ const saveBtn=`<div class="pro-save"><button type="button" class="pro-savebtn" data-svc-save>${sv?'Salvar':'Cadastrar'}</button></div>`;
+ const help=x=>`<i title="${esc(x)}">${apIcon('help')}</i>`;
+ openModal(`<div class="pro svc"><div class="cmd-head pro-head">${apIcon(sv?'pen':'scissors')}<b>${sv?'Editar Serviço':'Novo Cadastro'}</b><button type="button" class="cmd-x" aria-label="Fechar">${apIcon('x')}</button></div>
+ <div class="pro-tabs">${tabs.map(([k,l])=>`<button type="button" data-svc-tab="${k}">${l}</button>`).join('')}</div>
+ <form id="svcFormAB" class="pro-body" autocomplete="off">
+ <section data-svc-pane="servico"><fieldset class="svc-box"><legend>Dados Serviço</legend>
+  <div class="pro-g2">
+   <label class="svc-full"><b>Descrição*</b><input id="svName" required maxlength="100" value="${esc(sv?.name||'')}" placeholder="Descrição"></label>
+   <label><b>Tempo*</b>${svcDurSel('svDur',sv?.duration||30)}</label>
+   <label><b>Valor*</b><input id="svPrice" type="number" min="0" step="0.01" inputmode="decimal" value="${sv?Number(sv.price||0).toFixed(2):''}" placeholder="0,00"></label>
+   <label><b>Tipo de Preço ${help('“A partir de” mostra o valor como mínimo; o valor final é ajustado na comanda.')}</b><select id="svPType"><option value="igual">Igual a</option><option value="apartir" ${sv?.priceType==='apartir'?'selected':''}>A partir de</option></select></label>
+   <label><b>Comissão % ${help('Deixe em branco para usar a comissão de serviço cadastrada em cada profissional.')}</b><input id="svComm" type="number" min="0" max="100" step="0.01" value="${svcHas(sv?.commission)?sv.commission:''}" placeholder="Comissão do profissional"></label>
+   <label><b>Tempo de Retorno (Dias) ${help('Em quantos dias o cliente costuma voltar para este serviço.')}</b><input id="svReturn" type="number" min="0" step="1" value="${svcHas(sv?.returnDays)?sv.returnDays:''}" placeholder="Tempo de Retorno (Dias)"></label>
+   <label><b>Disponível para Agendamento? ${help('Se Não, o serviço não aparece no agendamento online.')}</b><select id="svOnline"><option value="1">Sim</option><option value="0" ${sv?.onlineBooking===false?'selected':''}>Não</option></select></label>
+   <label><b>Categoria</b><select id="svCat"><option value="">Sem categoria</option>${cats.map(c=>`<option value="${c.id}" ${sv?.categoryId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+   <label><b>Simultâneos ${help('Quantos clientes o profissional pode atender ao mesmo tempo neste serviço.')}</b><input id="svSim" type="number" min="1" max="20" step="1" value="${Number(sv?.simultaneous||1)}"></label>
+   <label><b>Situação</b><select id="svActive"><option value="1">Ativo</option><option value="0" ${sv?.active===false?'selected':''}>Inativo</option></select></label>
+   <label><b>Imagem</b><span class="pro-file"><span id="svPhotoName">${d.photo?'Imagem cadastrada':'Selecionar arquivo ...'}</span><button type="button" id="svPhotoBtn">Procurar</button><input type="file" id="svPhoto" accept="image/png,image/jpeg" hidden></span><small class="muted">PNG ou JPG · máx. 1Mb ${d.photo?'· <a href="#" id="svPhotoDel">remover</a>':''}</small></label>
+   <label class="pro-chk svc-chk"><input type="checkbox" id="svShow" ${sv?.showPrice===false?'':'checked'}> Mostrar valor na apresentação</label>
+  </div><img class="pro-photo" id="svPhotoPrev" ${d.photo?`src="${esc(d.photo)}"`:'hidden'} alt="">
+  ${saveBtn}</fieldset>
+  ${sv?'<button type="button" class="svc-del" id="svDelete">'+apIcon('trash')+' Excluir serviço</button>':''}
+ </section>
+ <section data-svc-pane="profs">${saveBtn}
+  <p class="pro-note">Só os profissionais associados fazem este serviço na agenda e no agendamento online. Use o lápis para definir comissão, tempo e valor diferentes para cada profissional.</p>
+  <div class="svc-add"><label><b>Profissionais</b><select id="svProSel"></select></label><button type="button" class="svc-assoc" id="svProAdd">${apIcon('plus')} Associar</button></div>
+  <div id="svProTable"></div>
+ </section>
+ <section data-svc-pane="desconto">${saveBtn}
+  <p class="pro-note">Desconto automático: ao lançar este serviço na comanda, o valor já vem com o desconto quando a data da comanda estiver dentro do período e dos dias marcados.</p>
+  <div class="pro-g2"><label><b>Desconto (%)*</b><input id="svDcPct" type="number" min="1" max="100" step="0.01" placeholder="Ex: 10"></label><span></span>
+   <label><b>Data Inicial</b><span class="agd-ig">${apIcon('calendar')}<input id="svDcStart" type="date"></span></label><label><b>Data Final</b><span class="agd-ig">${apIcon('calendar')}<input id="svDcEnd" type="date"></span></label></div>
+  <b>Dias da Semana <small class="muted">(nenhum marcado = todos os dias)</small></b>
+  <div class="pro-days">${SVC_DAYS.map((x,i)=>`<label><input type="checkbox" data-svc-dcday="${i}"> ${x}</label>`).join('')}</div>
+  <div class="svc-add"><span></span><button type="button" class="svc-assoc" id="svDcAdd">${apIcon('plus')} Adicionar</button></div>
+  <div id="svDcTable"></div>
+ </section>
+ <section data-svc-pane="produtos">${saveBtn}
+  <div class="svc-add svc-add3"><label><b>Produto</b><select id="svPrdSel">${prods.length?prods.map(p=>`<option value="${p.id}">${esc(p.name)}${p.useOnly?' · uso':''}</option>`).join(''):'<option value="">Nenhum produto cadastrado</option>'}</select></label><label><b>Quantidade</b><input id="svPrdQty" type="number" min="0.01" step="0.01" value="1"></label><button type="button" class="svc-assoc" id="svPrdAdd">${apIcon('plus')} Associar</button></div>
+  <p class="svc-warn"><b>Atenção:</b> Os produtos associados a esse serviço serão adicionados automaticamente na comanda como "Para Uso", e não serão cobrados do cliente.</p>
+  <div id="svPrdTable"></div>
+ </section>
+ <section data-svc-pane="programar">${saveBtn}
+  <p class="pro-note">Programe uma mudança de valor ou tempo para uma data futura. No dia marcado o serviço é atualizado sozinho.</p>
+  <div class="pro-g2"><label><b>Data da Alteração*</b><span class="agd-ig">${apIcon('calendar')}<input id="svScDate" type="date" min="${addDaysISO(todayISO(),1)}"></span></label>
+   <label><b>Novo Valor</b><input id="svScPrice" type="number" min="0" step="0.01" placeholder="Manter valor atual"></label>
+   <label><b>Novo Tempo</b>${svcDurSel('svScDur','','Manter tempo atual')}</label><span></span></div>
+  <div class="svc-add"><span></span><button type="button" class="svc-assoc" id="svScAdd">${apIcon('plus')} Programar</button></div>
+  <div id="svScTable"></div>
+ </section>
+ </form></div>`);
+ $('#modal .modal-card')?.classList.add('cmd-card','pro-card','svc-card');
+ $('.svc .pro-head .cmd-x').onclick=closeModal;
+ const setTab=k=>{$$('[data-svc-tab]').forEach(b=>b.classList.toggle('on',b.dataset.svcTab===k));$$('[data-svc-pane]').forEach(s=>s.hidden=s.dataset.svcPane!==k)};
+ $$('[data-svc-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.svcTab));setTab(startTab||'servico');
+ const curName=()=>$('#svName').value.trim()||'(novo serviço)',proName=pid=>{const p=t.professionals.find(x=>x.id===pid);return p?.nickname||p?.name||'Profissional'};
+ const empty=(msg)=>`<div class="svc-empty">${msg}</div>`;
+ // profissionais
+ const drawPros=()=>{const linked=new Set(d.links.map(l=>l.proId)),free=pros.filter(p=>!linked.has(p.id));
+  $('#svProSel').innerHTML=free.length?free.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join(''):'<option value="">Todos já associados</option>';
+  const basePrice=Number($('#svPrice').value||0),baseDur=Number($('#svDur').value||30),baseComm=$('#svComm').value;
+  $('#svProTable').innerHTML=d.links.length?`<table class="svc-table"><thead><tr><th>Serviço</th><th>Profissional</th><th>Comissão(%)</th><th>Tempo do Serviço</th><th>Valor do Serviço</th><th></th></tr></thead><tbody>${d.links.map(l=>{const p=t.professionals.find(x=>x.id===l.proId),defC=svcHas(baseComm)?Number(baseComm):Number(p?.serviceCommission||0);
+   if(editLink===l.proId)return `<tr class="svc-editing" data-link="${l.proId}"><td>${esc(curName())}</td><td>${esc(proName(l.proId))}</td><td><input class="svc-in" data-f="commission" type="number" min="0" max="100" step="0.01" value="${esc(l.commission)}" placeholder="${defC}"></td><td><input class="svc-in" data-f="duration" type="number" min="5" step="5" value="${esc(l.duration)}" placeholder="${baseDur}"></td><td><input class="svc-in" data-f="price" type="number" min="0" step="0.01" value="${esc(l.price)}" placeholder="${basePrice.toFixed(2)}"></td><td class="svc-acts"><button type="button" class="svc-ok" data-link-ok="${l.proId}" title="Confirmar">${apIcon('check')}</button></td></tr>`;
+   return `<tr><td>${esc(curName())}</td><td>${esc(proName(l.proId))}</td><td>${svcHas(l.commission)?Number(l.commission):`<span class="muted">${defC}</span>`}</td><td>${svcHas(l.duration)?Number(l.duration):`<span class="muted">${baseDur}</span>`} min</td><td>${svcHas(l.price)?fmtBRL(l.price):`<span class="muted">${fmtBRL(basePrice)}</span>`}</td><td class="svc-acts"><button type="button" class="svc-ed" data-link-ed="${l.proId}" title="Editar">${apIcon('pen')}</button><button type="button" class="svc-rm" data-link-rm="${l.proId}" title="Remover">${apIcon('trash')}</button></td></tr>`}).join('')}</tbody></table>`:empty('Nenhum profissional associado. Sem profissional, o serviço não aparece na agenda.');
+  $$('[data-link-ed]').forEach(b=>b.onclick=()=>{editLink=b.dataset.linkEd;drawPros()});
+  $$('[data-link-rm]').forEach(b=>b.onclick=()=>{d.links=d.links.filter(l=>l.proId!==b.dataset.linkRm);if(editLink===b.dataset.linkRm)editLink='';drawPros()});
+  $$('[data-link-ok]').forEach(b=>b.onclick=()=>{const row=b.closest('tr'),l=d.links.find(x=>x.proId===b.dataset.linkOk);row.querySelectorAll('.svc-in').forEach(i=>{l[i.dataset.f]=i.value===''?'':Number(i.value)});editLink='';drawPros()})};
+ $('#svProAdd').onclick=()=>{const v=$('#svProSel').value;if(!v)return toast('Todos os profissionais já estão associados.');d.links.push({proId:v,commission:'',duration:'',price:''});drawPros()};
+ // descontos
+ const drawDc=()=>{$('#svDcTable').innerHTML=d.discounts.length?`<table class="svc-table"><thead><tr><th>Desconto</th><th>Dias</th><th>Período</th><th></th></tr></thead><tbody>${d.discounts.map((x,i)=>`<tr><td><b>${Number(x.percent)}%</b></td><td>${(x.days||[]).length?x.days.map(n=>SVC_DAYS[n]).join(', '):'Todos'}</td><td>${x.start?fmtDate(x.start):'—'} a ${x.end?fmtDate(x.end):'—'}</td><td class="svc-acts"><button type="button" class="svc-rm" data-dc-rm="${i}" title="Remover">${apIcon('trash')}</button></td></tr>`).join('')}</tbody></table>`:empty('Nenhum desconto cadastrado.');
+  $$('[data-dc-rm]').forEach(b=>b.onclick=()=>{d.discounts.splice(Number(b.dataset.dcRm),1);drawDc()})};
+ $('#svDcAdd').onclick=()=>{const pct=Number($('#svDcPct').value||0),st=$('#svDcStart').value,en=$('#svDcEnd').value;if(!(pct>0&&pct<=100))return toast('Informe o desconto entre 1% e 100%.');if(st&&en&&en<st)return toast('A data final não pode ser antes da inicial.');
+  d.discounts.push({id:uid(),percent:pct,start:st,end:en,days:$$('[data-svc-dcday]:checked').map(c=>Number(c.dataset.svcDcday))});$('#svDcPct').value='';$('#svDcStart').value='';$('#svDcEnd').value='';$$('[data-svc-dcday]').forEach(c=>c.checked=false);drawDc()};
+ // produtos
+ const drawPrd=()=>{$('#svPrdTable').innerHTML=d.products.length?`<table class="svc-table"><thead><tr><th>Produto</th><th>Quantidade</th><th></th></tr></thead><tbody>${d.products.map((x,i)=>{const p=t.products.find(y=>y.id===x.productId);return `<tr><td>${esc(p?.name||'Produto removido')}</td><td>${Number(x.qty)}</td><td class="svc-acts"><button type="button" class="svc-rm" data-prd-rm="${i}" title="Remover">${apIcon('trash')}</button></td></tr>`}).join('')}</tbody></table>`:empty('Nenhum produto associado.');
+  $$('[data-prd-rm]').forEach(b=>b.onclick=()=>{d.products.splice(Number(b.dataset.prdRm),1);drawPrd()})};
+ $('#svPrdAdd').onclick=()=>{const pid=$('#svPrdSel').value,q=Number($('#svPrdQty').value||0);if(!pid)return toast('Cadastre produtos em Controle de Estoque primeiro.');if(!(q>0))return toast('Informe a quantidade.');const ex=d.products.find(x=>x.productId===pid);if(ex)ex.qty=q;else d.products.push({productId:pid,qty:q});$('#svPrdQty').value='1';drawPrd()};
+ // programar
+ const drawSc=()=>{d.sched.sort((a,b)=>a.date.localeCompare(b.date));$('#svScTable').innerHTML=d.sched.length?`<table class="svc-table"><thead><tr><th>Data</th><th>Novo Valor</th><th>Novo Tempo</th><th></th></tr></thead><tbody>${d.sched.map((x,i)=>`<tr><td>${fmtDate(x.date)}</td><td>${svcHas(x.price)?fmtBRL(x.price):'<span class="muted">mantém</span>'}</td><td>${svcHas(x.duration)?x.duration+' min':'<span class="muted">mantém</span>'}</td><td class="svc-acts"><button type="button" class="svc-rm" data-sc-rm="${i}" title="Remover">${apIcon('trash')}</button></td></tr>`).join('')}</tbody></table>`:empty('Nenhuma alteração programada.');
+  $$('[data-sc-rm]').forEach(b=>b.onclick=()=>{d.sched.splice(Number(b.dataset.scRm),1);drawSc()})};
+ $('#svScAdd').onclick=()=>{const dt=$('#svScDate').value,pr=$('#svScPrice').value,du=$('#svScDur').value;if(!dt||dt<=todayISO())return toast('Escolha uma data a partir de amanhã.');if(pr===''&&du==='')return toast('Informe o novo valor ou o novo tempo.');
+  d.sched=d.sched.filter(x=>x.date!==dt);d.sched.push({id:uid(),date:dt,price:pr===''?'':Number(pr),duration:du===''?'':Number(du)});$('#svScDate').value='';$('#svScPrice').value='';$('#svScDur').value='';drawSc()};
+ // imagem
+ $('#svPhotoBtn').onclick=()=>$('#svPhoto').click();
+ $('#svPhoto').onchange=async e=>{try{d.photo=await proResizePhoto(e.target.files[0]);$('#svPhotoName').textContent=e.target.files[0]?.name||'Imagem';const im=$('#svPhotoPrev');im.src=d.photo;im.hidden=false}catch(err){toast(err.message)}};
+ $('#svPhotoDel')?.addEventListener('click',e=>{e.preventDefault();d.photo='';$('#svPhotoName').textContent='Selecionar arquivo ...';$('#svPhotoPrev').hidden=true});
+ ['#svName','#svPrice','#svComm','#svDur'].forEach(s=>$(s).addEventListener('change',drawPros));
+ drawPros();drawDc();drawPrd();drawSc();
+ // salvar
+ const save=()=>{const name=$('#svName').value.trim(),price=$('#svPrice').value,dur=Number($('#svDur').value||0);
+  if(!name){setTab('servico');$('#svName').focus();return toast('Informe a descrição do serviço.')}
+  if(price===''||Number(price)<0){setTab('servico');$('#svPrice').focus();return toast('Informe o valor do serviço.')}
+  if(!(dur>0)){setTab('servico');return toast('Informe o tempo do serviço.')}
+  if(t.services.some(s=>s.id!==sid&&String(s.name||'').trim().toLowerCase()===name.toLowerCase()))return toast('Já existe um serviço com essa descrição.');
+  if(editLink){const row=$(`tr[data-link="${editLink}"]`),l=d.links.find(x=>x.proId===editLink);row?.querySelectorAll('.svc-in').forEach(i=>{l[i.dataset.f]=i.value===''?'':Number(i.value)});editLink=''}
+  const comm=$('#svComm').value,ret=$('#svReturn').value;
+  const data={id:sid,name,price:Number(price),duration:dur,priceType:$('#svPType').value,commission:comm===''?'':Math.min(100,Math.max(0,Number(comm))),returnDays:ret===''?'':Math.max(0,Math.floor(Number(ret))),
+   onlineBooking:$('#svOnline').value==='1',categoryId:$('#svCat').value,simultaneous:Math.max(1,Math.floor(Number($('#svSim').value||1))),active:$('#svActive').value==='1',photo:d.photo,showPrice:$('#svShow').checked,
+   proLinks:d.links.filter(l=>svcHas(l.commission)||svcHas(l.duration)||svcHas(l.price)).map(l=>({proId:l.proId,commission:l.commission,duration:l.duration,price:l.price})),
+   discounts:d.discounts,products:d.products,scheduledChanges:d.sched,updatedAt:new Date().toISOString(),updatedBy:actor().name};
+  if(sv)Object.assign(sv,data);else t.services.push({...data,createdAt:new Date().toISOString()});
+  // sincroniza quem faz o serviço com o cadastro do profissional
+  const fin=new Set(d.links.map(l=>l.proId)),others=t.services.filter(s=>s.id!==sid&&s.active!==false).map(s=>s.id);
+  t.professionals.forEach(p=>{const was=initial.has(p.id),now=fin.has(p.id);if(was===now||p.active===false)return;const ids=Array.isArray(p.serviceIds)?p.serviceIds:[];
+   if(now){if(ids.length&&!ids.includes(sid))p.serviceIds=[...ids,sid]}
+   else p.serviceIds=ids.length?ids.filter(x=>x!==sid):others.slice()});
+  saveAccount();closeModal();toast(sv?'Serviço atualizado com sucesso.':'Serviço cadastrado com sucesso.');if(state.route==='servicos'||$('#content [data-svc-toggle]'))renderServices()};
+ $$('[data-svc-save]').forEach(b=>b.onclick=save);
+ $('#svcFormAB').onsubmit=e=>{e.preventDefault();save()};
+ $('#svDelete')?.addEventListener('click',()=>{if(t.appointments.some(a=>a.serviceId===sv.id)||(t.orders||[]).some(o=>(o.items||[]).some(i=>i.serviceId===sv.id)))return toast('Inative este serviço: existem agendamentos ou comandas vinculados.');
+  if(!confirm(`Excluir o serviço ${sv.name}?`))return;t.services=t.services.filter(x=>x.id!==sv.id);t.professionals.forEach(p=>{if(Array.isArray(p.serviceIds))p.serviceIds=p.serviceIds.filter(x=>x!==sv.id)});saveAccount();closeModal();toast('Serviço excluído.');renderServices()});
+}
+if(!window._svcABWrapped){window._svcABWrapped=true;
+ serviceModal=svcModalAB;
+ // comissão por serviço (associação do profissional > serviço > profissional)
+ const baseSvcCom=orderCommissionData;
+ orderCommissionData=function(o,p){const d=baseSvcCom(o,p);if(typeof cmdIsStaff==='function'&&cmdIsStaff(o))return d;const t=tenant(),proId=o?.professionalId||p?.id,items=(o?.items||[]).filter(i=>i.type!=='product'&&!i.productId&&i.serviceId);
+  const has=i=>{const s=t.services.find(x=>x.id===i.serviceId);return s&&(svcHas(s.commission)||svcHas(svcLinkOf(s,proId)?.commission))};
+  if(!items.some(has))return d;const tip=Number(d.tip||0),gross=items.reduce((n,i)=>n+orderItemTotal(i),0),f=gross>0?d.serviceGross/gross:0;
+  const sc=items.reduce((n,i)=>n+orderItemTotal(i)*f*svcRateFor(i.serviceId,proId,d.serviceRate)/100,0);
+  return {...d,serviceCommission:sc+tip,totalCommission:d.totalCommission-d.serviceCommission+sc+tip}};
+ // comanda aberta a partir do agendamento: valor do profissional/desconto e produtos de uso
+ if(typeof createQuickOrderFromAppointment==='function'){const baseQ=createQuickOrderFromAppointment;createQuickOrderFromAppointment=function(apptId){const had=typeof appointmentOrderFor==='function'?appointmentOrderFor(apptId):null,o=baseQ.apply(this,arguments);
+  if(o&&!had){const it=(o.items||[]).find(i=>i.serviceId);if(it){it.listPrice=Number(it.unitPrice||0);it.unitPrice=svcPriceFor(it.serviceId,o.professionalId,o.date);svcAddUseProducts(o,it.serviceId,1)}}return o}}
+ if(typeof cmdAddItemModal==='function'){const baseAI=cmdAddItemModal;cmdAddItemModal=function(){svcApplyScheduled();return baseAI.apply(this,arguments)}}
+ if(typeof renderServices==='function'){const baseRS=renderServices;renderServices=function(){svcApplyScheduled();return baseRS.apply(this,arguments)}}
 }

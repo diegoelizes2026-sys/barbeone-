@@ -68,8 +68,8 @@ Deno.serve(async (req) => {
       const rows = await catalog(tenantId, ['professionals', 'services']);
       const professionals = rows.filter(r => r.entity_type === 'professionals' && isActive(r) && r.data?.onlineBooking !== false)
         .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 80) || 'Profissional', serviceIds: Array.isArray(r.data?.serviceIds) ? r.data.serviceIds.slice(0, 300).map((x: unknown) => safe(x, 120)) : [] }));
-      const services = rows.filter(r => r.entity_type === 'services' && isActive(r))
-        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 100) || 'Serviço', price: Number(r.data?.price || 0), duration: Math.max(5, Number(r.data?.duration || 30)) }));
+      const services = rows.filter(r => r.entity_type === 'services' && isActive(r) && r.data?.onlineBooking !== false)
+        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 100) || 'Serviço', price: r.data?.showPrice === false ? null : Number(r.data?.price || 0), duration: Math.max(5, Number(r.data?.duration || 30)) }));
       const b = tenant.settings?.branding || {};
       return json({
         ok: true, today,
@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       const rows = await catalog(tenantId, ['professionals', 'services', 'appointments', 'blockedSlots']);
       const prof = rows.find(r => r.entity_type === 'professionals' && r.entity_id === professionalId && isActive(r));
       const serv = rows.find(r => r.entity_type === 'services' && r.entity_id === serviceId && isActive(r));
-      if (!prof || !serv || prof.data?.onlineBooking === false) return json({ ok: false, error: 'Profissional ou serviço indisponível.' }, 400);
+      if (!prof || !serv || prof.data?.onlineBooking === false || serv.data?.onlineBooking === false) return json({ ok: false, error: 'Profissional ou serviço indisponível.' }, 400);
       const proServices = Array.isArray(prof.data?.serviceIds) ? prof.data.serviceIds.map(String) : [];
       if (proServices.length && !proServices.includes(serviceId)) return json({ ok: false, error: 'Este profissional não faz o serviço escolhido.' }, 400);
       const duration = Math.max(5, Number(serv.data?.duration || 30));

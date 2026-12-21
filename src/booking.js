@@ -9,7 +9,7 @@
   let loadingSlots = false;
 
   const esc = value => String(value ?? '').replace(/[&<>'"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch]));
-  const brl = value => Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const brl = value => value == null ? 'Valor sob consulta' : Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const dateLabel = value => value ? new Date(`${value}T12:00:00`).toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long' }) : '';
 
   async function call(action, extra = {}) {
