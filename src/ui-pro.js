@@ -827,3 +827,56 @@ if(typeof clientModal==='function'&&!window._cliModalWrapped){window._cliModalWr
    const saved=(c&&tenant().clients.find(x=>x.id===c.id))||tenant().clients.find(x=>normalizePhone(x.phone||'')===n);
    if(saved){Object.assign(saved,extra,{updatedAt:new Date().toISOString()});saveAccount()}};
  }}
+
+/* ===== Lista de clientes (paginada, rápida) ===== */
+function cliIndex(){const idx={};const get=id=>idx[id]||(idx[id]={visits:0,paid:0,next:null,linked:new Set()});
+ const today=todayISO();
+ closedOrders().forEach(o=>{if(!o.clientId)return;const s=get(o.clientId);s.visits++;s.paid+=orderTotal(o);if(o.appointmentId)s.linked.add(o.appointmentId)});
+ (tenant().appointments||[]).forEach(a=>{if(!a.clientId)return;const s=get(a.clientId);if(a.status==='done'&&!s.linked.has(a.id))s.visits++;if(a.status==='scheduled'&&a.date>=today&&(!s.next||(a.date+a.time)<(s.next.date+s.next.time)))s.next=a});
+ return id=>idx[id]||{visits:0,paid:0,next:null}}
+function cliExport(list,kind){const st=cliIndex(),rows=[['Nome','Celular','Telefone','E-mail','CPF','Nascimento','Cidade','UF','Visitas','Total gasto','Última visita']].concat(list.map(c=>{const s=st(c.id);return [c.name,c.phone,c.tel,c.email,c.cpf,c.birth,c.city,c.state,s.visits,s.paid.toFixed(2).replace('.',','),c.lastVisit]}));
+ if(kind==='csv'){const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`clientes-${todayISO()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+ const w=window.open('','_blank');if(!w)return toast('Libere pop-ups para imprimir.');
+ w.document.write(`<html><head><title>Clientes</title><style>body{font:12px Arial;margin:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#eee}</style></head><body><h2>Clientes · ${esc(cmdShop().name)}</h2><table><thead><tr>${rows[0].map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(v=>`<td>${esc(String(v??''))}</td>`).join('')}</tr>`).join('')}</tbody></table></body></html>`);w.document.close();w.focus();w.print()}
+if(typeof renderClients==='function'&&!window._cliListWrapped){window._cliListWrapped=true;
+ renderClients=function(){
+  if(!['owner','manager','cashier'].includes(actorRole()))return routeTo('dashboard');
+  const t=tenant(),cs=state.cliList||(state.cliList={q:'',f:'all',per:25,page:1});
+  $('#content').innerHTML=`<div class="cl-page"><div class="cl-head"><h2>Cadastro de Clientes</h2><span class="cl-count" id="clCount"></span></div>
+  <div class="cl-bar"><button class="cl-btn green" id="newClient">${apIcon('plus')}Cliente</button><button class="cl-btn teal" id="clRefresh">${apIcon('refresh')}Atualizar</button></div>
+  <div class="cl-tools"><div class="cl-exp"><button id="clCsv">Excel</button><button id="clPdf">PDF</button></div>
+   <label class="cl-per"><select id="clPer">${[10,25,50,100].map(n=>`<option ${cs.per===n?'selected':''}>${n}</option>`).join('')}</select> resultados por página</label>
+   <select id="clientFilter" class="cl-filter">${[['all','Todos'],['new','Novos (30 dias)'],['inactive30','Sem retorno +30 dias'],['inactive45','Sem retorno +45 dias'],['inactive60','Sem retorno +60 dias'],['inactive90','Sem retorno +90 dias']].map(([v,l])=>`<option value="${v}" ${cs.f===v?'selected':''}>${l}</option>`).join('')}</select>
+   <label class="cl-search">Pesquisar<input id="clientSearch" value="${esc(cs.q)}" placeholder="Nome, celular, e-mail ou CPF"></label></div>
+  <div id="clientTable"></div><div class="cl-pager" id="clPager"></div></div>`;
+  const filtered=()=>{const q=cs.q.toLowerCase().trim(),qd=q.replace(/\D/g,'');let list=t.clients;
+   if(q)list=list.filter(c=>(`${c.name||''} ${c.email||''}`).toLowerCase().includes(q)||(qd.length>=3&&(String(c.phoneNormalized||c.phone||'').replace(/\D/g,'').includes(qd)||String(c.cpf||'').replace(/\D/g,'').includes(qd))));
+   if(cs.f==='new')list=list.filter(c=>daysSince(c.createdAt?.slice(0,10))<30);
+   if(cs.f.startsWith('inactive'))list=list.filter(c=>daysSince(c.lastVisit)>Number(cs.f.replace('inactive','')));
+   return [...list].sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR'))};
+  const draw=()=>{const list=filtered(),pages=Math.max(1,Math.ceil(list.length/cs.per));cs.page=Math.min(Math.max(1,cs.page),pages);
+   const rows=list.slice((cs.page-1)*cs.per,cs.page*cs.per),st=rows.length?cliIndex():null;
+   $('#clCount').textContent=`${t.clients.length} cliente(s)`;
+   $('#clientTable').innerHTML=rows.length?`<div class="cl-table"><table><thead><tr><th>Nome Completo</th><th>E-mail</th><th>Celular</th><th>Visitas</th><th>Total gasto</th><th>Última visita</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(c=>{const s=st(c.id),n=String(c.phoneNormalized||normalizePhone(c.phone||''));return `<tr><td><b>${esc(c.name||'')}</b>${s.next?`<small>Próximo: ${fmtDate(s.next.date)} ${esc(s.next.time||'')}</small>`:''}</td><td>${esc(c.email||'')}</td><td>${esc(c.phone||'-')}</td><td>${s.visits}</td><td>${fmtBRL(s.paid)}</td><td>${c.lastVisit?fmtDate(c.lastVisit):'Nunca'}</td><td>${daysSince(c.lastVisit)>45?'<span class="cl-tag y">Recuperar</span>':'<span class="cl-tag g">Ativo</span>'}</td><td class="cl-act">${n.length>=10?`<a class="cl-wa" href="https://wa.me/55${n}" target="_blank" rel="noopener" title="WhatsApp">${apIcon('whatsapp')}</a>`:''}<button class="cl-b info" data-client-view="${c.id}">Info</button><button class="cl-b edit" data-client="${c.id}">Editar ${apIcon('pen')}</button></td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty"><strong>Nenhum cliente encontrado</strong>Cadastre clientes ou ajuste a pesquisa.</div>`;
+   const from=list.length?(cs.page-1)*cs.per+1:0,to=Math.min(list.length,cs.page*cs.per);
+   const nums=[];for(let i=Math.max(1,cs.page-2);i<=Math.min(pages,cs.page+2);i++)nums.push(i);
+   $('#clPager').innerHTML=`<span>Mostrando de ${from} até ${to} de ${list.length} registros</span><div><button data-pg="${cs.page-1}" ${cs.page<=1?'disabled':''}>Anterior</button>${nums.map(i=>`<button data-pg="${i}" class="${i===cs.page?'on':''}">${i}</button>`).join('')}<button data-pg="${cs.page+1}" ${cs.page>=pages?'disabled':''}>Próximo</button></div>`;
+   $$('#clPager [data-pg]').forEach(x=>x.onclick=()=>{cs.page=Number(x.dataset.pg);draw()});
+   $$('[data-client]').forEach(x=>x.onclick=()=>clientModal(x.dataset.client));$$('[data-client-view]').forEach(x=>x.onclick=()=>clientDetailModal(x.dataset.clientView))};
+  let timer;$('#clientSearch').oninput=e=>{clearTimeout(timer);timer=setTimeout(()=>{cs.q=e.target.value;cs.page=1;draw()},180)};
+  $('#clientFilter').onchange=e=>{cs.f=e.target.value;cs.page=1;draw()};
+  $('#clPer').onchange=e=>{cs.per=Number(e.target.value);cs.page=1;draw()};
+  $('#newClient').onclick=()=>clientModal();
+  $('#clRefresh').onclick=()=>{apBootShow(true);setTimeout(()=>{renderClients();apBootHide()},350)};
+  $('#clCsv').onclick=()=>cliExport(filtered(),'csv');$('#clPdf').onclick=()=>cliExport(filtered(),'pdf');
+  draw()};
+}
+
+/* ===== Tela de carregamento com frase ===== */
+const AP_PHRASES=['Não há melhor propaganda que um trabalho bem feito.','Cliente bem atendido sempre volta.','Agenda cheia começa com um bom atendimento.','Pontualidade também é profissionalismo.','Cada corte é o seu cartão de visita.','Organização hoje, lucro amanhã.','Quem cuida do cliente cuida do próprio negócio.','Detalhe faz toda a diferença no resultado.','Caixa fechado certinho, sono tranquilo.','Grandes barbearias são feitas de pequenos cuidados.','O sucesso é a soma de pequenos esforços repetidos todos os dias.','Atendimento de qualidade não sai de moda.'];
+function apBootEl(){let d=$('#apBoot');if(!d){d=document.createElement('div');d.id='apBoot';d.innerHTML='<div class="apb-band"><div class="apb-load"><i></i>Carregando…</div><p class="apb-phrase"></p></div>';document.body.appendChild(d)}return d}
+function apBootShow(fast){const d=apBootEl();d.querySelector('.apb-phrase').textContent=AP_PHRASES[Math.floor(Math.random()*AP_PHRASES.length)];d.classList.remove('out');d.classList.toggle('fast',!!fast);d.style.display='';d.hidden=false}
+function apBootHide(){const d=$('#apBoot');if(!d||d.hidden)return;d.classList.add('out');setTimeout(()=>{d.hidden=true;d.classList.remove('out')},300)}
+(()=>{const d=$('#apBoot');if(!d||d.hidden)return;const p=d.querySelector('.apb-phrase');if(p&&!p.textContent.trim())p.textContent=AP_PHRASES[Math.floor(Math.random()*AP_PHRASES.length)];
+ const started=Date.now(),vis=el=>el&&!el.classList.contains('hidden')&&el.offsetParent!==null,ready=()=>vis($('#appView'))||[...document.querySelectorAll('#authView,.auth-shell,#onboardingView,.onboarding')].some(vis);
+ const tick=()=>{const el=Date.now()-started;if((ready()&&el>900)||el>8000)apBootHide();else setTimeout(tick,120)};tick()})();
