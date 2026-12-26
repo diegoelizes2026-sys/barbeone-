@@ -96,7 +96,7 @@
     if (social) { $('#bkSocial').innerHTML = social; $('#bkSocialCard').classList.remove('hidden'); }
     const phones = [...new Set([t.phone, pg.whatsapp].filter(p => digits(p).length >= 10))];
     if (phones.length) {
-      $('#bkContact').innerHTML = phones.map(p => `<a class="bk-contact" href="${esc(waLink(p))}" target="_blank" rel="noopener">${ICON.phone}<span>${esc(p)}</span><button type="button" data-copy="${esc(p)}" aria-label="Copiar telefone">${ICON.copy}</button></a>`).join('');
+      $('#bkContact').innerHTML = phones.map(p => `<a class="bk-contact" href="${esc(waLink(p))}" target="_blank" rel="noopener">${ICON.phone}<span>${esc(phoneMask(p))}</span><button type="button" data-copy="${esc(p)}" aria-label="Copiar telefone">${ICON.copy}</button></a>`).join('');
       $('#bkContactCard').classList.remove('hidden');
     }
   }
