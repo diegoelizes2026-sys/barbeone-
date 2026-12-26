@@ -443,6 +443,29 @@
     if (error && !/not found/i.test(String(error.message || ''))) throw error;
   }
 
+  // Galeria da página de agendamento: fotos em <tenantId>/gallery/ (só o dono envia/remove, pela política do bucket).
+  async function uploadGalleryPhoto(tenantId, blob) {
+    if (!tenantId) throw new Error('Barbearia não identificada.');
+    if (!blob) throw new Error('Selecione uma foto.');
+    const contentType = String(blob.type || '').toLowerCase();
+    const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[contentType];
+    if (!ext) throw new Error('Use fotos JPG, PNG ou WEBP.');
+    if (Number(blob.size || 0) > 5 * 1024 * 1024) throw new Error('Cada foto deve ter no máximo 5 MB.');
+    const path = `${tenantId}/gallery/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { data, error } = await client.storage.from(BRANDING_BUCKET).upload(path, blob, { cacheControl: '31536000', contentType, upsert: false });
+    if (error) throw new Error(/row-level|security|permission|policy/i.test(String(error.message || '')) ? 'Somente o proprietário pode enviar fotos da galeria.' : (error.message || 'Falha ao enviar a foto.'));
+    const savedPath = data?.path || path;
+    const { data: pub } = client.storage.from(BRANDING_BUCKET).getPublicUrl(savedPath);
+    if (!pub?.publicUrl) throw new Error('A foto foi enviada, mas o link público não pôde ser criado.');
+    return { path: savedPath, url: pub.publicUrl };
+  }
+
+  async function removeGalleryPhoto(path) {
+    if (!path || !/\/gallery\//.test(String(path))) return;
+    const { error } = await client.storage.from(BRANDING_BUCKET).remove([String(path)]);
+    if (error && !/not found/i.test(String(error.message || ''))) throw error;
+  }
+
   async function getTenantSettings(tenantId) {
     const { data, error } = await client.from('tenants').select('settings').eq('id', tenantId).single();
     if (error) throw error;
@@ -900,6 +923,8 @@
     loadAppointments,
     updateTenantProfile,
     uploadBrandLogo,
+    uploadGalleryPhoto,
+    removeGalleryPhoto,
     removeBrandLogo,
     getTenantSettings,
     loadOrders,

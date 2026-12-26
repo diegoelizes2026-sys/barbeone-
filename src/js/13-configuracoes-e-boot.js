@@ -1,5 +1,39 @@
 const BKP_AMEN=['Wi-Fi','Estacionamento','Acessibilidade','Atende crianças','Ar-condicionado','Café / bebidas','TV / games'];
 const BKP_PAY=['Dinheiro','Pix','Cartão de crédito','Cartão de débito'];
+const BKP_GAL_MAX=12;
+function bkpGalleryList(){const g=tenant()?.settings?.bookingPage?.gallery;return Array.isArray(g)?g.filter(x=>x&&x.url).slice(0,BKP_GAL_MAX):[]}
+function bkpResizePhoto(file){return new Promise((res,rej)=>{if(!/^image\/(jpeg|png|webp)$/.test(file.type))return rej(new Error('Use fotos JPG, PNG ou WEBP.'));if(file.size>15*1024*1024)return rej(new Error('Foto muito grande (máximo 15 MB).'));const r=new FileReader();r.onerror=()=>rej(new Error('Não foi possível ler a foto.'));r.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('Arquivo de imagem inválido.'));img.onload=()=>{const s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('Não foi possível preparar a foto.')),'image/jpeg',.82)};img.src=r.result};r.readAsDataURL(file)})}
+async function bkpGallerySave(list){const t=tenant();t.settings.bookingPage={...(t.settings.bookingPage||{}),gallery:list};if(CLOUD_MODE)await syncAccountNow();else saveAccount()}
+function bkpGalleryRestore(old){const t=tenant();t.settings.bookingPage={...(t.settings.bookingPage||{}),gallery:old}}
+function bkpGalleryRender(){
+ const box=$('#bkpGallery');if(!box)return;const list=bkpGalleryList(),own=isOwner();
+ box.innerHTML=list.length?list.map((g,i)=>`<div class="bkp-gal-item"><img src="${esc(g.url)}" alt="Foto ${i+1}" loading="lazy">${i===0?'<em>Capa</em>':''}${own?`<div class="bkp-gal-tools">${i>0?`<button type="button" data-gal-cover="${i}" title="Usar como capa">★</button>`:''}<button type="button" data-gal-del="${i}" title="Tirar da galeria">✕</button></div>`:''}</div>`).join(''):'<div class="bkp-gal-empty">Nenhuma foto ainda. Adicione fotos do ambiente, dos cortes e da fachada.</div>';
+ $$('[data-gal-del]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Tirar esta foto da galeria?'))return;
+  const old=bkpGalleryList(),i=Number(b.dataset.galDel),g=old[i],next=old.filter((_,k)=>k!==i);
+  try{await bkpGallerySave(next);bkpGalleryRender();if(window.BarbeCloud?.removeGalleryPhoto&&g?.path)window.BarbeCloud.removeGalleryPhoto(g.path).catch(err=>console.warn('BarbeOne galeria arquivo:',err));toast('Foto tirada da galeria.')}
+  catch(err){bkpGalleryRestore(old);bkpGalleryRender();toast(err?.message||'Não foi possível alterar a galeria.')}
+ });
+ $$('[data-gal-cover]').forEach(b=>b.onclick=async()=>{
+  const old=bkpGalleryList(),i=Number(b.dataset.galCover),next=[old[i],...old.filter((_,k)=>k!==i)];
+  try{await bkpGallerySave(next);bkpGalleryRender();toast('Capa alterada.')}
+  catch(err){bkpGalleryRestore(old);bkpGalleryRender();toast(err?.message||'Não foi possível alterar a capa.')}
+ });
+}
+function bkpGalleryBind(){
+ bkpGalleryRender();const inp=$('#bkpGalInput');if(!inp)return;
+ inp.onchange=async()=>{
+  const files=[...inp.files];inp.value='';if(!files.length)return;
+  const t=tenant(),old=bkpGalleryList(),room=BKP_GAL_MAX-old.length;
+  if(room<=0)return toast(`A galeria aceita até ${BKP_GAL_MAX} fotos. Tire alguma para adicionar.`);
+  if(!window.BarbeCloud?.uploadGalleryPhoto)return toast('Envio de fotos indisponível. Entre novamente e tente de novo.');
+  const pick=files.slice(0,room),added=[],st=$('#bkpGalStatus');let fail='';
+  for(let i=0;i<pick.length;i++){if(st)st.textContent=`Enviando ${i+1} de ${pick.length}...`;try{const blob=await bkpResizePhoto(pick[i]);added.push(await window.BarbeCloud.uploadGalleryPhoto(t.id,blob))}catch(err){console.error('BarbeOne galeria:',err);fail=err?.message||'Falha ao enviar uma foto.'}}
+  if(st)st.textContent='';
+  if(added.length){try{await bkpGallerySave([...old,...added]);toast(`${added.length} foto(s) adicionada(s) à galeria.${files.length>room?` Limite de ${BKP_GAL_MAX} fotos.`:''}`)}catch(err){bkpGalleryRestore(old);toast(err?.message||'Não foi possível salvar a galeria.')}}
+  bkpGalleryRender();if(fail)toast(fail);
+ };
+}
 /**
  * BarbeOne — Configurações da Conta & Inicialização
  * Tela de configurações (empresa, identidade visual, senha) e a chamada final boot() que inicia o sistema. ESTE ARQUIVO DEVE SER SEMPRE O ÚLTIMO A CARREGAR.
@@ -131,6 +165,9 @@ function renderSettings(){
       <div class="bkp-checks">${BKP_AMEN.map(a=>`<label class="check"><input type="checkbox" data-bkp-amen value="${esc(a)}" ${(bkp.amenities||[]).includes(a)?'checked':''}> ${esc(a)}</label>`).join('')}</div>
       <span class="muted small">Formas de pagamento</span>
       <div class="bkp-checks">${BKP_PAY.map(a=>`<label class="check"><input type="checkbox" data-bkp-pay value="${esc(a)}" ${(bkp.payments||[]).includes(a)?'checked':''}> ${esc(a)}</label>`).join('')}</div>
+      <span class="muted small">Galeria de fotos (até ${BKP_GAL_MAX}) — a primeira foto é a capa</span>
+      <div class="bkp-gallery" id="bkpGallery"></div>
+      ${isOwner()?`<div class="bkp-gal-actions"><label class="btn btn-outline btn-sm bkp-gal-add">+ Adicionar fotos<input id="bkpGalInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden></label><span class="muted small" id="bkpGalStatus"></span></div>`:'<span class="muted small">Somente o proprietário pode alterar a galeria.</span>'}
       <span class="muted small">A logo, as fotos dos serviços e dos profissionais, as categorias e o horário de trabalho de cada profissional também aparecem na página.</span>
      </div>
      <button class="btn btn-primary">Salvar operação</button>
@@ -286,7 +323,8 @@ function renderSettings(){
   }catch(err){console.error('BarbeOne company save:',err);toast(err?.message||'Não foi possível salvar os dados da empresa.');}
  };
  $('#copyBookingLink')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(bookingLink);toast('Link público copiado.')}catch(_){prompt('Copie o link:',bookingLink)}});
- $('#opsForm').onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button[type="submit"]');t.openTime=$('#setOpen').value;t.closeTime=$('#setClose').value;t.monthlyGoal=Number($('#setGoal').value||0);t.settings.commissionDefault=Number($('#setComm').value||0);t.settings.appointmentToleranceMinutes=Math.max(0,Math.min(60,Number($('#setTolerance').value||10)));t.settings.allowOnlineBooking=$('#setOnline').checked;t.settings.bookingPage={about:$('#bkpAbout').value.trim().slice(0,1200),instagram:$('#bkpIg').value.trim().replace(/^@/,'').slice(0,60),whatsapp:$('#bkpWa').value.trim().slice(0,30),amenities:$$('[data-bkp-amen]:checked').map(x=>x.value),payments:$$('[data-bkp-pay]:checked').map(x=>x.value)};if(btn){btn.disabled=true;btn.textContent='Salvando...'}try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();toast(t.settings.allowOnlineBooking?'Agendamento online ativado. O link já pode ser compartilhado.':'Agendamento online desativado.')}catch(err){console.error('BarbeOne online booking settings:',err);toast(err?.message||'Não foi possível salvar o agendamento online.')}finally{if(btn){btn.disabled=false;btn.textContent='Salvar operação'}}};
+ bkpGalleryBind();
+ $('#opsForm').onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button[type="submit"]');t.openTime=$('#setOpen').value;t.closeTime=$('#setClose').value;t.monthlyGoal=Number($('#setGoal').value||0);t.settings.commissionDefault=Number($('#setComm').value||0);t.settings.appointmentToleranceMinutes=Math.max(0,Math.min(60,Number($('#setTolerance').value||10)));t.settings.allowOnlineBooking=$('#setOnline').checked;t.settings.bookingPage={gallery:bkpGalleryList(),about:$('#bkpAbout').value.trim().slice(0,1200),instagram:$('#bkpIg').value.trim().replace(/^@/,'').slice(0,60),whatsapp:$('#bkpWa').value.trim().slice(0,30),amenities:$$('[data-bkp-amen]:checked').map(x=>x.value),payments:$$('[data-bkp-pay]:checked').map(x=>x.value)};if(btn){btn.disabled=true;btn.textContent='Salvando...'}try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();toast(t.settings.allowOnlineBooking?'Agendamento online ativado. O link já pode ser compartilhado.':'Agendamento online desativado.')}catch(err){console.error('BarbeOne online booking settings:',err);toast(err?.message||'Não foi possível salvar o agendamento online.')}finally{if(btn){btn.disabled=false;btn.textContent='Salvar operação'}}};
 
  $('#ownerShowPassword')?.addEventListener('change',e=>{const type=e.target.checked?'text':'password';$('#ownerNewPassword').type=type;$('#ownerConfirmPassword').type=type});
  $('#ownerPasswordForm')?.addEventListener('submit',async e=>{

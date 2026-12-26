@@ -8,7 +8,7 @@
   <meta name="description" content="Agende seu horário online de forma rápida e segura.">
   <link rel="preconnect" href="https://xokqmhsqvjevfvgjoipy.supabase.co">
   <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="booking.css?v=5.0.0">
+  <link rel="stylesheet" href="booking.css?v=5.1.0">
 </head>
 <body>
   <header class="bk-top">
@@ -95,6 +95,15 @@
     <small>© BarbeOne · Gestão para barbearias e salões</small>
   </footer>
 
+  <!-- Galeria em tela cheia -->
+  <div id="bkLight" class="bk-light hidden" role="dialog" aria-modal="true" aria-label="Fotos da barbearia">
+    <button type="button" class="bk-light-close" id="bkLightClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="bk-light-nav prev" id="bkLightPrev" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <img id="bkLightImg" alt="">
+    <button type="button" class="bk-light-nav next" id="bkLightNext" aria-label="Próxima foto"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+    <span class="bk-light-count" id="bkLightCount"></span>
+  </div>
+
   <!-- Janela de agendamento -->
   <div id="bkSheet" class="bk-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="bkSheetTitle">
     <div class="bk-sheet-card">
@@ -147,6 +156,6 @@
   </div>
 
   <script src="supabase-config.js?v=4.8.44" defer></script>
-  <script src="booking.js?v=5.0.1" defer></script>
+  <script src="booking.js?v=5.1.0" defer></script>
 </body>
 </html>

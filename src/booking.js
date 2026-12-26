@@ -9,6 +9,7 @@
   let info = null;
   const pick = { service: null, pro: null, date: '', time: '' };
   let step = 1, loadingSlots = false, cat = '', slotReq = 0;
+  let gallery = [], lightIdx = 0, touchX = null;
 
   const esc = v => String(v ?? '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
   const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -77,7 +78,15 @@
     const logo = img(b.logoUrl);
     if (logo) { $('#bookingLogo').src = logo; $('#bookingLogo').classList.remove('hidden'); $('#bookingMark').classList.add('hidden'); }
     else $('#bookingMark').textContent = initial(name);
-    $('#bkHero').innerHTML = logo ? `<div class="bk-hero-bg" style="background-image:url('${esc(logo)}')"></div><img class="bk-hero-logo" src="${esc(logo)}" alt="">` : `<div class="bk-hero-name">${esc(name)}</div>`;
+    gallery = (Array.isArray(t.page?.gallery) ? t.page.gallery : []).filter(u => /^https:\/\/[A-Za-z0-9.-]+\.supabase\.co\/storage\/v1\/object\/public\/[A-Za-z0-9._\-/]+$/.test(String(u))).slice(0, 12);
+    if (gallery.length) {
+      const shown = gallery.slice(0, 3), extra = gallery.length - shown.length;
+      $('#bkHero').className = `bk-hero bk-gal n${shown.length}`;
+      $('#bkHero').innerHTML = shown.map((u, i) => `<button type="button" data-gal="${i}" aria-label="Ver foto ${i + 1} de ${gallery.length}"><img src="${esc(u)}" alt="" ${i ? 'loading="lazy"' : ''}>${i === 0 ? `<span class="bk-gal-count">1/${gallery.length}</span>` : ''}${i === shown.length - 1 && extra > 0 ? `<span class="bk-gal-more">+${extra} ${extra === 1 ? 'imagem' : 'imagens'}</span>` : ''}</button>`).join('');
+      $$('[data-gal]').forEach(b => b.onclick = () => openLight(Number(b.dataset.gal)));
+    } else {
+      $('#bkHero').innerHTML = logo ? `<div class="bk-hero-bg" style="background-image:url('${esc(logo)}')"></div><img class="bk-hero-logo" src="${esc(logo)}" alt="">` : `<div class="bk-hero-name">${esc(name)}</div>`;
+    }
     // localização
     if (addr) { $('#bkAddrFull').textContent = addr; $('#bkMapLink').href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${addr}`)}`; }
     else $('#bkLocation').classList.add('hidden');
@@ -133,6 +142,12 @@
     $('#bkPros').innerHTML = info.professionals.map(p => `<button type="button" class="bk-pro" data-pro="${esc(p.id)}">${icoHtml(p.photo, p.name)}<b>${esc(p.name)}</b><span class="bk-btn bk-btn-sm">Agendar</span></button>`).join('');
     $$('#bkPros [data-pro]').forEach(b => b.onclick = () => openSheet('', b.dataset.pro));
   }
+
+  /* ---------- galeria em tela cheia ---------- */
+  function showLight() { $('#bkLightImg').src = gallery[lightIdx]; $('#bkLightCount').textContent = `${lightIdx + 1} / ${gallery.length}`; const many = gallery.length > 1; $('#bkLightPrev').classList.toggle('hidden', !many); $('#bkLightNext').classList.toggle('hidden', !many); }
+  function openLight(i) { if (!gallery.length) return; lightIdx = i; showLight(); $('#bkLight').classList.remove('hidden'); document.body.classList.add('bk-lock'); }
+  function closeLight() { $('#bkLight').classList.add('hidden'); if ($('#bkSheet').classList.contains('hidden')) document.body.classList.remove('bk-lock'); }
+  function stepLight(d) { if (gallery.length < 2) return; lightIdx = (lightIdx + d + gallery.length) % gallery.length; showLight(); }
 
   /* ---------- janela de agendamento ---------- */
   const prosFor = s => info.professionals.filter(p => !s || !p.serviceIds?.length || p.serviceIds.includes(s.id));
@@ -285,9 +300,16 @@
   $('#bkSearch').addEventListener('input', renderServices);
   $('#bkStepSearch').addEventListener('input', renderStepServices);
   $('#bkClose').addEventListener('click', closeSheet);
+  $('#bkLightClose').addEventListener('click', closeLight);
+  $('#bkLightPrev').addEventListener('click', e => { e.stopPropagation(); stepLight(-1); });
+  $('#bkLightNext').addEventListener('click', e => { e.stopPropagation(); stepLight(1); });
+  $('#bkLight').addEventListener('click', e => { if (e.target === e.currentTarget) closeLight(); });
+  $('#bkLight').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+  $('#bkLight').addEventListener('touchend', e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; touchX = null; if (Math.abs(dx) > 40) stepLight(dx < 0 ? 1 : -1); });
+  document.addEventListener('keydown', e => { if ($('#bkLight').classList.contains('hidden')) return; if (e.key === 'Escape') closeLight(); if (e.key === 'ArrowRight') stepLight(1); if (e.key === 'ArrowLeft') stepLight(-1); });
   $('#bkBack').addEventListener('click', back);
   $('#bkSheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#bkSheet').classList.contains('hidden')) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#bkLight').classList.contains('hidden') && !$('#bkSheet').classList.contains('hidden')) closeSheet(); });
   $('#bookingDate').addEventListener('change', e => { if (e.target.value && e.target.value >= info.today) { pick.date = e.target.value; pick.time = ''; renderDays(); loadSlots(); } });
   $('#bookingClientPhone').addEventListener('input', e => { e.target.value = phoneMask(e.target.value); });
   $('#bookingForm').addEventListener('submit', submit);

@@ -91,7 +91,11 @@ Deno.serve(async (req) => {
       });
       const pg = tenant.settings?.bookingPage || {};
       const list = (v: unknown, n: number) => Array.isArray(v) ? v.slice(0, n).map(x => safe(x, 40)).filter(Boolean) : [];
-      const page = { about: safe(pg.about, 1200), instagram: safe(pg.instagram, 60).replace(/^@/, ''), whatsapp: safe(pg.whatsapp, 30), amenities: list(pg.amenities, 12), payments: list(pg.payments, 12) };
+      // galeria: só aceita fotos do próprio salão no bucket público do BarbeOne
+      const galPath = `/storage/v1/object/public/barbeone-branding/${tenantId}/gallery/`;
+      const okGal = (u: string) => { try { const x = new URL(u); return x.protocol === 'https:' && x.hostname.endsWith('.supabase.co') && x.pathname.startsWith(galPath) && !x.search && /^[A-Za-z0-9._\-/]+$/.test(x.pathname); } catch (_) { return false; } };
+      const gallery = (Array.isArray(pg.gallery) ? pg.gallery : []).map((g: any) => safe(g?.url, 500)).filter(okGal).slice(0, 12);
+      const page = { about: safe(pg.about, 1200), instagram: safe(pg.instagram, 60).replace(/^@/, ''), whatsapp: safe(pg.whatsapp, 30), amenities: list(pg.amenities, 12), payments: list(pg.payments, 12), gallery };
       const b = tenant.settings?.branding || {};
       return json({
         ok: true, today,
