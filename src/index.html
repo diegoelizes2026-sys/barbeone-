@@ -15,283 +15,237 @@
   <meta property="og:url" content="https://www.barbeone.com.br/"/>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml"/>
 <link rel="manifest" href="/manifest.webmanifest"/>
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="BarbeOne Pro"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-  <link rel="stylesheet" href="landing-v5.css?v=5.0.0"/>
-<link rel="stylesheet" href="landing-mobile.css?v=1.0.0"/>
+  <link rel="stylesheet" href="landing-ab.css?v=1.0.0"/>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BarbeOne","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://www.barbeone.com.br/","description":"Sistema de gestão para barbearias com agenda, comandas, caixa, comissões e recepcionista IA no WhatsApp."}</script>
 </head>
-<body data-page="index">
-<!-- Página de venda no celular (até 760px). No computador continua a página abaixo. -->
-<div class="ml" id="ml">
- <header class="ml-top"><a class="ml-logo" href="#ml"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></a><a class="ml-in" href="auth.html?mode=login">Entrar</a></header>
- <section class="ml-hero">
-  <img class="ml-photo" src="hero-barbeiro.jpg" alt="Barbeiro atendendo cliente na barbearia" width="819" height="207">
-  <h1>Sua barbearia no controle, direto do celular.</h1>
-  <p>Agenda, comandas, caixa e comissões. Seu barbeiro vê só o que é dele.</p>
-  <a class="ml-cta" href="auth.html?mode=signup">Testar 7 dias grátis</a>
-  <small>Sem cartão de crédito · Cancele quando quiser</small>
- </section>
-
- <section class="ml-phone-wrap" aria-label="Agenda do BarbeOne no celular">
-  <div class="ml-phone"><div class="ml-screen">
-   <div class="mp-bar"><span>10:24</span><i></i></div>
-   <div class="mp-head"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></div>
-   <div class="mp-title">Agenda</div>
-   <div class="mp-week"><span><small>Dom</small>20</span><span><small>Seg</small>21</span><span><small>Ter</small>22</span><span class="on"><small>Qua</small>23</span><span><small>Qui</small>24</span><span><small>Sex</small>25</span><span><small>Sáb</small>26</span></div>
-   <div class="mp-day">
-    <div class="mp-row"><em>09:00</em><div class="b"><b>Corte</b>Lucas</div></div>
-    <div class="mp-row"><em>10:15</em><div class="g"><b>Corte + Barba</b>Thiago</div></div>
-    <div class="mp-now"><em>10:24</em><i></i></div>
-    <div class="mp-row"><em>11:00</em><div class="b"><b>Corte</b>Rafael</div></div>
-    <div class="mp-row"><em>12:00</em><div class="g"><b>Barba</b>Matheus</div></div>
-   </div>
-   <div class="mp-tabs"><span>Comissões</span><span>Comandas</span><span class="on">Agenda</span><span>Clientes</span><span>Menu</span></div>
-  </div></div>
- </section>
-
- <section class="ml-ben">
-  <div><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></i><p><b>Agenda sem conflito</b>Organize os horários da equipe e evite encaixes duplicados.</p></div>
-  <div><i><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i><p><b>Comanda em segundos</b>Lance serviços e produtos; o caixa recebe no Pix, cartão ou dinheiro.</p></div>
-  <div><i><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></i><p><b>Comissão calculada sozinha</b>O sistema apura o valor de cada barbeiro, sem planilha.</p></div>
- </section>
-
- <section class="ml-two">
-  <div><h3>Para o dono</h3><ul><li>Controle total da barbearia</li><li>Relatórios de vendas e caixa</li><li>Acompanhamento da equipe</li><li>Permissões por perfil</li></ul></div>
-  <div class="bl"><h3>Para o barbeiro</h3><ul><li>Agenda só com os seus horários</li><li>Comissões no próprio celular</li><li>Lança a comanda na hora</li><li>App na tela inicial</li></ul></div>
- </section>
-
- <section class="ml-plans">
-  <h2>Planos que crescem com a sua barbearia</h2>
-  <p>Teste qualquer plano por 7 dias grátis. Cobrança mensal pelo Mercado Pago.</p>
-  <a class="ml-plan" href="auth.html?mode=signup"><div><b>Start</b><span>Para barbearias começando a se organizar.</span></div><div><em>R$ 49,99<small>/mês</small></em><span>Até 3 profissionais</span></div></a>
-  <a class="ml-plan top" href="auth.html?mode=signup"><i>Mais escolhido</i><div><b>Pro</b><span>Mais controle, relatórios e personalização.</span></div><div><em>R$ 89,99<small>/mês</small></em><span>Até 8 profissionais</span></div></a>
-  <a class="ml-plan" href="auth.html?mode=signup"><div><b>Business</b><span>Operação completa, com permissões de acesso.</span></div><div><em>R$ 129,99<small>/mês</small></em><span>Profissionais ilimitados</span></div></a>
- </section>
-
- <section class="ml-faq">
-  <h2>Perguntas frequentes</h2>
-  <details><summary>Preciso de cartão de crédito para testar?</summary><p>Não. O teste de 7 dias é grátis e não pede cartão.</p></details>
-  <details><summary>Funciona no celular?</summary><p>Sim. Agenda, comandas e comissões funcionam no celular, e o barbeiro pode colocar o BarbeOne na tela inicial como um aplicativo.</p></details>
-  <details><summary>Consigo adicionar mais barbeiros depois?</summary><p>Sim. Você cadastra a equipe quando quiser, dentro do limite do plano. Se precisar de mais, é só mudar de plano.</p></details>
-  <details><summary>Meus dados ficam seguros?</summary><p>Os dados ficam na nuvem, com login e permissões por perfil: cada pessoa da equipe só vê e altera o que você liberar.</p></details>
-  <details><summary>Posso cancelar a qualquer momento?</summary><p>Sim. A cobrança é mensal pelo Mercado Pago e você pode cancelar pelo sistema, pelo Mercado Pago ou pelo suporte.</p></details>
- </section>
-
- <section class="ml-final">
-  <h2>Comece hoje. Leva 2 minutos.</h2>
-  <a href="auth.html?mode=signup">Criar minha conta grátis</a>
-  <nav><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a><a href="tratamento-dados.html">Tratamento de dados</a><a href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener">WhatsApp</a></nav>
-  <small>© 2026 BarbeOne · <span data-legal-field="providerName">Fornecedor</span> · <span data-legal-field="taxId">CPF/CNPJ</span></small>
- </section>
-</div>
-
+<body data-page="index" class="lp">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <defs>
-  <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1z"/><path d="m12 15-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0"/><path d="M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></symbol>
-  <symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
-  <symbol id="i-reg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="12" width="20" height="9" rx="2"/><path d="M5 12V8h14v4M8 8V4h8v4M6 16h.01M10 16h.01M14 16h4"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></symbol>
-  <symbol id="i-team" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="3.5"/><path d="M2 21a7 7 0 0 1 14 0"/><circle cx="17.5" cy="8.5" r="2.5"/><path d="M17 14a5 5 0 0 1 5 5"/></symbol>
-  <symbol id="i-bars" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12.5 3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m8.5 8.5 7 7m0-7-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-wa" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></symbol>
-  <symbol id="i-scissors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
-  <symbol id="i-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-  <symbol id="i-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
-  <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.3 13 3.5 3.5 0 0 0 6.5 19z"/></symbol>
-  <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M17 6l3 3M15 8l2 2"/></symbol>
- </defs>
+ <symbol id="g-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 17h2"/></symbol>
+ <symbol id="g-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+ <symbol id="g-receipt" viewBox="0 0 24 24"><path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/></symbol>
+ <symbol id="g-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol>
+ <symbol id="g-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+ <symbol id="g-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+ <symbol id="g-wallet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><path d="M16 14h.01"/></symbol>
+ <symbol id="g-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M8 16v-4M13 16V8M18 16v-7"/></symbol>
+ <symbol id="g-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+ <symbol id="g-crown" viewBox="0 0 24 24"><path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></symbol>
+ <symbol id="g-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+ <symbol id="g-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+ <symbol id="g-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="g-heart" viewBox="0 0 24 24"><path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+ <symbol id="g-store" viewBox="0 0 24 24"><path d="M3 9 5 3h14l2 6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9M10 21v-5h4v5"/></symbol>
+ <symbol id="g-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></symbol>
+ <symbol id="g-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+ <symbol id="g-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+ <symbol id="g-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+ <symbol id="g-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+ <symbol id="g-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="g-wa" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></symbol>
 </svg>
 
-<header class="top">
- <div class="wrap">
-  <a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>Barbe<span>One</span></b></a>
-  <nav class="nav"><a href="#funcionalidades">Funcionalidades</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></nav>
-  <div class="top-act"><a class="btn btn-ghost btn-sm" href="auth.html?mode=login"><svg><use href="#i-user"/></svg>Entrar</a><a class="btn btn-go btn-sm" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar grátis</a></div>
+<header class="nav" id="nav">
+ <div class="wrap nav-in">
+  <a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></a>
+  <nav class="nav-links" id="navLinks" aria-label="Menu principal">
+   <a href="#inicio">Início</a><a href="#sobre">Sobre</a><a href="#funcoes">Funções</a><a href="#precos">Preços</a><a href="#perguntas">Perguntas</a>
+   <span class="nav-act"><a class="nav-in-link" href="auth.html?mode=login">Entrar</a><a class="b b-go b-sm" href="auth.html?mode=signup">Teste grátis</a></span>
+  </nav>
+  <button class="nav-tog" id="navTog" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="navLinks"><svg><use href="#g-menu"/></svg></button>
  </div>
 </header>
 
 <main>
  <section class="hero" id="inicio">
-  <div class="wrap">
-   <div class="rv">
-    <span class="pill"><i></i>Sistema para barbearias · 100% online</span>
-    <h1>Sua barbearia organizada em <span class="hl">um só lugar.</span></h1>
-    <p class="sub">Agenda, comandas, caixa, comissões e uma recepcionista com IA no WhatsApp que agenda sozinha enquanto você corta.</p>
-    <a class="btn btn-go btn-lg" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar 7 dias grátis</a>
-    <small>Sem cartão de crédito · Cancele quando quiser</small>
+  <div class="wrap hero-in">
+   <h1>BarbeOne</h1>
+   <p>A gestão completa da sua barbearia, do agendamento ao fechamento do caixa.</p>
+   <a class="b b-go b-lg" href="auth.html?mode=signup">Começar teste grátis de 7 dias</a>
+   <small>Sem cartão de crédito para testar · Funciona no computador e no celular</small>
+  </div>
+ </section>
+
+ <section class="sec" id="sobre">
+  <div class="wrap narrow">
+   <h2 class="ttl">Sobre o BarbeOne</h2>
+   <p class="lead">O BarbeOne é um sistema de gestão feito para barbearias. Ele junta em um só lugar a agenda, os clientes, as comandas, o caixa, as comissões e o estoque, para você parar de depender de caderno, planilha e mensagem perdida no WhatsApp.</p>
+   <p class="lead">O sistema é dividido em duas partes:</p>
+   <ul class="parts">
+    <li><b>Painel web</b> — para o dono e a recepção: agenda de todos os profissionais, comandas, caixa, financeiro e relatórios.</li>
+    <li><b>App do barbeiro</b> — instala direto pelo navegador no Android e no iPhone: cada profissional vê a própria agenda, lança comandas e acompanha as suas comissões.</li>
+   </ul>
+   <h3 class="sub">Nosso objetivo</h3>
+   <div class="goals">
+    <div class="goal rv"><svg><use href="#g-clock"/></svg><div><b>Otimizar seu tempo</b><p>Agenda online e link de agendamento para o cliente marcar sozinho, sem você parar o atendimento.</p></div></div>
+    <div class="goal rv"><svg><use href="#g-wallet"/></svg><div><b>Organizar o dinheiro</b><p>Comandas, caixa e comissões calculadas automaticamente, com o fechamento do dia sem erro.</p></div></div>
+    <div class="goal rv"><svg><use href="#g-heart"/></svg><div><b>Fidelizar seus clientes</b><p>Histórico de cada cliente, clube de assinatura e lista de espera para não perder horário.</p></div></div>
    </div>
-   <div class="mock rv" aria-hidden="true">
-    <div class="lap">
-     <div class="scr">
-      <div class="scr-top"><img src="barbeone-logo.svg" alt="">BarbeOne<em><i></i><i></i><i></i></em></div>
-      <div class="scr-body">
-       <div class="scr-side"><b></b><span>Agenda</span><span>Comandas</span><span>Financeiro</span><span class="on">Dashboard</span><span>Relatórios</span><span>Configurações</span></div>
-       <div class="scr-main">
-        <div class="kpis"><div class="kpi"><s>Faturamento</s><b>R$ 16.585,06</b><u>↑ 12%</u></div><div class="kpi" style="--c:#f59e0b"><s>Agendamentos</s><b>282</b><u>↑ 12%</u></div><div class="kpi" style="--c:#8b5cf6"><s>Serviços</s><b>252</b><u>↑ 12%</u></div></div>
-        <div class="chart"><s>Agendamentos por dia da semana</s>
-         <div class="bars"><i data-v="32" style="height:58%;background:#ef4444"></i><i data-v="38" style="height:69%;background:#1a8cff"></i><i data-v="41" style="height:75%;background:#f59e0b"></i><i data-v="45" style="height:82%;background:#8b5cf6"></i><i data-v="52" style="height:95%;background:#22c55e"></i><i data-v="48" style="height:87%;background:#2563eb"></i><i data-v="26" style="height:47%;background:#ec4899"></i></div>
-         <div class="days"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
-        </div>
-       </div>
+  </div>
+ </section>
+
+ <section class="sec alt" id="funcoes">
+  <div class="wrap">
+   <h2 class="ttl">Funcionalidades do BarbeOne</h2>
+   <div class="feats">
+    <div class="feat rv"><svg><use href="#g-cal"/></svg><b>Agenda online</b><span>Por profissional, no computador e no celular</span></div>
+    <div class="feat rv"><svg><use href="#g-link"/></svg><b>Link de agendamento</b><span>Seu cliente marca sozinho, 24 horas</span></div>
+    <div class="feat rv"><svg><use href="#g-receipt"/></svg><b>Comandas</b><span>Serviços e produtos de cada atendimento</span></div>
+    <div class="feat rv"><svg><use href="#g-cash"/></svg><b>Controle de caixa</b><span>Abertura, entradas, saídas e fechamento</span></div>
+    <div class="feat rv"><svg><use href="#g-percent"/></svg><b>Comissões</b><span>Calculadas por profissional automaticamente</span></div>
+    <div class="feat rv"><svg><use href="#g-box"/></svg><b>Estoque de produtos</b><span>Baixa automática a cada venda</span></div>
+    <div class="feat rv"><svg><use href="#g-wallet"/></svg><b>Financeiro</b><span>Contas, despesas e resultado do mês</span></div>
+    <div class="feat rv"><svg><use href="#g-chart"/></svg><b>Relatórios</b><span>Faturamento, serviços e desempenho da equipe</span></div>
+    <div class="feat rv"><svg><use href="#g-users"/></svg><b>Cadastro de clientes</b><span>Histórico, contato e preferências</span></div>
+    <div class="feat rv"><svg><use href="#g-crown"/></svg><b>Clube de assinatura</b><span>Planos mensais para seus clientes</span></div>
+    <div class="feat rv"><svg><use href="#g-list"/></svg><b>Lista de espera</b><span>Encaixe quem quer horário em dia cheio</span></div>
+    <div class="feat rv"><svg><use href="#g-phone"/></svg><b>App do barbeiro</b><span>Agenda, comandas e comissões no celular</span></div>
+   </div>
+   <div class="center"><a class="b b-go" href="auth.html?mode=signup">Teste todas as funcionalidades</a></div>
+  </div>
+ </section>
+
+ <section class="sec" id="comecar">
+  <div class="wrap start">
+   <div>
+    <h2 class="ttl left">Como começar</h2>
+    <ol class="steps">
+     <li class="rv"><i>1</i><div><b>Faça o cadastro</b><p>Crie a conta da sua barbearia em poucos minutos.</p></div></li>
+     <li class="rv"><i>2</i><div><b>Configure o básico</b><p>Cadastre serviços, profissionais e horários de trabalho.</p></div></li>
+     <li class="rv"><i>3</i><div><b>Teste grátis por 7 dias</b><p>Use o sistema completo e depois escolha o seu plano.</p></div></li>
+    </ol>
+   </div>
+   <div class="devices rv" aria-hidden="true">
+    <div class="laptop"><div class="lap-screen">
+     <div class="ag-top"><span class="ag-logo"></span><span class="ag-t">Agenda · Hoje</span><span class="ag-btn">+ Agendar</span></div>
+     <div class="ag">
+      <div class="ag-h"><span></span><span>Danilo</span><span>Gabriel</span><span>Matheus</span><span>William</span></div>
+      <div class="ag-b">
+       <div class="ag-hours"><span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span></div>
+       <div class="ag-col"><em class="c-blue" style="top:4%;height:17%">Corte + Barba</em><em class="c-green" style="top:42%;height:15%">Corte</em><em class="c-gray" style="top:80%;height:18%">Almoço</em></div>
+       <div class="ag-col"><em class="c-green" style="top:4%;height:15%">Barba</em><em class="c-blue" style="top:25%;height:17%">Corte</em><em class="c-orange" style="top:61%;height:15%">Comanda</em></div>
+       <div class="ag-col"><em class="c-gray" style="top:4%;height:35%">Bloqueado</em><em class="c-blue" style="top:42%;height:17%">Barboterapia</em></div>
+       <div class="ag-col"><em class="c-blue" style="top:22%;height:17%">Corte</em><em class="c-green" style="top:42%;height:15%">Corte + Barba</em><em class="c-blue" style="top:63%;height:15%">Sobrancelha</em></div>
       </div>
      </div>
-    </div>
+    </div></div>
     <div class="lap-base"></div>
-    <div class="phone">
-     <div class="ph-scr">
-      <div class="ph-head"><i></i><div><b>Iara</b><small>IA da sua barbearia</small></div></div>
-      <div class="chat"><p class="in">Oi! Tem horário amanhã?</p><p class="out">Oi! Aqui é a Iara 👋 Com qual profissional e serviço?</p><p class="in">Corte com o Danilo, à tarde</p><p class="out">Tenho 15h com o Danilo. Posso confirmar?</p><p class="out ok">Prontinho! Agendado amanhã às 15h ✅</p></div>
-     </div>
-    </div>
+    <div class="phone"><div class="ph-screen">
+     <div class="ph-top">Minha agenda</div>
+     <div class="ph-card c-blue"><b>09:00</b> Corte + Barba</div>
+     <div class="ph-card c-green"><b>10:00</b> Corte</div>
+     <div class="ph-card c-orange"><b>11:00</b> Comanda nº 12</div>
+     <div class="ph-card c-blue"><b>13:30</b> Barba</div>
+     <div class="ph-tab"><span></span><span></span><span class="on"></span><span></span><span></span></div>
+    </div></div>
+   </div>
+  </div>
+  <div class="center"><a class="b b-go" href="auth.html?mode=signup">Quero testar agora</a></div>
+ </section>
+
+ <section class="sec dark" id="app">
+  <div class="wrap app-in">
+   <div class="app-txt">
+    <span class="kick">App do barbeiro</span>
+    <h2>Cada barbeiro com a sua agenda no bolso</h2>
+    <p>O profissional instala o BarbeOne na tela inicial do celular, direto pelo navegador, sem loja de aplicativos. Ele entra com o próprio login e só vê o que é dele.</p>
+    <ul>
+     <li><svg><use href="#g-check"/></svg>Vê a própria agenda do dia e agenda horários para si</li>
+     <li><svg><use href="#g-check"/></svg>Lança comandas com serviços e produtos</li>
+     <li><svg><use href="#g-check"/></svg>Acompanha as próprias comissões</li>
+     <li><svg><use href="#g-check"/></svg>Fechamento da comanda e caixa ficam com o dono</li>
+    </ul>
+   </div>
+   <div class="app-ph rv" aria-hidden="true">
+    <div class="phone big"><div class="ph-screen">
+     <div class="ph-top">Olá, Danilo</div>
+     <div class="ph-kpis"><div><small>Hoje</small><b>7</b><span>atendimentos</span></div><div><small>Comissão</small><b>R$ 168</b><span>no dia</span></div></div>
+     <div class="ph-card c-blue"><b>14:00</b> Corte</div>
+     <div class="ph-card c-green"><b>14:45</b> Corte + Barba</div>
+     <div class="ph-card c-blue"><b>16:00</b> Barba</div>
+     <div class="ph-tab"><span></span><span></span><span class="on"></span><span></span><span></span></div>
+    </div></div>
    </div>
   </div>
  </section>
 
- <div class="band">
+ <section class="sec alt" id="precos">
   <div class="wrap">
-   <div class="it"><svg><use href="#i-cal"/></svg><div><b>Mais agendamentos</b><span>sem atender o telefone</span></div></div>
-   <div class="it"><svg><use href="#i-coins"/></svg><div><b>Comissão</b><span>calculada sozinha</span></div></div>
-   <div class="it"><svg><use href="#i-reg"/></svg><div><b>Caixa fechado</b><span>em 1 clique</span></div></div>
-  </div>
- </div>
-
- <section class="sec">
-  <div class="wrap">
-   <h2>Se isso acontece aí, <span class="hl">o BarbeOne resolve.</span></h2>
-   <div class="pains">
-    <div class="pain rv"><div class="ic"><svg><use href="#i-chat"/></svg></div><div><h3>Cliente mandando mensagem e você ocupado?</h3><p><svg><use href="#i-check"/></svg>A Iara responde e agenda no WhatsApp, 24h.</p></div></div>
-    <div class="pain rv"><div class="ic"><svg><use href="#i-team"/></svg></div><div><h3>Comissão no caderno e briga no fim do mês?</h3><p><svg><use href="#i-check"/></svg>Comissão automática, com recibo para assinar.</p></div></div>
-    <div class="pain rv"><div class="ic"><svg><use href="#i-bars"/></svg></div><div><h3>Não sabe quanto lucrou no mês?</h3><p><svg><use href="#i-check"/></svg>Fluxo de caixa e painel em tempo real.</p></div></div>
-   </div>
-  </div>
- </section>
-
- <section class="sec alt">
-  <div class="wrap">
-   <h2>Como funciona em <span class="hl">3 passos</span></h2>
-   <div class="steps rv">
-    <div class="step"><em>1</em><svg class="big wa"><use href="#i-wa"/></svg><b>Cliente agenda pelo<br>WhatsApp ou link</b></div>
-    <svg class="arrow"><use href="#i-right"/></svg>
-    <div class="step"><em>2</em><svg class="big"><use href="#i-scissors"/></svg><b>Barbeiro atende e<br>lança na comanda</b></div>
-    <svg class="arrow"><use href="#i-right"/></svg>
-    <div class="step"><em>3</em><svg class="big"><use href="#i-reg"/></svg><b>Caixa fecha e a comissão<br>já está pronta</b></div>
-   </div>
-  </div>
- </section>
-
- <section class="sec" id="funcionalidades">
-  <div class="wrap">
-   <h2>Tudo o que a sua barbearia precisa no <span class="hl">BarbeOne</span></h2>
-   <div class="feats">
-    <div class="feat rv"><div class="ic"><svg><use href="#i-cal"/></svg></div><div><h3>Agenda inteligente</h3><p>Horários por profissional, encaixe, bloqueio, lista de espera e link de agendamento online.</p></div></div>
-    <div class="feat rv"><div class="ic"><svg><use href="#i-reg"/></svg></div><div><h3>Comandas e caixa</h3><p>Serviços, produtos, desconto, gorjeta e várias formas de pagamento na mesma comanda.</p></div></div>
-    <div class="feat rv"><div class="ic"><svg><use href="#i-team"/></svg></div><div><h3>Comissões e vales</h3><p>Comissão por profissional, vales descontados e recibo pronto para imprimir.</p></div></div>
-    <div class="feat rv"><div class="ic"><svg><use href="#i-bars"/></svg></div><div><h3>Financeiro completo</h3><p>Contas a pagar e receber, cartões a receber com taxa, fluxo de caixa e painel.</p></div></div>
-    <div class="feat rv"><div class="ic"><svg><use href="#i-user"/></svg></div><div><h3>Clientes e fidelidade</h3><p>Histórico, fiado (conta do cliente), aniversariantes e quem sumiu há dias.</p></div></div>
-    <div class="feat rv"><div class="ic"><svg><use href="#i-chat"/></svg></div><div><h3>Iara IA no WhatsApp</h3><p>Atende, consulta a agenda real, agenda, remarca e cancela por você.</p></div></div>
-   </div>
-  </div>
- </section>
-
- <section class="sec" style="padding-top:10px">
-  <div class="wrap">
-   <div class="show rv">
-    <div><h2>Veja seu dia inteiro em <span class="hl">uma tela.</span></h2><p>Agenda por profissional, horários, clientes e status em tempo real. No computador, no tablet ou no celular.</p><a class="btn btn-go btn-lg" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Quero testar grátis</a></div>
-    <div class="ag" aria-hidden="true">
-     <div class="ag-top"><span>Hoje</span><b>Domingo, 20/Dez/2026</b><span>Dia</span></div>
-     <div class="ag-grid">
-      <div class="ag-h">Hora</div><div class="ag-h">01 Isaque<small>Barbeiro</small></div><div class="ag-h">02 Danilo<small>Barbeiro</small></div><div class="ag-h">03 Gabriel<small>Barbeiro</small></div><div class="ag-h">04 Matheus<small>Barbeiro</small></div>
-      <div class="ag-t">09:00</div><div><div class="ap g">João Silva<small>Corte masculino ✓</small></div></div><div></div><div></div><div><div class="ap o">Lucas Lima<small>Corte + Sobrancelha</small></div></div>
-      <div class="ag-t">09:30</div><div></div><div><div class="ap b">Carlos Mendes<small>Barba</small></div></div><div></div><div></div>
-      <div class="ag-t">10:00</div><div></div><div></div><div><div class="ap p">Pedro Souza<small>Corte masculino</small></div></div><div></div>
-      <div class="ag-t">10:30</div><div><div class="ap r">Rafael Dias<small>Corte + Barba</small></div></div><div></div><div></div><div><div class="ap g">Diego Souza<small>Corte ✓</small></div></div>
-      <div class="ag-t">11:00</div><div></div><div><div class="ap g">Bruno Alves<small>Corte + Barba ✓</small></div></div><div></div><div></div>
-     </div>
-    </div>
-   </div>
-  </div>
- </section>
-
- <section class="sec alt">
-  <div class="wrap">
-   <h2>Por que funciona no <span class="hl">dia a dia</span></h2>
-   <div class="why">
-    <div class="rv"><div class="ic"><svg><use href="#i-cloud"/></svg></div><b>Nada para instalar</b><span>Abre no navegador. Seus dados ficam na nuvem.</span></div>
-    <div class="rv"><div class="ic"><svg><use href="#i-phone"/></svg></div><b>Funciona no celular</b><span>PC, tablet ou celular, com a mesma conta.</span></div>
-    <div class="rv"><div class="ic"><svg><use href="#i-key"/></svg></div><b>Cada um vê o que deve</b><span>Acessos separados para dono, gerente, caixa e barbeiro.</span></div>
-    <div class="rv"><div class="ic"><svg><use href="#i-lock"/></svg></div><b>Você fecha o caixa</b><span>Barbeiro lança, só quem tem permissão fecha e exclui.</span></div>
-   </div>
-  </div>
- </section>
-
- <section class="sec" id="planos">
-  <div class="wrap">
-   <h2>Escolha o <span class="hl">plano ideal</span> para a sua barbearia</h2>
-   <p class="lead">Teste qualquer plano por 7 dias grátis. Cobrança mensal, sem surpresa.</p>
+   <h2 class="ttl">Planos</h2>
+   <p class="lead center">7 dias grátis com o sistema completo. Cobrança mensal, cancele quando quiser.</p>
    <div class="plans">
-    <div class="plan rv"><header><svg><use href="#i-rocket"/></svg><h3>Start</h3></header><div class="price"><sup>R$</sup>49,99<small>/mês</small></div><p class="for">Para começar</p>
-     <ul><li><svg><use href="#i-check"/></svg>Até 3 profissionais</li><li><svg><use href="#i-check"/></svg>Agenda e clientes</li><li><svg><use href="#i-check"/></svg>Caixa e comandas</li><li><svg><use href="#i-check"/></svg>Comissões, metas e relatórios</li><li class="no"><svg><use href="#i-x"/></svg>Iara IA não incluída</li></ul>
-     <a class="btn btn-go" href="auth.html?mode=signup">Testar 7 dias grátis</a><div class="safe"><svg><use href="#i-lock"/></svg>Pagamento seguro via Mercado Pago</div></div>
-    <div class="plan top3 rv"><span class="tag">MAIS ESCOLHIDO</span><header><svg><use href="#i-crown"/></svg><h3>Pro</h3></header><div class="price"><sup>R$</sup>89,99<small>/mês</small></div><p class="for">Para crescer</p>
-     <ul><li><svg><use href="#i-check"/></svg>Até 8 profissionais</li><li><svg><use href="#i-check"/></svg>Relatórios completos</li><li><svg><use href="#i-check"/></svg>Personalização da sua barbearia</li><li><svg><use href="#i-check"/></svg><b>Iara IA no WhatsApp</b></li></ul>
-     <a class="btn btn-go" href="auth.html?mode=signup">Testar 7 dias grátis</a><div class="safe"><svg><use href="#i-lock"/></svg>Pagamento seguro via Mercado Pago</div></div>
-    <div class="plan rv"><header><svg><use href="#i-layers"/></svg><h3>Business</h3></header><div class="price"><sup>R$</sup>129,99<small>/mês</small></div><p class="for">Operação completa</p>
-     <ul><li><svg><use href="#i-check"/></svg>Profissionais ilimitados</li><li><svg><use href="#i-check"/></svg>Permissões de acesso (recepção, barbeiro, gerente)</li><li><svg><use href="#i-check"/></svg>Iara IA: consulta, agenda, cancela e remarca</li></ul>
-     <a class="btn btn-go" href="auth.html?mode=signup">Testar 7 dias grátis</a><div class="safe"><svg><use href="#i-lock"/></svg>Pagamento seguro via Mercado Pago</div></div>
+    <div class="plan rv"><b class="pn">Start</b><span class="pf">Para começar</span><div class="pr"><small>R$</small>49<span>,99/mês</span></div>
+     <ul><li>Até 3 profissionais</li><li>Agenda e clientes</li><li>Caixa e comandas</li><li>Comissões, metas e relatórios</li><li class="no">Iara IA não incluída</li></ul>
+     <a class="b b-blue" href="auth.html?mode=signup">Testar 7 dias grátis</a></div>
+    <div class="plan top rv"><i class="badge">Mais escolhido</i><b class="pn">Pro</b><span class="pf">Para crescer</span><div class="pr"><small>R$</small>89<span>,99/mês</span></div>
+     <ul><li>Até 8 profissionais</li><li>Relatórios completos</li><li>Personalização da sua barbearia</li><li>Iara IA no WhatsApp</li></ul>
+     <a class="b b-blue" href="auth.html?mode=signup">Testar 7 dias grátis</a></div>
+    <div class="plan rv"><b class="pn">Business</b><span class="pf">Operação completa</span><div class="pr"><small>R$</small>129<span>,99/mês</span></div>
+     <ul><li>Profissionais ilimitados</li><li>Permissões de acesso (recepção, barbeiro, gerente)</li><li>Iara IA: consulta, agenda, cancela e remarca</li></ul>
+     <a class="b b-blue" href="auth.html?mode=signup">Testar 7 dias grátis</a></div>
    </div>
-   <div class="guar rv"><svg><use href="#i-shield"/></svg><span><b>7 dias grátis.</b> Se não gostar, não paga nada.</span></div>
+   <p class="note">Pagamento mensal e seguro pelo Mercado Pago.</p>
   </div>
  </section>
 
- <section class="sec alt" id="duvidas">
-  <div class="wrap faq">
-   <div><h2>Dúvidas <span class="hl">frequentes</span></h2><p class="lead">Tire suas principais dúvidas sobre o BarbeOne. Ficou alguma? <a class="hl" href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener"><b>Fale com a gente no WhatsApp.</b></a></p></div>
-   <div>
+ <section class="sec" id="uso">
+  <div class="wrap narrow">
+   <h2 class="ttl">Como você vai usar o BarbeOne?</h2>
+   <p class="lead center">Escolha a opção que mais combina com você.</p>
+   <div class="uses">
+    <a class="use rv" href="auth.html?mode=signup"><span class="ui"><svg><use href="#g-store"/></svg></span><span><b>Sou dono de barbearia</b><small>Quero organizar agenda, caixa e equipe.</small></span><svg class="ch"><use href="#g-right"/></svg></a>
+    <a class="use rv" href="auth.html?app=pro"><span class="ui"><svg><use href="#g-scissors"/></svg></span><span><b>Sou barbeiro de uma barbearia</b><small>Meu dono já usa o BarbeOne.</small></span><svg class="ch"><use href="#g-right"/></svg></a>
+    <div class="use rv"><span class="ui"><svg><use href="#g-user"/></svg></span><span><b>Sou cliente</b><small>Peça o link de agendamento para a sua barbearia e marque pelo celular.</small></span></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="sec" id="perguntas">
+  <div class="wrap">
+   <h2 class="ttl">Perguntas frequentes</h2>
+   <div class="faq">
     <details><summary>Precisa instalar alguma coisa?</summary><p>Não. O BarbeOne é 100% online: você acessa pelo navegador do computador, tablet ou celular, com login e senha.</p></details>
-    <details><summary>Funciona no celular?</summary><p>Sim. Agenda, comandas e caixa funcionam no celular. Os barbeiros podem lançar os atendimentos pelo próprio aparelho.</p></details>
-    <details><summary>Meus dados ficam seguros?</summary><p>Os dados ficam na nuvem, com acesso por login e permissões por perfil: cada pessoa da equipe só vê e altera o que você liberar.</p></details>
-    <details><summary>Preciso de cartão para testar? Posso cancelar?</summary><p>O teste de 7 dias é grátis e não pede cartão. Depois, a cobrança é mensal pelo Mercado Pago e você pode pedir o cancelamento pelo sistema, pelo Mercado Pago ou pelo suporte.</p></details>
-    <details><summary>A Iara funciona no meu WhatsApp?</summary><p>A Iara está nos planos Pro e Business e é liberada após o pagamento. Ela conversa com o cliente no WhatsApp, consulta a agenda real da barbearia e marca, remarca ou cancela o horário. Quando precisa, passa o atendimento para você.</p></details>
+    <details><summary>Preciso de cartão para testar?</summary><p>Não. O teste de 7 dias é grátis, com o sistema completo, e não pede cartão.</p></details>
+    <details><summary>Meus barbeiros têm acesso ao sistema?</summary><p>Sim. Cada profissional tem login próprio: vê só a própria agenda, lança comandas e acompanha as próprias comissões. Fechamento de comanda e caixa ficam com você.</p></details>
+    <details><summary>Consigo adicionar mais barbeiros depois?</summary><p>Sim. Você cadastra a equipe quando quiser, dentro do limite do plano. Se precisar de mais, é só mudar de plano.</p></details>
+    <details><summary>O cliente precisa baixar aplicativo para agendar?</summary><p>Não. Ele agenda pelo link da sua barbearia, direto no navegador do celular.</p></details>
+    <details><summary>Funciona no celular?</summary><p>Sim. Agenda, comandas e comissões funcionam no celular, e o barbeiro pode colocar o BarbeOne na tela inicial como um aplicativo.</p></details>
+    <details><summary>Meus dados ficam seguros?</summary><p>Os dados ficam na nuvem, com login e permissões por perfil: cada pessoa da equipe só vê e altera o que você liberar.</p></details>
+    <details><summary>Posso cancelar a qualquer momento?</summary><p>Sim. A cobrança é mensal pelo Mercado Pago e você pode cancelar pelo sistema, pelo Mercado Pago ou pelo suporte.</p></details>
    </div>
+   <p class="lead center small-top">Ficou alguma dúvida? <a href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener">Fale com a gente no WhatsApp.</a></p>
   </div>
  </section>
 
- <section class="final" style="padding-top:56px">
-  <div class="wrap"><div class="box rv"><div><h2>Comece hoje. <span>Sua barbearia merece isso.</span></h2><p>Em poucos minutos sua agenda já está no ar.</p></div><a class="btn btn-go btn-xl" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar 7 dias grátis</a></div></div>
+ <section class="band">
+  <div class="wrap band-in">
+   <h2>Pronto para organizar sua barbearia?</h2>
+   <a class="b b-white b-lg" href="auth.html?mode=signup">Começar teste grátis</a>
+  </div>
  </section>
 </main>
 
-<footer>
- <div class="wrap">
-  <a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>Barbe<span>One</span></b></a>
-  <nav><a href="termos.html">Termos</a><a href="privacidade.html">Privacidade</a><a href="tratamento-dados.html">Tratamento de dados</a><a href="auth.html?mode=login">Entrar</a></nav>
-  <a class="wa" href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20o%20BarbeOne%20na%20minha%20barbearia" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Fale conosco no WhatsApp</a>
-  <small>© 2026 BarbeOne · <span data-legal-field="providerName">Fornecedor</span> · <span data-legal-field="taxId">CPF/CNPJ</span></small>
+<footer class="foot">
+ <div class="wrap foot-in">
+  <div class="foot-brand"><a class="logo" href="#inicio"><img src="barbeone-logo.svg" alt=""><b>BarbeOne</b></a><p>Sistema de agendamento e gestão para barbearias.</p></div>
+  <div><b>Produto</b><a href="#funcoes">Funções</a><a href="#precos">Preços</a><a href="auth.html?mode=login">Entrar</a><a href="auth.html?app=pro">App do barbeiro</a></div>
+  <div><b>Ajuda</b><a href="#perguntas">Perguntas frequentes</a><a href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20BarbeOne" target="_blank" rel="noopener">Contato</a></div>
+  <div><b>Legal</b><a href="termos.html">Termos de uso</a><a href="privacidade.html">Privacidade</a><a href="tratamento-dados.html">Tratamento de dados</a></div>
  </div>
+ <div class="wrap foot-bot"><small>© 2026 BarbeOne · <span data-legal-field="providerName">Fornecedor</span> · <span data-legal-field="taxId">CPF/CNPJ</span> · Todos os direitos reservados.</small></div>
 </footer>
 
-<div class="mcta" id="mcta"><a class="btn btn-go" href="auth.html?mode=signup"><svg><use href="#i-rocket"/></svg>Testar 7 dias grátis</a></div>
+<a class="wa-float" href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><svg><use href="#g-wa"/></svg></a>
+<div class="mcta" id="mcta"><a class="b b-go" href="auth.html?mode=signup">Testar 7 dias grátis</a></div>
 
 <script src="legal-config.js?v=4.8.44"></script>
 <script src="legal.js?v=4.8.44"></script>
-<script>
-(()=>{const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:0,rootMargin:'0px 0px -40px 0px'}):null;
- document.documentElement.classList.add('js');document.querySelectorAll('.rv').forEach(el=>io?io.observe(el):el.classList.add('in'));setTimeout(()=>document.querySelectorAll('.rv').forEach(el=>el.classList.add('in')),2500);
- const m=document.getElementById('mcta'),hero=document.querySelector('.hero');addEventListener('scroll',()=>{m.classList.toggle('on',scrollY>hero.offsetHeight-80&&innerHeight+scrollY<document.body.scrollHeight-160)},{passive:true})})();
-</script>
+<script src="landing-ab.js?v=1.0.0" defer></script>
 </body>
 </html>
