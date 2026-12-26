@@ -34,7 +34,7 @@ function operational(t: any) {
 
 async function loadTenant(tenantId: string) {
   const { data: tenant, error } = await admin.from('tenants')
-    .select('id,name,address,city,state,open_time,close_time,settings,subscription_status,trial_ends_at')
+    .select('id,name,phone,address,city,state,open_time,close_time,settings,subscription_status,trial_ends_at')
     .eq('id', tenantId).maybeSingle();
   if (error) throw error;
   if (!tenant || !operational(tenant) || tenant.settings?.allowOnlineBooking !== true) return null;
@@ -65,20 +65,43 @@ Deno.serve(async (req) => {
     const today = todayTz(tz);
 
     if (action === 'info') {
-      const rows = await catalog(tenantId, ['professionals', 'services']);
-      const professionals = rows.filter(r => r.entity_type === 'professionals' && isActive(r) && r.data?.onlineBooking !== false)
-        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 80) || 'Profissional', serviceIds: Array.isArray(r.data?.serviceIds) ? r.data.serviceIds.slice(0, 300).map((x: unknown) => safe(x, 120)) : [] }));
+      const rows = await catalog(tenantId, ['professionals', 'services', 'serviceCategories']);
+      const photo = (v: unknown) => { const x = String(v || ''); return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x) && x.length < 120000 ? x : ''; };
+      const activePros = rows.filter(r => r.entity_type === 'professionals' && isActive(r) && r.data?.onlineBooking !== false);
+      const professionals = activePros
+        .map(r => ({ id: r.entity_id, name: safe(r.data?.nickname || r.data?.name, 80) || 'Profissional', photo: photo(r.data?.photo), serviceIds: Array.isArray(r.data?.serviceIds) ? r.data.serviceIds.slice(0, 300).map((x: unknown) => safe(x, 120)) : [] }));
       const services = rows.filter(r => r.entity_type === 'services' && isActive(r) && r.data?.onlineBooking !== false)
-        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 100) || 'Serviço', price: r.data?.showPrice === false ? null : Number(r.data?.price || 0), duration: Math.max(5, Number(r.data?.duration || 30)) }));
+        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 100) || 'Serviço', price: r.data?.showPrice === false ? null : Number(r.data?.price || 0), priceFrom: safe(r.data?.priceType, 20) === 'from', duration: Math.max(5, Number(r.data?.duration || 30)), categoryId: safe(r.data?.categoryId, 120), photo: photo(r.data?.photo) }));
+      const usedCats = new Set(services.map(x => x.categoryId).filter(Boolean));
+      const categories = rows.filter(r => r.entity_type === 'serviceCategories' && r.data?.active !== false && usedCats.has(r.entity_id))
+        .map(r => ({ id: r.entity_id, name: safe(r.data?.name, 60) || 'Categoria' }));
+      // horário de atendimento por dia da semana (0=domingo): junta o horário dos profissionais; sem cadastro vale o da barbearia
+      const open0 = String(tenant.open_time || '09:00').slice(0, 5), close0 = String(tenant.close_time || '20:00').slice(0, 5);
+      const hours = Array.from({ length: 7 }, (_, d) => {
+        let lo = 9999, hi = -1, any = false;
+        for (const r of activePros) {
+          const wh = Array.isArray(r.data?.workHours) ? r.data.workHours : [];
+          if (!wh.length) { any = true; lo = Math.min(lo, toMin(open0)); hi = Math.max(hi, toMin(close0)); continue; }
+          const row = wh.find((h: any) => Number(h?.d) === d);
+          if (!row) continue;
+          for (const [a, z] of [[row.a1, row.b1], [row.a2, row.b2]]) if (a && z) { any = true; lo = Math.min(lo, toMin(a)); hi = Math.max(hi, toMin(z)); }
+        }
+        if (!activePros.length) return { open: open0, close: close0 };
+        return any && hi > lo ? { open: hhmm(lo), close: hhmm(hi) } : null;
+      });
+      const pg = tenant.settings?.bookingPage || {};
+      const list = (v: unknown, n: number) => Array.isArray(v) ? v.slice(0, n).map(x => safe(x, 40)).filter(Boolean) : [];
+      const page = { about: safe(pg.about, 1200), instagram: safe(pg.instagram, 60).replace(/^@/, ''), whatsapp: safe(pg.whatsapp, 30), amenities: list(pg.amenities, 12), payments: list(pg.payments, 12) };
       const b = tenant.settings?.branding || {};
       return json({
         ok: true, today,
         tenant: {
-          name: tenant.name || 'Barbearia', address: tenant.address || '', city: tenant.city || '', state: tenant.state || '',
+          name: tenant.name || 'Barbearia', phone: safe(tenant.phone, 40), address: tenant.address || '', city: tenant.city || '', state: tenant.state || '',
+          hours, page,
           openTime: String(tenant.open_time || '09:00').slice(0, 5), closeTime: String(tenant.close_time || '20:00').slice(0, 5),
           branding: { displayName: safe(b.displayName, 80), primaryColor: safe(b.primaryColor, 20), secondaryColor: safe(b.secondaryColor, 20), logoUrl: safe(b.logoUrl, 500) },
         },
-        professionals, services,
+        professionals, services, categories,
       });
     }
 

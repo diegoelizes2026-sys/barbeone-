@@ -3,112 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#071426">
+  <meta name="theme-color" content="#0c0d10">
   <title>Agendamento online · BarbeOne</title>
   <meta name="description" content="Agende seu horário online de forma rápida e segura.">
   <link rel="preconnect" href="https://xokqmhsqvjevfvgjoipy.supabase.co">
   <link rel="icon" href="barbeone-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="booking.css?v=4.8.44">
+  <link rel="stylesheet" href="booking.css?v=5.0.0">
 </head>
 <body>
-  <main class="booking-shell">
-    <section class="booking-card" id="bookingCard">
-      <header class="booking-brand">
-        <div class="booking-logo-wrap">
-          <img id="bookingLogo" class="booking-logo hidden" alt="Logo da barbearia">
-          <div id="bookingMark" class="booking-mark">B</div>
+  <header class="bk-top">
+    <div class="bk-top-in">
+      <a class="bk-top-brand" href="/" aria-label="BarbeOne"><img src="barbeone-logo.svg" alt=""><span>BarbeOne</span></a>
+      <button class="bk-btn bk-btn-sm" type="button" data-book>Agendar</button>
+    </div>
+  </header>
+
+  <div id="bookingLoading" class="bk-state">
+    <div class="bk-spinner" aria-hidden="true"></div>
+    <b>Carregando...</b>
+  </div>
+
+  <div id="bookingError" class="bk-state bk-error hidden" role="alert">
+    <b>Não foi possível abrir o agendamento.</b>
+    <p id="bookingErrorText">Confira o link e tente novamente.</p>
+  </div>
+
+  <main id="bkPage" class="bk-page hidden">
+    <div class="bk-main">
+      <section class="bk-head">
+        <div class="bk-logo"><img id="bookingLogo" class="hidden" alt="Logo da barbearia"><span id="bookingMark">B</span></div>
+        <div class="bk-head-txt">
+          <h1 id="bookingName">Barbearia</h1>
+          <p id="bookingAddress"></p>
         </div>
-        <div>
-          <span class="booking-powered">AGENDAMENTO ONLINE · BARBEONE</span>
-          <h1 id="bookingName">Carregando...</h1>
-          <p id="bookingAddress">Aguarde um instante.</p>
-        </div>
-      </header>
-
-      <div id="bookingLoading" class="booking-state">
-        <div class="booking-spinner" aria-hidden="true"></div>
-        <b>Carregando horários...</b>
-      </div>
-
-      <div id="bookingError" class="booking-state booking-error hidden" role="alert">
-        <b>Não foi possível abrir o agendamento.</b>
-        <p id="bookingErrorText">Confira o link e tente novamente.</p>
-      </div>
-
-      <form id="bookingForm" class="booking-form hidden" novalidate>
-        <section class="booking-section">
-          <div class="booking-section-head">
-            <span>1</span>
-            <div><b>Escolha seu atendimento</b><small>Profissional, serviço e data</small></div>
-          </div>
-          <div class="booking-grid">
-            <label class="booking-field">Barbeiro / Profissional
-              <select id="bookingProfessional" required>
-                <option value="">Escolha o profissional</option>
-              </select>
-            </label>
-            <label class="booking-field">Serviço
-              <select id="bookingService" required>
-                <option value="">Escolha o serviço</option>
-              </select>
-            </label>
-            <label class="booking-field booking-field-full">Data
-              <input id="bookingDate" type="date" required>
-            </label>
-          </div>
-        </section>
-
-        <section class="booking-section">
-          <div class="booking-section-head">
-            <span>2</span>
-            <div><b>Escolha o horário</b><small>Mostramos apenas horários disponíveis</small></div>
-          </div>
-          <div id="bookingSlotsHint" class="booking-hint">Escolha profissional, serviço e data.</div>
-          <div id="bookingSlots" class="booking-slots" aria-live="polite"></div>
-          <input id="bookingTime" type="hidden" required>
-        </section>
-
-        <section class="booking-section">
-          <div class="booking-section-head">
-            <span>3</span>
-            <div><b>Seus dados</b><small>Para identificar o agendamento</small></div>
-          </div>
-          <div class="booking-grid">
-            <label class="booking-field">Seu nome
-              <input id="bookingClientName" type="text" maxlength="80" autocomplete="name" placeholder="Nome completo" required>
-            </label>
-            <label class="booking-field">WhatsApp
-              <input id="bookingClientPhone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="(85) 99999-9999" required>
-            </label>
-            <label class="booking-field booking-field-full">Observações <span>(opcional)</span>
-              <textarea id="bookingNotes" maxlength="500" rows="3" placeholder="Ex.: preferência de corte ou pedido ao profissional. Evite dados sensíveis desnecessários."></textarea>
-            </label>
-            <label class="booking-consent booking-field-full"><input id="bookingWhatsappConsent" type="checkbox"> <span>Quero receber pelo WhatsApp desta barbearia confirmações e lembretes relacionados a este agendamento. Posso cancelar essa autorização a qualquer momento.</span></label>
-            <label class="booking-honeypot" aria-hidden="true">Site<input id="bookingWebsite" type="text" tabindex="-1" autocomplete="off"></label>
-          </div>
-        </section>
-
-        <div id="bookingSummary" class="booking-summary hidden"></div>
-        <div id="bookingFormError" class="booking-form-error hidden" role="alert"></div>
-
-        <button id="bookingSubmit" class="booking-submit" type="submit" disabled>Confirmar agendamento</button>
-        <p class="booking-privacy">Ao confirmar, seus dados serão usados pela barbearia para realizar e organizar seu atendimento. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>.</p>
-      </form>
-
-      <section id="bookingSuccess" class="booking-success hidden" aria-live="polite">
-        <div class="booking-success-icon">✓</div>
-        <span>AGENDAMENTO CONFIRMADO</span>
-        <h2>Seu horário foi reservado!</h2>
-        <div id="bookingSuccessSummary" class="booking-success-summary"></div>
-        <p>O horário já foi enviado para a agenda do profissional.</p>
-        <button id="bookingAgain" type="button" class="booking-submit booking-secondary">Fazer outro agendamento</button>
+        <button class="bk-btn" type="button" data-book>Agendar agora</button>
       </section>
-    </section>
 
-    <footer class="booking-footer">BarbeOne · Gestão para barbearias e salões</footer>
+      <section id="bkHero" class="bk-hero"></section>
+
+      <nav class="bk-tabs" id="bkTabs" role="tablist"></nav>
+
+      <section class="bk-pane" data-pane="servicos">
+        <p id="bkAbout" class="bk-about hidden"></p>
+        <div id="bkAmenities" class="bk-block hidden">
+          <h2>Comodidades</h2>
+          <div class="bk-amen" id="bkAmenList"></div>
+        </div>
+        <div class="bk-block">
+          <h2>Serviços</h2>
+          <label class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="bkSearch" type="search" placeholder="Pesquisar" aria-label="Pesquisar serviço"></label>
+          <div id="bkCats" class="bk-chips"></div>
+          <div id="bkFeatured" class="bk-featured hidden"></div>
+          <div id="bkServices" class="bk-list"></div>
+        </div>
+      </section>
+
+      <section class="bk-pane hidden" data-pane="profissionais">
+        <div class="bk-block"><h2>Profissionais</h2><div id="bkPros" class="bk-pros"></div></div>
+      </section>
+    </div>
+
+    <aside class="bk-side">
+      <div class="bk-card" id="bkLocation">
+        <h3>Localização</h3>
+        <div class="bk-loc"><p id="bkAddrFull"></p><a id="bkMapLink" class="bk-round" target="_blank" rel="noopener" aria-label="Abrir no mapa"><svg viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8-8-2Z"/></svg></a></div>
+      </div>
+      <div class="bk-card">
+        <h3>Horário de atendimento</h3>
+        <div id="bkHours" class="bk-hours"></div>
+      </div>
+      <div class="bk-card hidden" id="bkPayCard">
+        <h3>Formas de pagamento</h3>
+        <div id="bkPay" class="bk-tags"></div>
+      </div>
+      <div class="bk-card hidden" id="bkSocialCard">
+        <h3>Redes sociais</h3>
+        <div id="bkSocial" class="bk-social"></div>
+      </div>
+      <div class="bk-card hidden" id="bkContactCard">
+        <h3>Contato</h3>
+        <div id="bkContact"></div>
+      </div>
+    </aside>
   </main>
 
+  <footer class="bk-foot">
+    <div class="bk-foot-in">
+      <div><b class="bk-foot-brand"><img src="barbeone-logo.svg" alt="">BarbeOne</b><span>Agendamento online para barbearias e salões.</span></div>
+      <div class="bk-foot-links"><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a><a href="termos.html" target="_blank" rel="noopener">Termos de uso</a><a href="/">Tenho uma barbearia</a></div>
+    </div>
+    <small>© BarbeOne · Gestão para barbearias e salões</small>
+  </footer>
+
+  <!-- Janela de agendamento -->
+  <div id="bkSheet" class="bk-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="bkSheetTitle">
+    <div class="bk-sheet-card">
+      <header class="bk-sheet-head">
+        <button type="button" class="bk-icon-btn" id="bkBack" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div><b id="bkSheetTitle">Agendar</b><small id="bkStepLabel">Passo 1 de 4</small></div>
+        <button type="button" class="bk-icon-btn" id="bkClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="bk-progress"><i id="bkProgress"></i></div>
+
+      <div class="bk-sheet-body">
+        <section class="bk-step" data-step="1">
+          <label class="bk-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="bkStepSearch" type="search" placeholder="Pesquisar serviço"></label>
+          <div id="bkStepServices" class="bk-pick-list"></div>
+        </section>
+        <section class="bk-step hidden" data-step="2">
+          <div id="bkStepPros" class="bk-pick-grid"></div>
+        </section>
+        <section class="bk-step hidden" data-step="3">
+          <div class="bk-days-head"><b id="bkMonth"></b><label class="bk-date-other">Outra data<input id="bookingDate" type="date"></label></div>
+          <div id="bkDays" class="bk-days"></div>
+          <div id="bookingSlotsHint" class="bk-hint">Escolha um dia.</div>
+          <div id="bookingSlots" class="bk-slots" aria-live="polite"></div>
+        </section>
+        <section class="bk-step hidden" data-step="4">
+          <div id="bookingSummary" class="bk-summary"></div>
+          <form id="bookingForm" class="bk-form" novalidate>
+            <label class="bk-field">Seu nome<input id="bookingClientName" type="text" maxlength="80" autocomplete="name" placeholder="Nome completo" required></label>
+            <label class="bk-field">WhatsApp<input id="bookingClientPhone" type="tel" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="(85) 99999-9999" required></label>
+            <label class="bk-field">Observações <span>(opcional)</span><textarea id="bookingNotes" maxlength="500" rows="3" placeholder="Ex.: preferência de corte ou pedido ao profissional."></textarea></label>
+            <label class="bk-consent"><input id="bookingWhatsappConsent" type="checkbox"> <span>Quero receber pelo WhatsApp desta barbearia confirmações e lembretes deste agendamento. Posso cancelar quando quiser.</span></label>
+            <label class="booking-honeypot" aria-hidden="true">Site<input id="bookingWebsite" type="text" tabindex="-1" autocomplete="off"></label>
+            <div id="bookingFormError" class="bk-form-error hidden" role="alert"></div>
+            <button id="bookingSubmit" class="bk-btn bk-btn-block" type="submit">Confirmar agendamento</button>
+            <p class="bk-privacy">Seus dados serão usados pela barbearia para organizar seu atendimento. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a>.</p>
+          </form>
+        </section>
+        <section class="bk-step hidden" data-step="5">
+          <div class="bk-success">
+            <div class="bk-success-icon">✓</div>
+            <span>AGENDAMENTO CONFIRMADO</span>
+            <h2>Seu horário foi reservado!</h2>
+            <div id="bookingSuccessSummary" class="bk-success-summary"></div>
+            <p>O horário já está na agenda do profissional.</p>
+            <button id="bookingAgain" type="button" class="bk-btn bk-btn-ghost bk-btn-block">Fazer outro agendamento</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
   <script src="supabase-config.js?v=4.8.44" defer></script>
-  <script src="booking.js?v=4.9.18" defer></script>
+  <script src="booking.js?v=5.0.0" defer></script>
 </body>
 </html>

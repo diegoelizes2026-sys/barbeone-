@@ -1,3 +1,5 @@
+const BKP_AMEN=['Wi-Fi','Estacionamento','Acessibilidade','Atende crianças','Ar-condicionado','Café / bebidas','TV / games'];
+const BKP_PAY=['Dinheiro','Pix','Cartão de crédito','Cartão de débito'];
 /**
  * BarbeOne — Configurações da Conta & Inicialização
  * Tela de configurações (empresa, identidade visual, senha) e a chamada final boot() que inicia o sistema. ESTE ARQUIVO DEVE SER SEMPRE O ÚLTIMO A CARREGAR.
@@ -22,7 +24,7 @@ function renderSettings(){
  const paymentText=billingStatus==='active'?'Confirmado pelo Mercado Pago':billingStatus==='trial'?'Sem cobrança durante o teste':'Aguardando regularização';
  const planHeadline=billingStatus==='active'?'PRÓXIMA COBRANÇA / VENCIMENTO':billingStatus==='trial'?'SEU TESTE GRATUITO TERMINA EM':'STATUS DA ASSINATURA';
  const planDate=billingStatus==='active'||billingStatus==='trial'?endLabel:statusText;
- const bookingLink=onlineBookingLink();
+ const bookingLink=onlineBookingLink();const bkp=(t.settings&&t.settings.bookingPage)||{};
 
  $('#content').innerHTML=`
  <div class="account-config-shell">
@@ -120,6 +122,16 @@ function renderSettings(){
       <label class="check online-booking-toggle"><input id="setOnline" type="checkbox" ${t.settings?.allowOnlineBooking?'checked':''}> Permitir que clientes agendem sozinhos pelo link público</label>
       <div class="online-booking-link-row"><input id="setBookingLink" value="${esc(bookingLink)}" readonly aria-label="Link público de agendamento"><button class="btn btn-outline" type="button" id="copyBookingLink">Copiar link</button><a class="btn btn-ghost" id="openBookingLink" href="${esc(bookingLink)}" target="_blank" rel="noopener">Abrir</a></div>
       <span class="muted small">O cliente escolhe barbeiro, serviço, data, horário e pode escrever uma observação. Ao confirmar, o horário entra na agenda do profissional em tempo real.</span>
+     </div>
+     <div class="field full online-booking-settings bkp-settings">
+      <span>Página de agendamento (o que o cliente vê no link)</span>
+      <label class="field">Sobre a barbearia<textarea id="bkpAbout" rows="3" maxlength="1200" placeholder="Ex.: Há mais de 10 anos transformando cortes em experiências.">${esc(bkp.about||'')}</textarea></label>
+      <div class="split"><label class="field">Instagram<input id="bkpIg" maxlength="60" placeholder="@suabarbearia" value="${esc(bkp.instagram||'')}"></label><label class="field">WhatsApp da barbearia<input id="bkpWa" maxlength="30" placeholder="(85) 99999-9999" value="${esc(bkp.whatsapp||t.phone||'')}"></label></div>
+      <span class="muted small">Comodidades</span>
+      <div class="bkp-checks">${BKP_AMEN.map(a=>`<label class="check"><input type="checkbox" data-bkp-amen value="${esc(a)}" ${(bkp.amenities||[]).includes(a)?'checked':''}> ${esc(a)}</label>`).join('')}</div>
+      <span class="muted small">Formas de pagamento</span>
+      <div class="bkp-checks">${BKP_PAY.map(a=>`<label class="check"><input type="checkbox" data-bkp-pay value="${esc(a)}" ${(bkp.payments||[]).includes(a)?'checked':''}> ${esc(a)}</label>`).join('')}</div>
+      <span class="muted small">A logo, as fotos dos serviços e dos profissionais, as categorias e o horário de trabalho de cada profissional também aparecem na página.</span>
      </div>
      <button class="btn btn-primary">Salvar operação</button>
     </form>
@@ -274,7 +286,7 @@ function renderSettings(){
   }catch(err){console.error('BarbeOne company save:',err);toast(err?.message||'Não foi possível salvar os dados da empresa.');}
  };
  $('#copyBookingLink')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(bookingLink);toast('Link público copiado.')}catch(_){prompt('Copie o link:',bookingLink)}});
- $('#opsForm').onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button[type="submit"]');t.openTime=$('#setOpen').value;t.closeTime=$('#setClose').value;t.monthlyGoal=Number($('#setGoal').value||0);t.settings.commissionDefault=Number($('#setComm').value||0);t.settings.appointmentToleranceMinutes=Math.max(0,Math.min(60,Number($('#setTolerance').value||10)));t.settings.allowOnlineBooking=$('#setOnline').checked;if(btn){btn.disabled=true;btn.textContent='Salvando...'}try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();toast(t.settings.allowOnlineBooking?'Agendamento online ativado. O link já pode ser compartilhado.':'Agendamento online desativado.')}catch(err){console.error('BarbeOne online booking settings:',err);toast(err?.message||'Não foi possível salvar o agendamento online.')}finally{if(btn){btn.disabled=false;btn.textContent='Salvar operação'}}};
+ $('#opsForm').onsubmit=async e=>{e.preventDefault();const btn=e.currentTarget.querySelector('button[type="submit"]');t.openTime=$('#setOpen').value;t.closeTime=$('#setClose').value;t.monthlyGoal=Number($('#setGoal').value||0);t.settings.commissionDefault=Number($('#setComm').value||0);t.settings.appointmentToleranceMinutes=Math.max(0,Math.min(60,Number($('#setTolerance').value||10)));t.settings.allowOnlineBooking=$('#setOnline').checked;t.settings.bookingPage={about:$('#bkpAbout').value.trim().slice(0,1200),instagram:$('#bkpIg').value.trim().replace(/^@/,'').slice(0,60),whatsapp:$('#bkpWa').value.trim().slice(0,30),amenities:$$('[data-bkp-amen]:checked').map(x=>x.value),payments:$$('[data-bkp-pay]:checked').map(x=>x.value)};if(btn){btn.disabled=true;btn.textContent='Salvando...'}try{if(CLOUD_MODE)await syncAccountNow();else saveAccount();toast(t.settings.allowOnlineBooking?'Agendamento online ativado. O link já pode ser compartilhado.':'Agendamento online desativado.')}catch(err){console.error('BarbeOne online booking settings:',err);toast(err?.message||'Não foi possível salvar o agendamento online.')}finally{if(btn){btn.disabled=false;btn.textContent='Salvar operação'}}};
 
  $('#ownerShowPassword')?.addEventListener('change',e=>{const type=e.target.checked?'text':'password';$('#ownerNewPassword').type=type;$('#ownerConfirmPassword').type=type});
  $('#ownerPasswordForm')?.addEventListener('submit',async e=>{
