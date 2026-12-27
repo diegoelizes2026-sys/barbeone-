@@ -94,9 +94,10 @@ function bindAuth(){
  $$('[data-open-auth]').forEach(btn=>btn.addEventListener('click',()=>showAuth(btn.dataset.openAuth||'login')));
  $('#backToLanding')?.addEventListener('click',showLanding);
  $('#heroTrialCta')?.addEventListener('click',()=>selectAuthTab('signup'));
+ $$('[data-auth-go]').forEach(b=>b.addEventListener('click',()=>{selectAuthTab(b.dataset.authGo);document.querySelector('.auth-card')?.scrollIntoView({block:'start'})}));
  $('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#loginEmail').value.trim().toLowerCase(),pass=$('#loginPassword').value;
   if(!CLOUD_MODE)return toast('Conexão segura indisponível. Acesso bloqueado.');
-  try{const {user}=await window.BarbeCloud.signIn(email,pass);const acc=await window.BarbeCloud.loadAccount(user);if(!acc)throw new Error('Conta sem barbearia vinculada.');if(acc.cloudMember?.role==='barber'){await window.BarbeCloud.signOut();return toast('Barbeiro: entre pela aba Barbeiro.')}await startCloudSession(user)}catch(err){console.error(err);toast(err.message||'E-mail ou senha inválidos.')}
+  try{const {user}=await window.BarbeCloud.signIn(email,pass);const acc=await window.BarbeCloud.loadAccount(user);if(!acc)throw new Error('Conta sem barbearia vinculada.');if(acc.cloudMember?.role==='barber'){await window.BarbeCloud.signOut();return toast('Barbeiro: entre pela aba "Sou barbeiro".')}await startCloudSession(user)}catch(err){console.error(err);toast(err.message||'E-mail ou senha inválidos.')}
  });
  $('#barberLoginForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#barberLoginEmail').value.trim().toLowerCase(),pass=$('#barberLoginPassword').value;
   if(!CLOUD_MODE)return toast('Conexão segura indisponível. Acesso bloqueado.');

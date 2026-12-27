@@ -1,0 +1,84 @@
+/* BarbeOne — tela de entrar / criar conta, no mesmo visual da página de venda.
+   Só vale fora do app do barbeiro (body.bo-auth-pro tem visual próprio). */
+html body:not(.bo-auth-pro) #authView{--ab-blue:#1463ff;--ab-blue-d:#0f4fd1;--ab-navy:#0b1220;--ab-gray:#f5f7fa;--ab-line:#e5e7eb;--ab-ink:#1f2937;--ab-mut:#6b7280;--ab-go:#ff8a00;--ab-go-d:#e67a00;
+ position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1.05fr 1fr;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--ab-gray);color:var(--ab-ink)}
+html body:not(.bo-auth-pro) #authView.hidden{display:none}
+html body:not(.bo-auth-pro) #authView .auth-brand-panel,html body:not(.bo-auth-pro) #authView .auth-card-wrap{min-height:calc(100vh / var(--apz,1))}
+
+/* lado esquerdo: foto com azul-marinho, como o topo da página de venda */
+html body:not(.bo-auth-pro) #authView .auth-brand-panel{position:relative;display:flex;flex-direction:column;padding:40px 56px;color:#fff;background:var(--ab-navy) url(hero-barbeiro.jpg) center 30%/cover no-repeat;overflow:hidden}
+html body:not(.bo-auth-pro) #authView .auth-brand-panel::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(11,18,32,.84),rgba(11,18,32,.8))}
+html body:not(.bo-auth-pro) #authView .auth-brand-panel>*{position:relative}
+html body:not(.bo-auth-pro) #authView .auth-topline{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;width:100%;margin:0}
+html body:not(.bo-auth-pro) #authView .brand{display:inline-flex;align-items:center;gap:10px;color:inherit;font-weight:700;font-size:20px}
+html body:not(.bo-auth-pro) #authView .brand img{width:34px;height:34px}
+html body:not(.bo-auth-pro) #authView .auth-back{margin:0;width:auto;background:transparent;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:8px;padding:8px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+html body:not(.bo-auth-pro) #authView .auth-back:hover{background:rgba(255,255,255,.1)}
+html body:not(.bo-auth-pro) #authView .hero-copy{max-width:520px;margin:auto 0}
+html body:not(.bo-auth-pro) #authView .eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7ea6ff}
+html body:not(.bo-auth-pro) #authView .hero-copy h1{font-size:44px;line-height:1.15;font-weight:700;letter-spacing:-.01em;margin:14px 0 26px;color:#fff}
+html body:not(.bo-auth-pro) #authView .auth-points{list-style:none;margin:0 0 32px;padding:0;display:grid;gap:14px}
+html body:not(.bo-auth-pro) #authView .auth-points li{position:relative;padding-left:32px;font-size:16px;color:rgba(255,255,255,.88);line-height:1.5}
+html body:not(.bo-auth-pro) #authView .auth-points li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(74,222,128,.16)}
+html body:not(.bo-auth-pro) #authView .auth-points li::after{content:"";position:absolute;left:6px;top:7px;width:8px;height:5px;border-left:2px solid #4ade80;border-bottom:2px solid #4ade80;transform:rotate(-45deg)}
+html body:not(.bo-auth-pro) #authView .hero-trial-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+html body:not(.bo-auth-pro) #authView .hero-trial-actions span{font-size:14px;color:rgba(255,255,255,.7)}
+html body:not(.bo-auth-pro) #authView #heroTrialCta{background:var(--ab-go);border:0;color:#fff;min-height:50px;padding:0 26px;border-radius:8px;font:600 16px Inter,sans-serif;box-shadow:none;cursor:pointer}
+html body:not(.bo-auth-pro) #authView #heroTrialCta:hover{background:var(--ab-go-d)}
+html body:not(.bo-auth-pro) #authView .auth-footer{font-size:13px;color:rgba(255,255,255,.55)}
+html body:not(.bo-auth-pro) #authView .auth-footer a{color:rgba(255,255,255,.75);text-decoration:none}
+html body:not(.bo-auth-pro) #authView .auth-footer a:hover{color:#fff}
+
+/* lado direito: cartão branco */
+html body:not(.bo-auth-pro) #authView .auth-card-wrap{display:grid;place-items:center;padding:40px 24px;background:var(--ab-gray)}
+html body:not(.bo-auth-pro) #authView .auth-card{width:min(440px,100%);background:#fff;border:1px solid var(--ab-line);border-radius:14px;padding:32px;box-shadow:0 12px 32px rgba(16,24,40,.08);color:var(--ab-ink)}
+html body:not(.bo-auth-pro) #authView .mobile-brand{display:none}
+html body:not(.bo-auth-pro) #authView .auth-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--ab-gray);border:1px solid var(--ab-line);border-radius:10px;padding:4px;margin:0 0 28px}
+html body:not(.bo-auth-pro) #authView .auth-tab{border:0;background:transparent;color:var(--ab-mut);min-height:40px;padding:8px 6px;border-radius:7px;font:600 14px Inter,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+html body:not(.bo-auth-pro) #authView .auth-tab:hover{color:var(--ab-ink)}
+html body:not(.bo-auth-pro) #authView .auth-tab.active{background:#fff;color:var(--ab-blue);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+html body:not(.bo-auth-pro) #authView .auth-form h2{margin:0 0 6px;font-size:24px;font-weight:700;color:var(--ab-ink);letter-spacing:-.01em}
+html body:not(.bo-auth-pro) #authView .auth-form>p{margin:0 0 22px;color:var(--ab-mut);font-size:15px}
+html body:not(.bo-auth-pro) #authView .auth-form label:not(.check){display:block;font-size:14px;font-weight:600;color:#374151;margin:0 0 16px}
+html body:not(.bo-auth-pro) #authView .auth-form input:not([type=checkbox]){display:block;width:100%;margin-top:6px;min-height:46px;background:#fff;border:1px solid #d1d5db;color:var(--ab-ink);padding:11px 14px;border-radius:8px;font:400 15px Inter,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+html body:not(.bo-auth-pro) #authView .auth-form input:not([type=checkbox])::placeholder{color:#9ca3af}
+html body:not(.bo-auth-pro) #authView .auth-form input:not([type=checkbox]):focus{border-color:var(--ab-blue);box-shadow:0 0 0 3px rgba(20,99,255,.15)}
+html body:not(.bo-auth-pro) #authView .auth-form .check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#4b5563;margin:-6px 0 14px;cursor:pointer}
+html body:not(.bo-auth-pro) #authView .auth-form .check input{width:16px;height:16px;margin:0;accent-color:var(--ab-blue);flex:none}
+html body:not(.bo-auth-pro) #authView .auth-form .legal-check{align-items:flex-start;margin:4px 0 18px;line-height:1.5}
+html body:not(.bo-auth-pro) #authView .auth-form .legal-check input{margin-top:3px}
+html body:not(.bo-auth-pro) #authView .auth-form .legal-check a{color:var(--ab-blue);font-weight:600}
+html body:not(.bo-auth-pro) #authView .auth-form .form-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+html body:not(.bo-auth-pro) #authView .auth-form .form-row .check{margin:0}
+html body:not(.bo-auth-pro) #authView .auth-form .link-btn{background:none;border:0;padding:0;color:var(--ab-blue);font:600 14px Inter,sans-serif;cursor:pointer;text-decoration:none}
+html body:not(.bo-auth-pro) #authView .auth-form .link-btn:hover{text-decoration:underline}
+html body:not(.bo-auth-pro) #authView .auth-form .btn-block{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:0;border-radius:8px;background:var(--ab-blue);color:#fff;font:600 16px Inter,sans-serif;box-shadow:none;cursor:pointer;transition:background .15s}
+html body:not(.bo-auth-pro) #authView .auth-form .btn-block:hover{background:var(--ab-blue-d)}
+html body:not(.bo-auth-pro) #authView .auth-form .btn-block.btn-go{background:var(--ab-go)}
+html body:not(.bo-auth-pro) #authView .auth-form .btn-block.btn-go:hover{background:var(--ab-go-d)}
+html body:not(.bo-auth-pro) #authView .auth-form small{display:block;text-align:center;color:var(--ab-mut);font-size:13px;margin-top:14px;line-height:1.5}
+html body:not(.bo-auth-pro) #authView .auth-switch{display:grid;gap:8px;margin-top:22px;padding-top:20px;border-top:1px solid var(--ab-line);text-align:center;font-size:14px;color:var(--ab-mut)}
+html body:not(.bo-auth-pro) #authView .auth-legal-links{display:none}
+html body:not(.bo-auth-pro) #authView :focus-visible{outline:3px solid #93b4ff;outline-offset:2px}
+
+/* celular e tablet: topo azul-marinho curto + cartão */
+@media (max-width:900px){
+ html body:not(.bo-auth-pro) #authView{grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:start;background:var(--ab-gray)}
+ html body:not(.bo-auth-pro) #authView .auth-brand-panel,html body:not(.bo-auth-pro) #authView .auth-card-wrap{min-height:0}
+ html body:not(.bo-auth-pro) #authView .auth-brand-panel{padding:20px 20px 64px}
+ html body:not(.bo-auth-pro) #authView .hero-copy{margin:26px 0 0}
+ html body:not(.bo-auth-pro) #authView .eyebrow,html body:not(.bo-auth-pro) #authView .auth-points,html body:not(.bo-auth-pro) #authView .auth-footer{display:none}
+ html body:not(.bo-auth-pro) #authView .hero-copy h1{font-size:26px;margin:0 0 16px}
+ html body:not(.bo-auth-pro) #authView .hero-trial-actions{gap:8px 12px}
+ html body:not(.bo-auth-pro) #authView #heroTrialCta{min-height:44px;padding:0 18px;font-size:15px}
+ html body:not(.bo-auth-pro) #authView .hero-trial-actions span{font-size:13px}
+ html body:not(.bo-auth-pro) #authView .auth-back{padding:7px 12px;font-size:13px}
+ html body:not(.bo-auth-pro) #authView .auth-card-wrap{display:block;padding:0 16px 32px;margin-top:-44px;position:relative}
+ html body:not(.bo-auth-pro) #authView .auth-card{margin:0 auto;padding:24px 20px}
+}
+@media (max-width:380px){
+ html body:not(.bo-auth-pro) #authView .auth-tab{font-size:13px;padding:8px 2px}
+}
+
+/* app do barbeiro instalado: esconde os atalhos desta tela */
+body.bo-auth-pro #authView .auth-switch{display:none}

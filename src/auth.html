@@ -17,67 +17,72 @@
   <meta name="apple-mobile-web-app-title" content="BarbeOne Pro" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="stylesheet" href="styles.css?v=4.8.44" />
+  <link rel="stylesheet" href="auth-ab.css?v=1.0.0" />
 </head>
 <body data-page="auth">
   <div id="apBoot" style="position:fixed;inset:0;z-index:99999;background:rgba(9,16,30,.92);display:flex;align-items:center"><div class="apb-band"><div class="apb-load"><i></i>Carregando…</div><p class="apb-phrase"></p></div></div>
   <div id="toast" class="toast" aria-live="polite"></div>
   <section id="authView" class="auth-shell hidden">
     <div class="auth-brand-panel">
-      <div class="auth-topline"><button class="auth-back" id="backToLanding" type="button">← Voltar ao início</button><div class="brand brand-lg"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div></div>
+      <div class="auth-topline"><div class="brand brand-lg"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div><button class="auth-back" id="backToLanding" type="button">← Voltar ao site</button></div>
       <div class="hero-copy">
-        <span class="eyebrow">GESTÃO PARA BARBEARIAS E SALÕES</span>
-        <div class="trial-hero-badge">✓ TESTE GRÁTIS POR 7 DIAS</div>
-        <h1>Seu negócio em <span>um só lugar.</span></h1>
-        <p>Teste o BarbeOne completo por 7 dias: agenda, clientes, equipe, comandas, caixa, comissão, link de agendamento e Iara no WhatsApp. <b>Depois, escolha o plano ideal para continuar.</b></p>
-        <div class="feature-pills">
-          <span>✓ Sistema completo</span><span>✓ Link de agendamento</span><span>✓ Iara no WhatsApp</span><span>✓ 7 dias grátis</span>
-        </div>
+        <span class="eyebrow">Sistema para barbearias</span>
+        <h1>Sua barbearia organizada, do agendamento ao caixa.</h1>
+        <ul class="auth-points">
+          <li>Agenda online e link para o cliente agendar sozinho</li>
+          <li>Comandas, caixa e comissões calculadas automaticamente</li>
+          <li>App do barbeiro com a própria agenda no celular</li>
+        </ul>
         <div class="hero-trial-actions">
-          <button class="btn btn-primary" id="heroTrialCta" type="button">Começar 7 dias grátis</button>
-          <span>Sem cobrança durante o período grátis.</span>
+          <button class="btn btn-primary" id="heroTrialCta" type="button">Começar teste grátis de 7 dias</button>
+          <span>Sem cartão de crédito para testar.</span>
         </div>
       </div>
-      <div class="auth-footer">BarbeOne · Gestão, equipe e crescimento</div>
+      <div class="auth-footer">© 2026 BarbeOne · <a href="termos.html" target="_blank" rel="noopener">Termos</a> · <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
     </div>
 
     <div class="auth-card-wrap">
       <div class="auth-card">
         <div class="mobile-brand brand"><img class="barbeone-brand-logo" src="barbeone-logo.svg" alt="Logo BarbeOne"><span>BarbeOne</span></div>
-        <div class="auth-tabs">
-          <button class="auth-tab active" data-auth-tab="login">Entrar</button>
-          <button class="auth-tab" data-auth-tab="barber">Profissional</button>
-          <button class="auth-tab" data-auth-tab="signup">Criar conta</button>
+        <div class="auth-tabs" role="tablist" aria-label="Como você quer acessar">
+          <button class="auth-tab active" data-auth-tab="login" type="button">Entrar</button>
+          <button class="auth-tab" data-auth-tab="barber" type="button">Sou barbeiro</button>
+          <button class="auth-tab" data-auth-tab="signup" type="button">Criar conta</button>
         </div>
 
         <form id="loginForm" class="auth-form">
-          <h2>Acesse o BarbeOne</h2>
-          <p>Proprietário, gerente e caixa entram por aqui.</p>
-          <label>E-mail de acesso<input id="loginEmail" type="email" autocomplete="email" required placeholder="voce@barbearia.com" /></label>
-          <label>Senha<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••" /></label><label class="check password-show-check"><input type="checkbox" id="showLoginPassword" data-password-target="loginPassword" /> Ver senha</label>
+          <h2>Entrar no BarbeOne</h2>
+          <p>Para o dono, o gerente e a recepção da barbearia.</p>
+          <label>E-mail<input id="loginEmail" type="email" autocomplete="email" required placeholder="voce@barbearia.com" /></label>
+          <label>Senha<input id="loginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Sua senha" /></label><label class="check password-show-check"><input type="checkbox" id="showLoginPassword" data-password-target="loginPassword" /> Ver senha</label>
           <div class="form-row between"><label class="check"><input type="checkbox" id="rememberMe" /> Lembrar de mim</label><button type="button" class="link-btn" id="forgotPassword">Esqueci a senha</button></div>
-          <button class="btn btn-primary btn-block" type="submit">Acessar painel</button>
-          <small>Barbeiro: use a aba <b>Profissional</b> com o acesso criado pelo proprietário.</small>
+          <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+          <div class="auth-switch">
+            <span>Ainda não tem conta? <button type="button" class="link-btn" data-auth-go="signup">Criar conta grátis</button></span>
+            <span>É barbeiro? <button type="button" class="link-btn" data-auth-go="barber">Entrar como barbeiro</button></span>
+          </div>
         </form>
 
         <form id="barberLoginForm" class="auth-form hidden">
           <h2>Acesso do barbeiro</h2>
-          <p>Use somente o e-mail e a senha criados pelo proprietário.</p>
+          <p>Entre com o e-mail e a senha que o dono da barbearia criou para você.</p>
           <label>E-mail do barbeiro<input id="barberLoginEmail" type="email" autocomplete="email" required placeholder="barbeiro@barbearia.com" /></label>
-          <label>Senha<input id="barberLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="••••••••" /></label><label class="check password-show-check"><input type="checkbox" id="showBarberPassword" data-password-target="barberLoginPassword" /> Ver senha</label>
+          <label>Senha<input id="barberLoginPassword" type="password" autocomplete="current-password" required minlength="8" placeholder="Sua senha" /></label><label class="check password-show-check"><input type="checkbox" id="showBarberPassword" data-password-target="barberLoginPassword" /> Ver senha</label>
           <button class="btn btn-primary btn-block" type="submit">Entrar como barbeiro</button>
-          <small>Não tem acesso? Peça ao proprietário da barbearia para criar seu login.</small>
+          <small>Não tem acesso? Peça ao dono da barbearia para criar o seu login.</small>
+          <div class="auth-switch"><span>É o dono da barbearia? <button type="button" class="link-btn" data-auth-go="login">Entrar no painel</button></span></div>
         </form>
 
         <form id="signupForm" class="auth-form hidden">
-          <h2>Crie sua conta</h2>
-          <p>Comece seu teste gratuito e configure sua barbearia.</p>
-          <label>Seu nome<input id="signupName" type="text" required placeholder="Seu nome" /></label>
+          <h2>Crie sua conta grátis</h2>
+          <p>7 dias com o sistema completo. Sem cartão de crédito.</p>
+          <label>Seu nome<input id="signupName" type="text" autocomplete="name" required placeholder="Seu nome" /></label>
           <label>E-mail<input id="signupEmail" type="email" autocomplete="email" required placeholder="voce@barbearia.com" /></label>
           <label>Senha<input id="signupPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="Mínimo de 8 caracteres" /></label><label class="check password-show-check"><input type="checkbox" id="showSignupPassword" data-password-target="signupPassword" /> Ver senha</label>
           <label class="check legal-check"><input id="termsCheck" type="checkbox" required /> <span>Li e concordo com os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso e Contrato de Assinatura</a> e com a <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
-          <button class="btn btn-primary btn-block" type="submit">Criar conta grátis</button>
-          <small>7 dias grátis. O plano pago só é ativado após a confirmação do pagamento pelo Mercado Pago.</small>
-          <div class="auth-legal-links"><a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a><span>•</span><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
+          <button class="btn btn-primary btn-block btn-go" type="submit">Criar conta grátis</button>
+          <small>Depois do teste, o plano pago só é ativado após a confirmação do pagamento pelo Mercado Pago.</small>
+          <div class="auth-switch"><span>Já tem conta? <button type="button" class="link-btn" data-auth-go="login">Entrar</button></span></div>
         </form>
       </div>
     </div>
@@ -154,7 +159,7 @@
   <script src="js/00-nucleo-utilitarios.js?v=4.8.45" defer></script>
   <script src="js/01-personalizacao-e-menu.js?v=4.8.44" defer></script>
   <script src="js/02-sessao-e-permissoes.js?v=4.9.38" defer></script>
-  <script src="js/03-autenticacao-e-shell.js?v=4.8.46" defer></script>
+  <script src="js/03-autenticacao-e-shell.js?v=4.8.47" defer></script>
   <script src="js/04-dashboard-e-financeiro.js?v=4.8.44" defer></script>
   <script src="js/05-crm-clientes-e-clube.js?v=4.8.44" defer></script>
   <script src="js/06-agenda.js?v=4.8.44" defer></script>
