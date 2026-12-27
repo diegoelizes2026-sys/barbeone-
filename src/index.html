@@ -22,7 +22,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="BarbeOne Pro"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
-  <link rel="stylesheet" href="landing-ab.css?v=1.0.0"/>
+  <link rel="stylesheet" href="landing-ab.css?v=1.1.0"/>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BarbeOne","applicationCategory":"BusinessApplication","operatingSystem":"Web","url":"https://www.barbeone.com.br/","description":"Sistema de gestão para barbearias com agenda, comandas, caixa, comissões e recepcionista IA no WhatsApp."}</script>
 </head>
 <body data-page="index" class="lp">
@@ -241,11 +241,34 @@
  <div class="wrap foot-bot"><small>© 2026 BarbeOne · <span data-legal-field="providerName">Fornecedor</span> · <span data-legal-field="taxId">CPF/CNPJ</span> · Todos os direitos reservados.</small></div>
 </footer>
 
+<div class="pop hidden" id="pop" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+ <div class="pop-bg" data-pop-close></div>
+ <div class="pop-card" tabindex="-1">
+  <button type="button" class="pop-x" data-pop-close aria-label="Fechar"><svg><use href="#g-close"/></svg></button>
+  <div class="pop-art" aria-hidden="true">
+   <div class="pop-pole"><i></i></div>
+   <div class="pop-days"><b>7</b><span>dias<br>grátis</span></div>
+  </div>
+  <div class="pop-body">
+   <span class="pop-kick">Teste grátis</span>
+   <h2 id="popTitle">Organize sua barbearia em 7 dias</h2>
+   <p>Use o BarbeOne completo, sem pagar nada e sem cartão de crédito.</p>
+   <ul>
+    <li><svg><use href="#g-check"/></svg>Agenda online e link para o cliente agendar</li>
+    <li><svg><use href="#g-check"/></svg>Comandas, caixa e comissões</li>
+    <li><svg><use href="#g-check"/></svg>App do barbeiro no celular</li>
+   </ul>
+   <a class="b b-go b-lg pop-cta" href="auth.html?mode=signup">Começar meu teste grátis</a>
+   <a class="pop-wa" href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener"><svg><use href="#g-wa"/></svg>Prefiro tirar dúvidas no WhatsApp</a>
+   <button type="button" class="pop-later" data-pop-close>Agora não</button>
+  </div>
+ </div>
+</div>
 <a class="wa-float" href="https://wa.me/5585920100589?text=Ol%C3%A1%2C%20quero%20conhecer%20o%20BarbeOne" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><svg><use href="#g-wa"/></svg></a>
 <div class="mcta" id="mcta"><a class="b b-go" href="auth.html?mode=signup">Testar 7 dias grátis</a></div>
 
 <script src="legal-config.js?v=4.8.44"></script>
 <script src="legal.js?v=4.8.44"></script>
-<script src="landing-ab.js?v=1.0.0" defer></script>
+<script src="landing-ab.js?v=1.1.0" defer></script>
 </body>
 </html>
