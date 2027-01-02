@@ -1354,3 +1354,8 @@ body #modal .modal-card:has(.apx){width:min(760px,calc(100vw / var(--apz,1) - 24
 .bkp-gal-empty{grid-column:1/-1;border:1px dashed #cbd5e1;border-radius:10px;padding:18px;text-align:center;color:#64748b;font-size:14px}
 .bkp-gal-actions{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .bkp-gal-add{cursor:pointer}
+
+/* Planos: nome e preço legíveis no cartão escuro */
+body .plan-card h3,body .plan-card .price{color:#fff}
+body .plan-card .price small{color:#9eacc0}
+body .plan-card>.muted{color:#9eacc0}

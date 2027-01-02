@@ -75,7 +75,7 @@ const AP_MENU=[
  {label:'Financeiro',icon:'dollar',routes:[{r:'caixa',l:'Caixa'},{act:'historicoCaixa',l:'Histórico de Caixa'},{r:'despesas',l:'Entrada / Saída'},{r:'comissoes',l:'Comissões'},{act:'finCliente',l:'Conta do Cliente'},{r:'estoque',l:'Estoque'},{act:'finFluxo',l:'Fluxo de Caixa'},{act:'finPro',l:'Conta do Profissional'},{act:'finCaixinha',l:'Caixinha dos Profissionais'}]},
  {route:'dashboard',icon:'gauge',label:'Dashboard',badge:'NOVO'},
  {label:'Relatórios',icon:'chart',routes:[{r:'relatorios',l:'Relatórios'},{r:'analitico',l:'Analítico'},{r:'crescimento',l:'Crescimento'},{r:'metas',l:'Metas'}]},
- {label:'Configurações',icon:'settings',routes:[{r:'configuracoes',l:'Parâmetros'},{act:'listaEspera',l:'Lista de Espera'},{r:'ia-recepcionista',l:'Iara (WhatsApp)'},{r:'planos',l:'Planos'}]},
+ {label:'Configurações',icon:'settings',routes:[{r:'configuracoes',l:'Parâmetros'},{act:'listaEspera',l:'Lista de Espera'},{r:'ia-recepcionista',l:'Iara (em breve)'},{r:'planos',l:'Planos'}]},
  {route:'suporte',icon:'help',label:'Ajuda'}
 ];
 const AP_MENU_ACTS={

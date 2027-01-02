@@ -49,7 +49,7 @@ const NAV=[
  ['agenda','📅','Agenda'],['clientes','👤','Clientes'],['comandas','🧾','Comandas'],['caixa','💵','Caixa'],
  ['dashboard','🏠','Resumo'],['profissionais','👥','Equipe'],['servicos','✂️','Serviços'],['produtos','🧴','Produtos'],['estoque','📦','Estoque'],
  ['despesas','📉','Despesas'],['comissoes','🤝','Comissões'],['metas','🎯','Metas'],['relatorios','📋','Relatórios'],
- ['ia-recepcionista','🤖','Iara IA'],['lembretes','⏰','Lembretes'],
+ ['ia-recepcionista','🤖','Iara IA (em breve)'],['lembretes','⏰','Lembretes'],
  ['pacotes','🎁','Pacotes'],['categorias','🏷️','Categorias'],['clube','⭐','Fidelidade'],['cupons','🎟️','Cupons'],['assinaturas','🔄','Assinaturas'],
  ['mensagens','✉️','Mensagens'],['promocoes','📢','Promoções'],['satisfacao','😊','Satisfação'],['analitico','📊','Meu analítico'],['crescimento','📈','Meu crescimento'],
  ['folha','💰','Folha Digital'],['planos','💳','Planos'],['suporte','🎧','Suporte'],['configuracoes','⚙️','Configurações']
