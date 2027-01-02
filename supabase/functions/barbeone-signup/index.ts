@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
       email, password, email_confirm: true,
       user_metadata: {
         full_name: name, app: 'BarbeOne', barbeone_account_type: 'owner',
-        terms_accepted: true, terms_accepted_at: now, terms_version: '2026-09-23', privacy_version: '2026-09-23',
+        terms_accepted: true, terms_accepted_at: now, terms_version: '2027-01-02', privacy_version: '2026-09-23',
       },
     });
     if (error || !data?.user) {

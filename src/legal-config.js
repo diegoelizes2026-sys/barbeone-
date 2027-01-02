@@ -10,6 +10,6 @@ window.BARBEONE_LEGAL = Object.freeze({
   supportPhone: '(85) 92010-0589',
   supportWhatsApp: '5585920100589',
   dpoName: '',
-  termsVersion: '2026-09-23',
+  termsVersion: '2027-01-02',
   privacyVersion: '2026-09-23'
 });

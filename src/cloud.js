@@ -308,7 +308,7 @@
     const { data, error } = await client.auth.signUp({
       email,
       password,
-      options: { data: { full_name: name, app: 'BarbeOne', barbeone_account_type: 'owner', terms_accepted: true, terms_accepted_at: new Date().toISOString(), terms_version: '2026-09-23', privacy_version: '2026-09-23' } }
+      options: { data: { full_name: name, app: 'BarbeOne', barbeone_account_type: 'owner', terms_accepted: true, terms_accepted_at: new Date().toISOString(), terms_version: '2027-01-02', privacy_version: '2026-09-23' } }
     });
     if (error) throw error;
     if (!data.session) return { needsEmailConfirmation: true, user: data.user };

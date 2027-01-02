@@ -13,7 +13,7 @@
     privacyEmail: cfg.privacyEmail || cfg.supportEmail || 'Pendente',
     supportPhone: cfg.supportPhone || 'Pendente',
     dpoName: cfg.dpoName || 'Não indicado / verificar enquadramento aplicável',
-    termsVersion: cfg.termsVersion || '2026-09-23',
+    termsVersion: cfg.termsVersion || '2027-01-02',
     privacyVersion: cfg.privacyVersion || '2026-09-23'
   };
 
