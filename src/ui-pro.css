@@ -1355,7 +1355,14 @@ body #modal .modal-card:has(.apx){width:min(760px,calc(100vw / var(--apz,1) - 24
 .bkp-gal-actions{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .bkp-gal-add{cursor:pointer}
 
-/* Planos: nome e preço legíveis no cartão escuro */
-body .plan-card h3,body .plan-card .price{color:#fff}
-body .plan-card .price small{color:#9eacc0}
-body .plan-card>.muted{color:#9eacc0}
+/* Planos: cartões brancos com destaque amarelo */
+html body .plan-card,html body #appView .plan-card{background:#fff!important;background-image:none!important;border:1px solid #e3e8f0!important;box-shadow:0 8px 24px rgba(15,23,42,.06)!important;color:#0f172a}
+html body .plan-card h3,html body .plan-card .price{color:#0f172a!important}
+html body .plan-card .price small,html body .plan-card>.muted{color:#64748b!important}
+html body .plan-card ul{color:#334155!important}
+html body .plan-card ul li::before{color:#f5a400!important;font-weight:800}
+html body .plan-card.featured,html body #appView .plan-card.featured{border:2px solid #ffc21a!important;box-shadow:0 12px 32px rgba(245,164,0,.18)!important}
+html body .plan-badge,html body #appView .plan-badge{background:#ffc21a!important;color:#1f1300!important}
+html body .plan-card .btn-primary{background:#ffc21a!important;background-image:none!important;border-color:#ffc21a!important;color:#1f1300!important;box-shadow:none!important}
+html body .plan-card .btn-primary:hover{background:#f5a400!important;border-color:#f5a400!important}
+html body .plan-card .btn-outline{background:#fff8e1!important;border-color:#ffc21a!important;color:#8a5a00!important}
